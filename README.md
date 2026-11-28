@@ -1,69 +1,46 @@
-# AppLaunchFlow MCP
+<p align="center">
+  <a href="https://www.applaunchflow.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/logo-full-dark.svg">
+      <img src="assets/logo-full.svg" width="280" alt="AppLaunchFlow">
+    </picture>
+  </a>
+</p>
 
-[AppLaunchFlow](https://www.applaunchflow.com/) creates app-store screenshots,
-social graphics, and AI or device-only videos. This repository provides
-its hosted MCP connector for supported AI assistants.
+<h1 align="center">Create launch assets with your AI assistant</h1>
 
-[Website](https://www.applaunchflow.com/) · [MCP documentation](https://dashboard.applaunchflow.com/docs/mcp)
+<p align="center">
+  Design App Store and Google Play screenshots, social graphics, and promo videos in ChatGPT, Claude, Codex, or Cursor with AppLaunchFlow MCP.
+</p>
 
-## Pro allowance and Automation
+<p align="center">
+  <a href="#connect"><strong>Connect your assistant</strong></a> ·
+  <a href="https://www.applaunchflow.com/app-store-screenshots-mcp">MCP demo</a> ·
+  <a href="https://www.applaunchflow.com/">AppLaunchFlow website</a>
+</p>
 
-API and MCP exports require an active Pro subscription. Pro includes **5 export jobs per month**, shared across all API keys, projects and MCP clients. One job includes its requested languages and device formats. Annual Pro also receives a monthly allowance. Editor exports keep their existing limits.
+<p align="center">
+  <a href="https://www.applaunchflow.com/app-store-screenshots-mcp">
+    <img src="assets/mcp-demo.jpg" width="720" alt="App Store screenshots localized into German with AppLaunchFlow MCP">
+  </a>
+</p>
 
-Add **Automation for €19/month on top of Pro** for unlimited API exports. Rate limits, job-size limits and AI generation credits still apply.
+## What you can do
 
-Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without Pro. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
-
-MCP server for AppLaunchFlow — create App Store & Google Play screenshots with AI.
-
-## Official API and CI releases
-
-The MCP and the Node SDK now share the versioned `/api/v1` API. Import `AppLaunchFlow` from `applaunchflow/api` for project-scoped API key authentication, active-variant editing, asynchronous renders and checksum-verified downloads. Browser OAuth remains the normal way to connect MCP.
-
-Use the [CI and Fastlane example](examples/README.md). Update captures and localized copy directly in the active variant, then render with `projectId`, `languages` and `formats`. CI keys need asset, design read/write and export scopes. [HTTP API reference](https://dashboard.applaunchflow.com/docs/api).
-
-**Release ordering:** 0.7.0 requires the dashboard v1 API and validating bundler to be enabled before this MCP/SDK release is published or deployed.
-
-**Release ordering:** 0.9.0 requires the dashboard to expose `POST /api/v1/promovideo/create-device-only` before this MCP release is published or deployed.
-
-**Release ordering:** 0.8.0 requires dashboard PR #282 (new v1 routes for previews, exports, translation and validation) and the Remotion site redeployed from that commit before this release is published or deployed.
-
-**Release ordering:** 0.8.4 requires the dashboard widget decoder supporting private
-`payloadJson` catalogs. Deploy that backwards-compatible decoder before the MCP:
-screenshot/social layouts are now transported as opaque JSON, matching the promo
-picker, while model-visible summaries remain unchanged. Widget metadata fingerprints
-also invalidate cached resources when the trusted store-icon CSP changes.
-
-**Release ordering:** 0.8.5 moves screenshot/social picker display to the existing
-read-only browse tools. Deploy dashboard support for discovery results before the
-MCP. Preparation still supports progress for long requests, but no longer owns a
-widget; browsing reads the prepared catalog without generation or mutation.
+- **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
+- **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
+- **Create graphics and videos.** Make social graphics and AI promo videos from your app screenshots, or animate screenshots and recordings in device demos. Preview and continue editing in AppLaunchFlow.
 
 ## Connect
 
-### Cursor marketplace plugin
+Sign in through your browser and approve access to your AppLaunchFlow account.
+The connector is hosted and uses OAuth 2.1 with PKCE.
 
-This public repository includes a Cursor plugin manifest in `.cursor-plugin/plugin.json`
-and a root `mcp.json` targeting the hosted service. No API keys or local server are required.
-After installing, authorize AppLaunchFlow through Cursor's MCP settings using your
-AppLaunchFlow account. Existing plan limits apply; installing the plugin does not
-grant a paid AppLaunchFlow subscription.
+### ChatGPT
 
-Try "List my AppLaunchFlow projects", then "Show the screenshot styles for this
-project using its existing screenshots". Choose the style in the interactive picker;
-preparing previews does not select a design for you. The same flow supports social
-graphics and promo videos. Asset uploads and management are available from the asset browser.
-
-If you already configured AppLaunchFlow manually, disable the duplicate MCP entry
-when installing the plugin. Support: support@applaunchflow.com.
-
-Maintainers: validate with `npm test`, then submit the public repository at
-https://cursor.com/marketplace/publish. Cursor reviews marketplace listings separately
-from npm and the MCP Registry. The Cursor plugin version tracks its packaging release;
-the remotely hosted server can receive independent updates.
-
-AppLaunchFlow is a hosted MCP connector with OAuth 2.1 and PKCE. No API key,
-local token, or scoped npm package name is required.
+Install [AppLaunchFlow from the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6a7ba484063481919e57818427551c55),
+sign in, and mention `@AppLaunchFlow` in chat. For a custom connector, run
+`npx -y applaunchflow connect chatgpt` to get the hosted URL.
 
 ### Codex
 
@@ -106,22 +83,33 @@ claude mcp add --transport http applaunchflow https://mcp.applaunchflow.com/mcp
 claude mcp login applaunchflow
 ```
 
-### ChatGPT
+### Claude on web or desktop
 
-```bash
-npx -y applaunchflow connect chatgpt
+Open **Customize → Connectors**, add a custom connector, and enter
+`https://mcp.applaunchflow.com/mcp`. Sign in, then enable AppLaunchFlow in your chat.
+
+### Cursor marketplace plugin
+
+Use the packaged Cursor plugin or add the hosted URL under `mcpServers` in
+`.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "applaunchflow": {
+      "url": "https://mcp.applaunchflow.com/mcp"
+    }
+  }
+}
 ```
 
-Paste the displayed URL when creating a custom MCP connector in ChatGPT. The
-same URL is also available at any time with `npx -y applaunchflow url`.
+Authorize AppLaunchFlow in Cursor's MCP settings. If you switch to the plugin
+from a manual configuration, disable the duplicate entry.
 
 ### Other MCP clients
 
-Use this Streamable HTTP endpoint and enable OAuth when prompted:
-
-```text
-https://mcp.applaunchflow.com/mcp
-```
+Add `https://mcp.applaunchflow.com/mcp` as a Streamable HTTP server and enable OAuth.
+Run `npx -y applaunchflow url` to print the endpoint. See the [MCP setup guide](https://dashboard.applaunchflow.com/docs/mcp) for more detail.
 
 ### Claude Code plugin
 
@@ -138,6 +126,30 @@ claude --plugin-dir .
 
 Claude Code starts the hosted connector when the plugin is enabled and opens
 the AppLaunchFlow OAuth flow when authentication is required.
+
+## Try it
+
+Once connected, ask your assistant to work with a project you choose.
+
+> Show my AppLaunchFlow projects, then use my existing screenshots to prepare App Store screenshot styles for the project I pick.
+
+> Translate my screenshot headlines into German and French and show me the previews.
+
+> Create a device demo using my screen recording and open it in the video editor.
+
+## Pro allowance and Automation
+
+API and MCP exports require an active Pro subscription. Pro includes **5 export jobs per month**, shared across all API keys, projects and MCP clients. One job includes its requested languages and device formats. Annual Pro also receives a monthly allowance. Editor exports keep their existing limits.
+
+Add **Automation for €19/month on top of Pro** for unlimited API exports. Rate limits, job-size limits and AI generation credits still apply.
+
+Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without Pro. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
+
+## Official API and CI releases
+
+The MCP and the Node SDK now share the versioned `/api/v1` API. Import `AppLaunchFlow` from `applaunchflow/api` for project-scoped API key authentication, active-variant editing, asynchronous renders and checksum-verified downloads. Browser OAuth remains the normal way to connect MCP.
+
+Use the [CI and Fastlane example](examples/README.md). Update captures and localized copy directly in the active variant, then render with `projectId`, `languages` and `formats`. CI keys need asset, design read/write and export scopes. [HTTP API reference](https://dashboard.applaunchflow.com/docs/api).
 
 ## Hosted service
 
@@ -309,6 +321,31 @@ reference content. The dashboard repo runs the opposite check
 (`npm run check:mcp-editor-reference` there), so a dashboard contract change is
 flagged before the MCP is resynced.
 
+### Dashboard dependencies by release
+
+**Release ordering:** 0.7.0 requires the dashboard v1 API and validating bundler to be enabled before this MCP/SDK release is published or deployed.
+
+**Release ordering:** 0.8.0 requires dashboard PR #282 (new v1 routes for previews, exports, translation and validation) and the Remotion site redeployed from that commit before this release is published or deployed.
+
+**Release ordering:** 0.8.4 requires the dashboard widget decoder supporting private
+`payloadJson` catalogs. Deploy that backwards-compatible decoder before the MCP:
+screenshot/social layouts are now transported as opaque JSON, matching the promo
+picker, while model-visible summaries remain unchanged. Widget metadata fingerprints
+also invalidate cached resources when the trusted store-icon CSP changes.
+
+**Release ordering:** 0.8.5 moves screenshot/social picker display to the existing
+read-only browse tools. Deploy dashboard support for discovery results before the
+MCP. Preparation still supports progress for long requests, but no longer owns a
+widget; browsing reads the prepared catalog without generation or mutation.
+
+**Release ordering:** 0.9.0 requires the dashboard to expose `POST /api/v1/promovideo/create-device-only` before this MCP release is published or deployed.
+
+For Cursor marketplace updates, validate with `npm test` and submit the public
+repository through the [Cursor marketplace publisher](https://cursor.com/marketplace/publish).
+Cursor reviews listings independently of npm and the MCP Registry. The plugin
+version tracks its packaging release, and the hosted server can receive updates
+independently.
+
 ## Development
 
 ```bash
@@ -320,7 +357,7 @@ Run `npm test` before publishing or deploying. See
 [`docs/openai-submission.md`](docs/openai-submission.md) for the final OpenAI
 submission checklist and manual test cases.
 
-# Embedded project and asset lists
+## Embedded project and asset lists
 
 `list_projects` shows a compact list with app icons, explicit project selection,
 and dashboard links. `list_assets` shows uploaded screenshots, illustrations,
@@ -410,7 +447,8 @@ returned in recovery diagnostics. Quota exhaustion (HTTP 402) is classified as
 ### Independent phone-format layouts
 
 `get_layout` includes `format_layouts` for sizes edited separately from the main phone layout. Editing `mobile` intentionally preserves those independent designs. To edit Duo Open, read the language and variant first, then call `transform_layout` with `formatId: "ios-duo-inner"` and operations (omit `layouts`). To return that size to the main design, call the same tool with `formatId`, `resetFormat: true`, no operations, and the fresh read receipt. `save_layout` also accepts the complete `formatLayouts` map: omit it to preserve existing overrides; `{}` resets all overrides. `list_export_formats` includes `ios.phone.duo-inner` and `ios.phone.duo-outer`; preset exports use the same saved format as the editor. Store-validated Fastlane exports retain the ten-image iOS limit.
-# App Store creative editing
+
+## App Store creative editing
 
 Product Page Header (`app_store_header`, 3840×1646) and Search Results Creative
 (`app_store_search`, 1920×1280) use the same graphics tools as social designs.
@@ -420,3 +458,7 @@ Text, images, logos, device frames, backgrounds and positions remain editable;
 the save returns the existing result-preview widget. Other formats are preserved.
 Header preparation accepts 1–7 screenshots; other formats require 3–7.
 These tools edit designs inside AppLaunchFlow, not published App Store listings.
+
+## Support
+
+[Contact AppLaunchFlow support](mailto:support@applaunchflow.com).
