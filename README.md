@@ -10,12 +10,16 @@
 <h1 align="center">Create launch assets with your AI assistant</h1>
 
 <p align="center">
-  Design App Store and Google Play screenshots, social graphics, and promo videos in ChatGPT, Claude, Codex, or Cursor with AppLaunchFlow MCP.
+  Design App Store and Google Play screenshots, social graphics, and promo videos with AppLaunchFlow's cloud-hosted MCP for ChatGPT, Claude, Codex, and Cursor.
 </p>
 
 <p align="center">
-  <a href="#connect"><strong>Connect your assistant</strong></a> ·
-  <a href="https://www.applaunchflow.com/app-store-screenshots-mcp">MCP demo</a> ·
+  <a href="#connect"><strong>Connect to the hosted MCP</strong></a> ·
+  <a href="https://chatgpt.com/plugins/plugin_asdk_app_6a7ba484063481919e57818427551c55"><strong>Install the official ChatGPT plugin</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://www.applaunchflow.com/app-store-screenshots-mcp">Watch the MCP demo</a> ·
   <a href="https://www.applaunchflow.com/">AppLaunchFlow website</a>
 </p>
 
@@ -33,14 +37,22 @@
 
 ## Connect
 
-Sign in through your browser and approve access to your AppLaunchFlow account.
-The connector is hosted and uses OAuth 2.1 with PKCE.
+AppLaunchFlow runs and updates the MCP server in the cloud. Add the Streamable
+HTTP endpoint to your client, then sign in and approve access to your
+AppLaunchFlow account in your browser via OAuth 2.1 with PKCE.
+
+```text
+https://mcp.applaunchflow.com/mcp
+```
 
 ### ChatGPT
 
-Install [AppLaunchFlow from the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6a7ba484063481919e57818427551c55),
-sign in, and mention `@AppLaunchFlow` in chat. For a custom connector, run
-`npx -y applaunchflow connect chatgpt` to get the hosted URL.
+Install the [official AppLaunchFlow plugin for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6a7ba484063481919e57818427551c55),
+sign in, and mention `@AppLaunchFlow` in chat. The plugin connects to the hosted
+MCP server.
+
+For a custom connector in ChatGPT, use the hosted URL above or run
+`npx -y applaunchflow connect chatgpt` to print it.
 
 ### Codex
 
@@ -108,8 +120,9 @@ from a manual configuration, disable the duplicate entry.
 
 ### Other MCP clients
 
-Add `https://mcp.applaunchflow.com/mcp` as a Streamable HTTP server and enable OAuth.
-Run `npx -y applaunchflow url` to print the endpoint. See the [MCP setup guide](https://dashboard.applaunchflow.com/docs/mcp) for more detail.
+Add the [hosted endpoint](#connect) to any client that supports Streamable HTTP
+and OAuth. Run `npx -y applaunchflow url` to print the endpoint. See the
+[MCP setup guide](https://dashboard.applaunchflow.com/docs/mcp) for more detail.
 
 ### Claude Code plugin
 
