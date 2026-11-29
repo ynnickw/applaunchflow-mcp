@@ -105,7 +105,7 @@ Translation and localization:
 - Screenshots: ALWAYS use translate_layouts to translate or localize (never edit text nodes by hand for translation). Re-running it for an existing language re-syncs that language's design from the source. sync_layout re-syncs designs without translating; apply_locale_screenshots applies per-language screenshot folders (set_asset_folder_locale) to the translations.
 - Social graphics: translate_graphics, then pass language to the graphics tools; list_graphics_translations lists languages.
 - Promo videos: translate_promo_video creates or re-translates languages (re-translating overwrites edits). Pass language to get_promo_video / update_promo_video; read receipts are per language.
-- Website pages: get_website, save_website_pages (Privacy Policy, Terms, Support, links and SEO only; design, domains and publishing stay in the dashboard).
+- Website pages: get_website, save_website_pages (Privacy Policy, Terms, Support, links and SEO), and save_website_custom_page (Markdown draft page). Design, domains and publishing stay in the dashboard.
 - Store listing text: get_store_listing, generate_store_listing, update_store_listing (only the fields you pass, store character limits enforced), translate_store_listing.
 - To apply the same transform across all screens, use transform_layout with screens: "all" in the target.
 

@@ -47,6 +47,14 @@ const websitePagesSchema = z
 
 type WebsitePagesInput = z.infer<typeof websitePagesSchema>;
 
+const websiteCustomPageSchema = z.strictObject({
+  slug: z.string().max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  title: z.string().trim().min(1).max(120),
+  markdown: z.string().trim().min(1).max(20_000),
+});
+
+const websiteRevisionSchema = z.iso.datetime({ offset: true });
+
 /** Merges only the supplied fields, so other website sections stay untouched. */
 export function mergeWebsitePages(
   document: Record<string, any>,
@@ -100,7 +108,7 @@ export function registerWebsiteTools(
     {
       title: "Get Website",
       description:
-        "Read the saved website for a variant, including its legal pages, links and SEO. Website design, domains and publishing stay in the dashboard.",
+        "Read a website draft, its custom Markdown pages and its updatedAt revision. Website design, domains and publishing stay in the dashboard.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid(),
@@ -112,6 +120,7 @@ export function registerWebsiteTools(
         return ok(
           {
             document: websiteDocumentOrThrow(result),
+            updatedAt: result.project.updated_at,
             editorUrl: editorUrl(projectId, variantId),
           },
           "Fetched website",
@@ -152,6 +161,41 @@ export function registerWebsiteTools(
             editorUrl: editorUrl(projectId, variantId),
           },
           "Saved website pages. Reload the website studio if it is open; the website is not published.",
+        );
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "save_website_custom_page",
+    {
+      title: "Save Custom Website Page",
+      description:
+        "Create or replace one Markdown page by URL slug on a saved website draft. Pass the saved website draft revision as expectedUpdatedAt. Review the draft in Website Studio and publish there.",
+      inputSchema: z.strictObject({
+        projectId: z.string().uuid(),
+        variantId: z.string().uuid(),
+        expectedUpdatedAt: websiteRevisionSchema,
+        page: websiteCustomPageSchema,
+      }),
+    },
+    async ({ projectId, variantId, expectedUpdatedAt, page }) => {
+      try {
+        const result = await client.updateWebsite({
+          generationId: projectId,
+          variantId,
+          expectedUpdatedAt,
+          customPage: page,
+        });
+        return ok(
+          {
+            slug: page.slug,
+            updatedAt: result.project.updated_at,
+            editorUrl: editorUrl(projectId, variantId),
+          },
+          "Saved the custom page to the website draft.",
         );
       } catch (error) {
         return fail(error);

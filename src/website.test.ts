@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeWebsitePages } from "./tools/website.js";
+import type { McpServer } from "@modelcontextprotocol/server";
+import type { AppLaunchFlowClient } from "./client/api.js";
+import { mergeWebsitePages, registerWebsiteTools } from "./tools/website.js";
 
 const document = {
   hero: { headline: "Keep me" },
@@ -30,4 +32,35 @@ test("empty strings clear a page or link on purpose", () => {
   });
   assert.equal(merged.legal.support, "");
   assert.equal(merged.links.websiteUrl, "");
+});
+
+test("saving a custom page forwards its exact draft revision with a page-only payload", async () => {
+  type Handler = (value: unknown) => Promise<unknown>;
+  let invoke: Handler | undefined;
+  const requests: unknown[] = [];
+  const updatedAt = "2026-11-29T18:00:00.123456+00:00";
+  const server = {
+    registerTool(
+      name: string,
+      config: { inputSchema: { parse(value: unknown): unknown } },
+      handler: Handler,
+    ) {
+      if (name === "save_website_custom_page")
+        invoke = (value) => handler(config.inputSchema.parse(value));
+    },
+  };
+  const client = {
+    credentials: { baseUrl: "https://example.com" },
+    updateWebsite: async (request: unknown) => {
+      requests.push(request);
+      return { project: { updated_at: updatedAt } };
+    },
+  };
+  registerWebsiteTools(server as unknown as McpServer, client as unknown as AppLaunchFlowClient);
+  assert.ok(invoke);
+  const id = "11111111-1111-4111-8111-111111111111";
+  const page = { slug: "about", title: "About", markdown: "## Team" };
+  assert.throws(() => invoke!({ projectId: id, variantId: id, page }));
+  await invoke({ projectId: id, variantId: id, expectedUpdatedAt: updatedAt, page });
+  assert.deepEqual(requests, [{ generationId: id, variantId: id, expectedUpdatedAt: updatedAt, customPage: page }]);
 });
