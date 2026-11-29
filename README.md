@@ -100,6 +100,17 @@ claude mcp login applaunchflow
 Open **Customize → Connectors**, add a custom connector, and enter
 `https://mcp.applaunchflow.com/mcp`. Sign in, then enable AppLaunchFlow in your chat.
 
+### Google Antigravity
+
+Install the plugin and sign in to AppLaunchFlow when Antigravity prompts you.
+
+```bash
+agy plugin install https://github.com/ynnickw/applaunchflow-mcp/tree/main/plugins/antigravity
+```
+
+The [Antigravity plugin guide](plugins/antigravity/README.md) covers setup and
+starter workflows.
+
 ### Cursor marketplace plugin
 
 Use the packaged Cursor plugin or add the hosted URL under `mcpServers` in

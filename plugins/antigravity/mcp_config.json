@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "applaunchflow": {
+      "serverUrl": "https://mcp.applaunchflow.com/mcp",
+      "oauth": {
+        "clientId": "https://antigravity.google/oauth/client-metadata.json"
+      }
+    }
+  }
+}
