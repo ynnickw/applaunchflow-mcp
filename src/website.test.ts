@@ -34,6 +34,52 @@ test("empty strings clear a page or link on purpose", () => {
   assert.equal(merged.links.websiteUrl, "");
 });
 
+test("saving a legal page cannot replace a concurrently added custom page", async () => {
+  const originalRevision = "2026-11-29T18:00:00.123456+00:00";
+  const newRevision = "2026-11-29T18:00:00.234567+00:00";
+  const page = { slug: "about", title: "About", markdown: "## Team" };
+  const newerDocument = { ...document, customPages: [page] };
+  let savedDocument = newerDocument;
+  let revision = originalRevision;
+  let savePages: ((input: unknown) => Promise<unknown>) | undefined;
+  const server = {
+    registerTool(name: string, _config: unknown, handler: typeof savePages) {
+      if (name === "save_website_pages") savePages = handler;
+    },
+  };
+  const client = {
+    credentials: { baseUrl: "https://example.com" },
+    getWebsite: async () => ({
+      project: {
+        document: revision === originalRevision ? document : savedDocument,
+        updated_at: revision,
+      },
+    }),
+    updateWebsite: async (request: {
+      expectedUpdatedAt?: string;
+      document: typeof savedDocument;
+    }) => {
+      revision = newRevision;
+      if (request.expectedUpdatedAt && request.expectedUpdatedAt !== revision) {
+        throw new Error("The website draft changed. Read the latest version before saving.");
+      }
+      savedDocument = request.document;
+      return { project: { updated_at: revision } };
+    },
+  };
+  registerWebsiteTools(server as unknown as McpServer, client as unknown as AppLaunchFlowClient);
+  assert.ok(savePages);
+  const id = "11111111-1111-4111-8111-111111111111";
+  const args = { projectId: id, variantId: id, pages: { support: "Updated support" } };
+
+  assert.match(JSON.stringify(await savePages(args)), /website draft changed/);
+  assert.deepEqual(savedDocument, newerDocument);
+
+  await savePages(args);
+  assert.deepEqual(savedDocument.customPages, [page]);
+  assert.equal(savedDocument.legal.support, "Updated support");
+});
+
 test("saving a custom page forwards its exact draft revision with a page-only payload", async () => {
   type Handler = (value: unknown) => Promise<unknown>;
   let invoke: Handler | undefined;

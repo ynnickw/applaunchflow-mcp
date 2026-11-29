@@ -136,7 +136,7 @@ export function registerWebsiteTools(
     {
       title: "Save Website Pages",
       description:
-        "Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website. Reads the website first and merges only the supplied fields, so other sections stay unchanged. Empty strings clear a page or link. Does not publish. Tell the user to reload the website studio if it is open, because an open tab can overwrite this save.",
+        "Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid(),
@@ -154,13 +154,16 @@ export function registerWebsiteTools(
           generationId: projectId,
           variantId,
           document,
+          expectedUpdatedAt: websiteRevisionSchema.parse(
+            current.project.updated_at,
+          ),
         });
         return ok(
           {
             savedFields: Object.keys(pages),
             editorUrl: editorUrl(projectId, variantId),
           },
-          "Saved website pages. Reload the website studio if it is open; the website is not published.",
+          "Saved the website pages to the draft. Review and publish in Website Studio.",
         );
       } catch (error) {
         return fail(error);
