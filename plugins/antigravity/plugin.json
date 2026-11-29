@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "applaunchflow",
+  "displayName": "AppLaunchFlow",
+  "version": "0.9.1",
+  "description": "Create and localize App Store and Google Play screenshots, design social graphics, and make app promo videos with your AppLaunchFlow account.",
+  "author": {
+    "name": "Yannick Westermann Labs",
+    "url": "https://www.applaunchflow.com"
+  },
+  "homepage": "https://dashboard.applaunchflow.com/docs/mcp",
+  "repository": "https://github.com/ynnickw/applaunchflow-mcp",
+  "license": "MIT",
+  "logo": "assets/icon.png",
+  "keywords": ["mcp", "app-store", "screenshots", "social-graphics", "promo-video"],
+  "suggestedPrompts": [
+    "List my AppLaunchFlow projects",
+    "Localize my existing App Store screenshots into German",
+    "Create a promo video from my app screenshots"
+  ]
+}
