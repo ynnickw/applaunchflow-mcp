@@ -153,8 +153,8 @@ const AREAS: Area[] = [
   },
   {
     id: "websitePages",
-    label: "Website legal pages, links and SEO",
-    tools: ["get_website", "save_website_pages"],
+    label: "Website pages, links and SEO",
+    tools: ["get_website", "save_website_pages", "save_website_custom_page"],
     notes: [
       "Works on a website already created in the dashboard and never publishes. Tell the user to reload the studio if it is open.",
     ],
@@ -225,7 +225,7 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   },
   {
     feature: "Website builder",
-    what: "The app's landing website design, domains and publishing. Legal pages, links and SEO are available through save_website_pages.",
+    what: "The app's landing website design, domains and publishing. Legal pages, links, SEO and custom Markdown pages are available through MCP.",
     route: "/website?projectId={project}",
   },
   {

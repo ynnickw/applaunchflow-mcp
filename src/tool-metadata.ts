@@ -127,6 +127,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_keyword_history: readOnly,
   get_website: readOnly,
   save_website_pages: overwriteOrDelete,
+  save_website_custom_page: overwriteOrDelete,
   get_store_listing: readOnly,
   // Optional replaceVariantId retires the previous listing variant.
   generate_store_listing: overwriteOrDelete,
