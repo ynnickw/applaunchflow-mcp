@@ -305,10 +305,11 @@ and publishing, export history, collaborators, QR codes, API keys, billing) with
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
 
-Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
+Plan and quota rejections (`PROJECT_LIMIT_REACHED`,
 `keyword_limit`, `competitor_limit`, translation gating, `api_export_quota_exhausted`,
 `api_pro_required`) return `error.recovery` with `retryable: false`, guidance
-and an `upgradeUrl`. Only HTTP 429 is marked retryable.
+and an `upgradeUrl`. Only HTTP 429 is marked retryable. Legacy variant-limit
+errors return preservation guidance without an upgrade URL.
 
 Other tools in this area:
 
@@ -320,6 +321,7 @@ Other tools in this area:
   `remove_keyword_competitors`, `suggest_keyword_competitors`.
 - Variants: `create_variant` makes an empty variant. The first variant of a
   content type becomes active automatically. Later variants start inactive.
+  Saved variants are unlimited on all plans.
   `duplicate_variant` copies content and returns an editor URL;
   `set_active_variant` refuses empty variants; `delete_variant` needs
   `confirm: true`.

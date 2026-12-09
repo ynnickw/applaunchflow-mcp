@@ -82,11 +82,12 @@ export function limitRecovery(error: unknown): LimitRecovery | null {
     ...(upgradeUrl ? { upgradeUrl } : {}),
   });
 
-  if (code === "variant_limit_reached")
-    return planLimit(
-      "variant_limit",
-      "The plan's variant limit for this content type is reached. Reuse or edit an existing variant (list_variants), or, only with the user's explicit approval, delete an unused one with delete_variant.",
-    );
+  if (code === "variant_limit_reached" || (!code && /variant limit/.test(message)))
+    return {
+      kind: "variant_limit",
+      retryable: false,
+      guidance: "The dashboard returned a legacy variant-limit error. Saved variants are unlimited on current plans. Preserve existing variants and report the unexpected error; do not delete content or suggest an upgrade to free a slot.",
+    };
   if (code === "project_limit_reached")
     return planLimit(
       "project_limit",

@@ -32,8 +32,6 @@ function apiError(status: number, body: unknown) {
 test("plan and quota rejections carry non-retryable recovery with an upgrade URL", () => {
   const cases: Array<[number, unknown, string]> = [
     // Legacy dashboard route body and v1 gateway problem bodies.
-    [403, { code: "VARIANT_LIMIT_REACHED", error: "Variant limit reached" }, "variant_limit"],
-    [403, { code: "variant_limit_reached", detail: "Variant limit reached for your plan" }, "variant_limit"],
     [403, { code: "project_limit_reached", detail: "Project limit reached" }, "project_limit"],
     [402, { code: "keyword_limit", detail: "keyword_limit" }, "keyword_limit"],
     // Deployed gateway before the code passthrough: generic code + detail.
@@ -50,6 +48,16 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
     assert.equal(recovery?.kind, kind, JSON.stringify(body));
     assert.equal(recovery?.retryable, false);
     assert.equal(recovery?.upgradeUrl, `${BASE}/`);
+  }
+
+  for (const body of [
+    { code: "VARIANT_LIMIT_REACHED", error: "Variant limit reached" },
+    { code: "request_rejected", detail: "Variant limit reached for your plan" },
+  ]) {
+    const legacyVariant = limitRecovery(apiError(403, body));
+    assert.equal(legacyVariant?.kind, "variant_limit");
+    assert.equal(legacyVariant?.upgradeUrl, undefined);
+    assert.equal(legacyVariant?.retryable, false);
   }
 
   const rate = apiError(429, { code: "rate_limited", detail: "Slow down" });
@@ -491,21 +499,23 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
   );
 });
 
-test("plan-limit failures from the dashboard reach the agent with recovery guidance", async () => {
+test("a legacy variant-limit failure preserves existing variants without an upgrade suggestion", async () => {
   await withDashboard(
     ({ method, path }) =>
       method === "POST" && path === "/api/v1/variants"
         ? { status: 403, body: { code: "variant_limit_reached", detail: "Variant limit reached for your plan" } }
         : undefined,
-    async (client, _calls, base) => {
+    async (client) => {
       const result: any = await client.callTool({
         name: "create_variant",
         arguments: { generationId: PROJECT, contentType: "promoVideo" },
       });
       assert.equal(result.isError, true);
       assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
-      assert.equal(result.structuredContent.error.recovery.upgradeUrl, `${base}/`);
-      assert.match(result.content[0].text, /delete_variant/);
+      assert.equal(result.structuredContent.error.recovery.upgradeUrl, undefined);
+      assert.equal(result.structuredContent.error.recovery.retryable, false);
+      assert.match(result.content[0].text, /Preserve existing variants/);
+      assert.doesNotMatch(result.content[0].text, /delete_variant/);
     },
   );
 });
