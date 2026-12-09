@@ -32,6 +32,8 @@ function apiError(status: number, body: unknown) {
 test("plan and quota rejections carry non-retryable recovery with an upgrade URL", () => {
   const cases: Array<[number, unknown, string]> = [
     // Legacy dashboard route body and v1 gateway problem bodies.
+    [403, { code: "VARIANT_LIMIT_REACHED", error: "Variant limit reached" }, "variant_limit"],
+    [403, { code: "variant_limit_reached", detail: "Variant limit reached for your plan" }, "variant_limit"],
     [403, { code: "project_limit_reached", detail: "Project limit reached" }, "project_limit"],
     [402, { code: "keyword_limit", detail: "keyword_limit" }, "keyword_limit"],
     // Deployed gateway before the code passthrough: generic code + detail.
@@ -51,13 +53,15 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
   }
 
   for (const body of [
-    { code: "VARIANT_LIMIT_REACHED", error: "Variant limit reached" },
-    { code: "request_rejected", detail: "Variant limit reached for your plan" },
+    { code: "VARIANT_CAP_REACHED", error: "Variant limit reached (30 saved variants per content type)", requiresUpgrade: false },
+    { code: "variant_cap_reached", detail: "Variant limit reached (30 saved variants per content type)" },
   ]) {
-    const legacyVariant = limitRecovery(apiError(403, body));
-    assert.equal(legacyVariant?.kind, "variant_limit");
-    assert.equal(legacyVariant?.upgradeUrl, undefined);
-    assert.equal(legacyVariant?.retryable, false);
+    const recovery = limitRecovery(apiError(403, body));
+    assert.equal(recovery?.kind, "variant_limit");
+    assert.equal(recovery?.retryable, false);
+    assert.equal(recovery?.upgradeUrl, undefined);
+    assert.match(recovery?.guidance ?? "", /30-variant paid cap/);
+    assert.match(recovery?.guidance ?? "", /Do not suggest upgrading/);
   }
 
   const rate = apiError(429, { code: "rate_limited", detail: "Slow down" });
@@ -499,11 +503,30 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
   );
 });
 
-test("a legacy variant-limit failure preserves existing variants without an upgrade suggestion", async () => {
+test("plan-limit failures from the dashboard reach the agent with recovery guidance", async () => {
   await withDashboard(
     ({ method, path }) =>
       method === "POST" && path === "/api/v1/variants"
         ? { status: 403, body: { code: "variant_limit_reached", detail: "Variant limit reached for your plan" } }
+        : undefined,
+    async (client, _calls, base) => {
+      const result: any = await client.callTool({
+        name: "create_variant",
+        arguments: { generationId: PROJECT, contentType: "promoVideo" },
+      });
+      assert.equal(result.isError, true);
+      assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
+      assert.equal(result.structuredContent.error.recovery.upgradeUrl, `${base}/`);
+      assert.match(result.content[0].text, /delete_variant/);
+    },
+  );
+});
+
+test("a paid variant cap reaches the agent without an upgrade suggestion", async () => {
+  await withDashboard(
+    ({ method, path }) =>
+      method === "POST" && path === "/api/v1/variants"
+        ? { status: 403, body: { code: "variant_cap_reached", detail: "Variant limit reached (30 saved variants per content type)" } }
         : undefined,
     async (client) => {
       const result: any = await client.callTool({
@@ -512,10 +535,9 @@ test("a legacy variant-limit failure preserves existing variants without an upgr
       });
       assert.equal(result.isError, true);
       assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
-      assert.equal(result.structuredContent.error.recovery.upgradeUrl, undefined);
       assert.equal(result.structuredContent.error.recovery.retryable, false);
-      assert.match(result.content[0].text, /Preserve existing variants/);
-      assert.doesNotMatch(result.content[0].text, /delete_variant/);
+      assert.equal(result.structuredContent.error.recovery.upgradeUrl, undefined);
+      assert.match(result.content[0].text, /30-variant paid cap/);
     },
   );
 });
