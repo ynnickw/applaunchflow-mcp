@@ -82,10 +82,16 @@ export function limitRecovery(error: unknown): LimitRecovery | null {
     ...(upgradeUrl ? { upgradeUrl } : {}),
   });
 
+  if (code === "variant_cap_reached")
+    return {
+      kind: "variant_limit",
+      retryable: false,
+      guidance: "The 30-variant paid cap for this project and content type has been reached. Reuse or edit an existing variant (list_variants). Do not suggest upgrading; do not delete any saved variant without explicit user approval.",
+    };
   if (code === "variant_limit_reached")
     return planLimit(
       "variant_limit",
-      "The plan's variant limit for this content type is reached. Reuse or edit an existing variant (list_variants), or, only with the user's explicit approval, delete an unused one with delete_variant.",
+      "The Free plan's 2-variant limit for this project and content type is reached. Paid plans allow up to 30. Reuse or edit an existing variant (list_variants), or, only with the user's explicit approval, delete an unused one with delete_variant.",
     );
   if (code === "project_limit_reached")
     return planLimit(

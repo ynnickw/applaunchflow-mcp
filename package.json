@@ -1,6 +1,6 @@
 {
   "name": "applaunchflow",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Official AppLaunchFlow API client and hosted OAuth MCP connector.",
   "license": "MIT",
   "repository": {

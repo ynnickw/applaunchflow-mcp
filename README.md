@@ -308,7 +308,8 @@ API export allowance and, with `projectId`, keyword and competitor limits.
 Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
 `keyword_limit`, `competitor_limit`, translation gating, `api_export_quota_exhausted`,
 `api_pro_required`) return `error.recovery` with `retryable: false`, guidance
-and an `upgradeUrl`. Only HTTP 429 is marked retryable.
+and an `upgradeUrl`. Only HTTP 429 is marked retryable. Paid variant caps
+(`VARIANT_CAP_REACHED`) return non-retryable guidance without an upgrade URL.
 
 Other tools in this area:
 
@@ -320,6 +321,8 @@ Other tools in this area:
   `remove_keyword_competitors`, `suggest_keyword_competitors`.
 - Variants: `create_variant` makes an empty variant. The first variant of a
   content type becomes active automatically. Later variants start inactive.
+  The saved variant limit per project and content type is 2 on Free and 30
+  on Unlimited or an active Launch Pass.
   `duplicate_variant` copies content and returns an editor URL;
   `set_active_variant` refuses empty variants; `delete_variant` needs
   `confirm: true`.

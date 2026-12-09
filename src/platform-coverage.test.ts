@@ -52,6 +52,18 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
     assert.equal(recovery?.upgradeUrl, `${BASE}/`);
   }
 
+  for (const body of [
+    { code: "VARIANT_CAP_REACHED", error: "Variant limit reached (30 saved variants per content type)", requiresUpgrade: false },
+    { code: "variant_cap_reached", detail: "Variant limit reached (30 saved variants per content type)" },
+  ]) {
+    const recovery = limitRecovery(apiError(403, body));
+    assert.equal(recovery?.kind, "variant_limit");
+    assert.equal(recovery?.retryable, false);
+    assert.equal(recovery?.upgradeUrl, undefined);
+    assert.match(recovery?.guidance ?? "", /30-variant paid cap/);
+    assert.match(recovery?.guidance ?? "", /Do not suggest upgrading/);
+  }
+
   const rate = apiError(429, { code: "rate_limited", detail: "Slow down" });
   rate.retryAfter = 12;
   assert.deepEqual(
@@ -506,6 +518,26 @@ test("plan-limit failures from the dashboard reach the agent with recovery guida
       assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
       assert.equal(result.structuredContent.error.recovery.upgradeUrl, `${base}/`);
       assert.match(result.content[0].text, /delete_variant/);
+    },
+  );
+});
+
+test("a paid variant cap reaches the agent without an upgrade suggestion", async () => {
+  await withDashboard(
+    ({ method, path }) =>
+      method === "POST" && path === "/api/v1/variants"
+        ? { status: 403, body: { code: "variant_cap_reached", detail: "Variant limit reached (30 saved variants per content type)" } }
+        : undefined,
+    async (client) => {
+      const result: any = await client.callTool({
+        name: "create_variant",
+        arguments: { generationId: PROJECT, contentType: "promoVideo" },
+      });
+      assert.equal(result.isError, true);
+      assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
+      assert.equal(result.structuredContent.error.recovery.retryable, false);
+      assert.equal(result.structuredContent.error.recovery.upgradeUrl, undefined);
+      assert.match(result.content[0].text, /30-variant paid cap/);
     },
   );
 });
