@@ -881,9 +881,9 @@ Input schema:
 }
 ```
 
-## preview_screenshots
+## preview_layout
 
-Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
+Renders a complete unsaved screenshot layout and returns inline inspection images. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.
 
 Input schema:
 
@@ -896,8 +896,133 @@ Input schema:
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     },
-    "variantId": {
-      "description": "Screenshot variant; defaults to the active one.",
+    "language": {
+      "description": "Translation language; defaults to the project's source language.",
+      "type": "string"
+    },
+    "device": {
+      "type": "string",
+      "enum": [
+        "phone",
+        "tablet",
+        "desktop"
+      ]
+    },
+    "platform": {
+      "description": "Store platform. Defaults to the platform in the draft.",
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ]
+    },
+    "displaySize": {
+      "type": "string",
+      "enum": [
+        "11",
+        "13",
+        "6.9",
+        "6.5",
+        "6.3",
+        "6.1",
+        "duo-inner",
+        "duo-outer",
+        "12.9",
+        "10.5",
+        "play-high",
+        "preview"
+      ]
+    },
+    "screens": {
+      "description": "Screen indexes (0-based). Defaults to every screen.",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "maxEdge": {
+      "description": "Longest edge of each returned image in pixels (default 1024).",
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 1600
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "ios",
+            "android",
+            "both"
+          ]
+        },
+        "canvasWidth": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "canvasHeight": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "backgroundColor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "screens": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        }
+      },
+      "required": [
+        "template",
+        "platform",
+        "canvasWidth",
+        "canvasHeight",
+        "backgroundColor",
+        "screens"
+      ],
+      "additionalProperties": {},
+      "description": "Complete screenshot Layout for one device. Preserve all screens for overflow and panoramas. Use project-relative asset paths, modern 3D or calibrated handheld devices, or frameless UI."
+    }
+  },
+  "required": [
+    "projectId",
+    "layout"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false
+}
+```
+
+## preview_screenshots
+
+Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
@@ -955,6 +1080,12 @@ Input schema:
       "type": "integer",
       "minimum": 200,
       "maximum": 1600
+    },
+    "variantId": {
+      "description": "Screenshot variant; defaults to the active one.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     }
   },
   "required": [

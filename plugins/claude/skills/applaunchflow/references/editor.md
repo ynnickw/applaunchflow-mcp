@@ -1,11 +1,20 @@
-# Edit and review a saved design
+# Preview drafts and edit saved designs
 
 ## Choose the right starting point
 
-- Resolve the project, variant and language from actual tool results. The project ID is called `generationId` on design tools. Keep an explicit variant through edits and previews. Check the live schemas, especially on older hosts.
+- Resolve the project, variant and language from actual tool results. The project ID is called `generationId` on design tools. Keep the explicit variant for saved designs. Omit variant IDs for unsaved drafts. Check the live schemas, especially on older hosts.
 - For style exploration, follow the screenshot or graphics picker guide. Open the existing variant when the user asks for changes. A picker selection already creates a variant.
-- For a requested custom screenshot set, use the real project captures and a new, empty screenshots variant via `create_variant` if needed. Check capacity first. Author complete phone and tablet layouts using `get_editing_reference` and initialize with `save_layout`. Keep missing device captures explicit. Leave the active variant alone unless switching was requested. The first variant becomes active automatically.
+- For a requested custom screenshot set, preview the real captures first. When the user wants to save a new design, create an empty screenshots variant via `create_variant` if needed. Check capacity first. Author complete phone and tablet layouts using `get_editing_reference` and initialize with `save_layout`. Keep missing device captures explicit. Leave the active variant alone unless switching was requested. The first variant becomes active automatically.
 - For an existing design, read the current state before proposing changes. Call `get_editing_reference` with feature `screenshots` or `socialGraphics` and fetch a specific `symbol` from its index when needed. Keep the real UI and its typography readable. Choose a single benefit for each slide and let the capture demonstrate it.
+
+## Compare unsaved screenshot drafts
+
+When the host exposes `preview_layout`, keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `data.layout.mobile_layout` and change the headline on that copy. Do not send the translation wrapper.
+
+1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
+2. Request the same zero-based `screens` for each option, up to ten per call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas. Set it to review a store size. Normal preview limits apply.
+3. Inspect the returned inline images directly. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
+4. Stop after showing the options for a comparison request. To apply a selected change to an existing design, read its latest state again and make a scoped edit. Never create a temporary variant just to preview.
 
 ## Inspect options before choosing IDs
 

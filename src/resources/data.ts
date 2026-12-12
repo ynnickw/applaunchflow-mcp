@@ -235,6 +235,11 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "Pick 3-7 real screenshots in story order. Prepare once, then immediately display the cached V1/V2 picker with browse_templates using the returned generationId, catalogKey and requested deviceType. No question is needed between these steps. Stop for the user's choice; confirmation creates the variant. Reopen with the same catalogKey rather than generating again. apply_screenshot_style is only for an explicit user/API-supplied choice.",
     },
     {
+      name: "Preview unsaved screenshots",
+      preferredSteps: ["get_editing_reference", "preview_layout"],
+      notes: "Pass a single complete draft Layout, projectId and optionally screens. Compare inline images. Drafts do not modify the saved design or issue an edit receipt.",
+    },
+    {
       name: "Edit screenshots",
       preferredSteps: [
         "get_editing_reference",
