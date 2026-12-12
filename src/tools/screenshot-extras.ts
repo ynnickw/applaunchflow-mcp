@@ -28,12 +28,76 @@ async function fetchPreviewImage(url: string): Promise<Buffer> {
     signal: upstreamSignal(30_000),
   });
   if (!response.ok)
-    throw new Error(`Could not download the rendered preview (${response.status})`);
+    throw new Error(
+      `Could not download the rendered preview (${response.status})`,
+    );
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.byteLength > MAX_PREVIEW_IMAGE_BYTES)
     throw new Error("Rendered preview image is unexpectedly large");
   return bytes;
 }
+
+const previewOptions = {
+  projectId: z.string().uuid(),
+  language: z
+    .string()
+    .optional()
+    .describe(
+      "Translation language; defaults to the project's source language.",
+    ),
+  device: z.enum(["phone", "tablet", "desktop"]).optional(),
+  platform: z
+    .enum(["ios", "android"])
+    .optional()
+    .describe(
+      "Store look (device frame, Android size); defaults to the project platform.",
+    ),
+  displaySize: z.enum(PREVIEW_DISPLAY_SIZES).optional(),
+  screens: z
+    .array(z.number().int().min(0))
+    .min(1)
+    .max(10)
+    .optional()
+    .describe("Screen indexes (0-based). Defaults to every screen."),
+  maxEdge: z
+    .number()
+    .int()
+    .min(200)
+    .max(1600)
+    .optional()
+    .describe("Longest edge of each returned image in pixels (default 1024)."),
+};
+
+const draftPreviewSchema = z
+  .strictObject({
+    ...previewOptions,
+    platform: previewOptions.platform.describe("Store platform. Defaults to the platform in the draft."),
+    layout: z
+      .object({
+        template: z.string().min(1),
+        platform: z.enum(["ios", "android", "both"]),
+        canvasWidth: z.number().int().positive(),
+        canvasHeight: z.number().int().positive(),
+        backgroundColor: z.string().min(1),
+        screens: z.array(z.record(z.string(), z.unknown())).min(1),
+      })
+      .passthrough()
+      .describe(
+        "Complete screenshot Layout for one device. Preserve all screens for overflow and panoramas. Use project-relative asset paths, modern 3D or calibrated handheld devices, or frameless UI.",
+      ),
+  })
+  .superRefine(({ screens, layout }, ctx) => {
+    if (
+      (!screens && layout.screens.length > 10) ||
+      screens?.some((i) => i >= layout.screens.length)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["screens"],
+        message: "Select one to ten zero-based indexes within the draft.",
+      });
+    }
+  });
 
 /**
  * Screenshot-editor tools that close the loop for agents without an editor
@@ -44,96 +108,107 @@ export function registerScreenshotExtraTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
+  async function renderPreview(
+    args: Record<string, unknown>,
+    ctx: Parameters<typeof startProgressHeartbeat>[0],
+  ) {
+    const stopHeartbeat = startProgressHeartbeat(
+      ctx,
+      "Rendering screenshot preview…",
+    );
+    try {
+      const result = await client.previewScreenshots({
+        ...args,
+        format: "jpeg",
+      });
+      const draft = "layout" in args;
+      if (draft && (result.draft !== true || result.variantId != null)) {
+        throw new Error(
+          "The dashboard did not return a draft preview. No design was saved.",
+        );
+      }
+      const images = await Promise.all(
+        result.images.map(async (image) => ({
+          ...image,
+          data: (await fetchPreviewImage(image.url)).toString("base64"),
+        })),
+      );
+      const summary = {
+        projectId: result.projectId,
+        ...(draft ? { draft: true } : { variantId: result.variantId }),
+        language: result.language,
+        platform: result.platform,
+        device: result.device,
+        size: result.size,
+        ...(draft
+          ? {
+              canvasSize: `${result.renderedWidth}x${result.renderedHeight}`,
+              imageSizes: images.map(({ width, height }) => `${width}x${height}`),
+            }
+          : { renderedSize: `${result.renderedWidth}x${result.renderedHeight}` }),
+        screenCount: result.screenCount,
+        screens: images.map((image) => image.screenIndex),
+        renderMs: result.renderMs,
+      };
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: [
+              ...(draft
+                ? ["Unsaved draft. No variant or export was created."]
+                : []),
+              `Rendered ${images.length} of ${result.screenCount} screens (${result.platform} ${result.device}, ${result.size}, ${result.language}). Images follow in screen order; inspect them before describing the result.`,
+              JSON.stringify(summary),
+            ].join("\n"),
+          },
+          ...images.flatMap((image) => [
+            {
+              type: "text" as const,
+              text: `Screen ${image.screenIndex}:`,
+            },
+            {
+              type: "image" as const,
+              data: image.data,
+              mimeType: image.mimeType,
+            },
+          ]),
+        ],
+      };
+    } catch (error) {
+      return fail(error);
+    } finally {
+      stopHeartbeat();
+    }
+  }
+
+  server.registerTool(
+    "preview_layout",
+    {
+      title: "Preview Draft Layout",
+      description:
+        "Renders a complete unsaved screenshot layout and returns inline inspection images. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.",
+      inputSchema: draftPreviewSchema,
+    },
+    renderPreview,
+  );
+
   server.registerTool(
     "preview_screenshots",
     {
       title: "Preview Rendered Screenshots",
-      description: "Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.",
+      description:
+        "Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.",
       inputSchema: z.object({
-        projectId: z.string().uuid(),
+        ...previewOptions,
         variantId: z
           .string()
           .uuid()
           .optional()
           .describe("Screenshot variant; defaults to the active one."),
-        language: z
-          .string()
-          .optional()
-          .describe("Translation language; defaults to the project's source language."),
-        device: z.enum(["phone", "tablet", "desktop"]).optional(),
-        platform: z
-          .enum(["ios", "android"])
-          .optional()
-          .describe("Store look (device frame, Android size); defaults to the project platform."),
-        displaySize: z.enum(PREVIEW_DISPLAY_SIZES).optional(),
-        screens: z
-          .array(z.number().int().min(0))
-          .min(1)
-          .max(10)
-          .optional()
-          .describe("Screen indexes (0-based). Defaults to every screen."),
-        maxEdge: z
-          .number()
-          .int()
-          .min(200)
-          .max(1600)
-          .optional()
-          .describe("Longest edge of each returned image in pixels (default 1024)."),
       }),
     },
-    async (args, ctx) => {
-      const stopHeartbeat = startProgressHeartbeat(
-        ctx,
-        "Rendering screenshot preview…",
-      );
-      try {
-        const result = await client.previewScreenshots({ ...args, format: "jpeg" });
-        const images = await Promise.all(
-          result.images.map(async (image) => ({
-            ...image,
-            data: (await fetchPreviewImage(image.url)).toString("base64"),
-          })),
-        );
-        const summary = {
-          projectId: result.projectId,
-          variantId: result.variantId,
-          language: result.language,
-          platform: result.platform,
-          device: result.device,
-          size: result.size,
-          renderedSize: `${result.renderedWidth}x${result.renderedHeight}`,
-          screenCount: result.screenCount,
-          screens: images.map((image) => image.screenIndex),
-          renderMs: result.renderMs,
-        };
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: [
-                `Rendered ${images.length} of ${result.screenCount} screens (${result.platform} ${result.device}, ${result.size}, ${result.language}). Images follow in screen order; inspect them before describing the result.`,
-                JSON.stringify(summary),
-              ].join("\n"),
-            },
-            ...images.flatMap((image) => [
-              {
-                type: "text" as const,
-                text: `Screen ${image.screenIndex}:`,
-              },
-              {
-                type: "image" as const,
-                data: image.data,
-                mimeType: image.mimeType,
-              },
-            ]),
-          ],
-        };
-      } catch (error) {
-        return fail(error);
-      } finally {
-        stopHeartbeat();
-      }
-    },
+    renderPreview,
   );
 
   server.registerTool(

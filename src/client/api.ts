@@ -292,12 +292,16 @@ export class AppLaunchFlowClient {
     });
   }
 
+  private framePolicyHeaders() {
+    return this.options.framePolicy
+      ? { "X-AppLaunchFlow-Frame-Policy": this.options.framePolicy }
+      : undefined;
+  }
+
   private writeLayout(path: string, body: Record<string, unknown>) {
     return this.requestJson<any>(path, {
       method: "POST",
-      headers: this.options.framePolicy
-        ? { "X-AppLaunchFlow-Frame-Policy": this.options.framePolicy }
-        : undefined,
+      headers: this.framePolicyHeaders(),
       body,
     });
   }
@@ -310,11 +314,12 @@ export class AppLaunchFlowClient {
     return this.writeLayout("/api/mcp/transform", body);
   }
 
-  /** Lambda-rendered screen images of a saved screenshot variant. */
+  /** Render a saved screenshot variant or a complete unsaved draft. */
   previewScreenshots(body: Record<string, unknown>) {
     return this.requestJson<{
       projectId: string;
-      variantId: string;
+      variantId: string | null;
+      draft?: true;
       language: string;
       platform: string;
       device: string;
@@ -333,6 +338,7 @@ export class AppLaunchFlowClient {
       }>;
     }>("/api/v1/screenshots/preview", {
       method: "POST",
+      headers: body.layout ? this.framePolicyHeaders() : undefined,
       body,
       timeoutMs: 290_000,
     });

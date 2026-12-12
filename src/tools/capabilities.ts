@@ -82,6 +82,7 @@ const AREAS: Area[] = [
       "get_layout",
       "transform_layout",
       "save_layout",
+      "preview_layout",
       "preview_screenshots",
       "apply_locale_screenshots",
       "sync_layout",
@@ -95,6 +96,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 82 calibrated handheld poses (164 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
+      "Use preview_layout with one complete unsaved screenshot layout to compare draft compositions before saving. It returns images directly and needs no variant.",
       "Read get_editing_reference (feature screenshots) before editing layout JSON; inspect current state and edits via the client-side preview widget (view_review_snapshot) by default, falling back to server-rendered preview_screenshots only when no widget snapshot is available.",
       "render_screenshots exports PNG packages for every store size (Unlimited plan, monthly API allowance).",
     ],

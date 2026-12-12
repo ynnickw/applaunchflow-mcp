@@ -8,7 +8,7 @@ Call `prepare_screenshot_styles` with 3–7 selected project-relative paths and 
 
 # Edit an existing design
 
-Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews.
+Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews. Use `preview_layout` for unsaved screenshot drafts and `preview_screenshots` for saved variants when a widget snapshot is unavailable.
 
 Use `model3D` for new devices and frame changes. Choose a catalog model and finish, with all three rotations set to zero for a straight-on view. Phones can also use a calibrated `handheld-<id>` pose. Use `variant3D: "none"` for frameless UI. Keep existing Classic 2D frames on unrelated edits. Never add one by clearing `model3D`, using `flat`, or supplying a device ID alone.
 
