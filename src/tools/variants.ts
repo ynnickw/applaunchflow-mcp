@@ -8,6 +8,7 @@ const contentTypeEnum = z.enum([
   "screenshots",
   "socialGraphics",
   "promoVideo",
+  "asoCopy",
   "website",
 ]);
 type ContentType = z.infer<typeof contentTypeEnum>;

@@ -188,6 +188,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },
@@ -227,6 +228,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },
@@ -296,6 +298,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },
@@ -336,6 +339,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },

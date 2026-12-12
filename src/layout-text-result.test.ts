@@ -15,12 +15,29 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     const layout = {
       mobileLayout: { screens: [{ id: "screen-one", children: [] }] },
     };
+    const signedLayout = {
+      mobile_layout: {
+        screens: [
+          {
+            id: "screen-one",
+            children: [
+              {
+                type: "screenshot",
+                imageUrl: "https://private.test?token=read-preview-secret",
+              },
+            ],
+          },
+        ],
+      },
+    };
     registerLayoutTools(server, {
       credentials: {
         token: "synthetic-test-token",
         baseUrl: "http://localhost:3000",
       },
-      getLayout: async () => layout,
+      getLayout: async (query: { sign?: boolean }) =>
+        query.sign ? signedLayout : layout,
+      saveLayout: async () => ({ success: true, translation: { variant_id: "var-1" } }),
       transformLayout: async (body: Record<string, unknown>) => {
         assert.equal(body.includeResultPreview, true);
         writes++;
@@ -49,6 +66,22 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     assert.deepEqual(data.layout, layout);
     assert.equal(data.readReceipt, read.structuredContent.data.readReceipt);
     assert.equal(text.includes("synthetic-test-token"), false);
+    assert.equal(read._meta.layoutResult.mode, "current");
+    assert.doesNotMatch(JSON.stringify(read.structuredContent), /read-preview-secret/);
+    assert.doesNotMatch(JSON.stringify(read.content), /read-preview-secret/);
+    assert.match(JSON.stringify(read._meta.layoutResult), /read-preview-secret/);
+    const saved = await handlers.save_layout.handler(
+      {
+        ...target,
+        mobileLayout: { screens: [{ id: "screen-one", children: [] }] },
+        tabletLayout: { screens: [{ id: "screen-one", children: [] }] },
+      },
+      {},
+    );
+    assert.notEqual(saved.isError, true);
+    assert.equal(saved._meta.layoutResult.mode, undefined);
+    assert.match(JSON.stringify(saved._meta.layoutResult), /read-preview-secret/);
+    assert.doesNotMatch(JSON.stringify(saved.structuredContent), /read-preview-secret/);
     const edit = {
       ...target,
       operations: [
@@ -80,6 +113,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     );
     assert.equal(listing.structuredContent.data.readBeforeEditSatisfied, false);
     assert.equal(listing.structuredContent.data.readReceipt, undefined);
+    assert.equal(listing._meta?.layoutResult, undefined);
     assert.match(
       listing.structuredContent.data.nextStep,
       /call get_layout again/,

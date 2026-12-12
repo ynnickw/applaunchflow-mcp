@@ -10,7 +10,7 @@ Use the live `get_editing_reference` index to retrieve full validators and catal
 | Zoom into UI | closeup content (CloseupContentSchema): focus region and zoom; inspect the actual selected source/recording frame. |
 | Compare several screens | multi-phone content (MultiPhoneContentSchema): layout and indexed media slots, up to six devices. Preserve slot alignment when changing media. |
 | End with next step | cta content (CTAContentSchema): requested copy/branding and store badge; don't substitute an unsupported claim. |
-| Add a device overlay | SceneDeviceSchema; up to twelve added devices outside the multi-phone arrangement. Optional deviceModelId uses a 3D model; otherwise configure a 2D frame. |
+| Add a device overlay | SceneDeviceSchema; up to twelve added devices outside the multi-phone arrangement. Set deviceModelId to use a 3D model for new overlays. Preserve older frames on unrelated edits. |
 | Add illustration or extra text | IllustrationOverlaySchema / TextOverlaySchema; use owned storagePath, not an invented signed URL. |
 | Adjust color/light/fonts | VideoThemeSchema: colors, backgroundGradient, ambient none/subtle/rich and typography. Legacy scene atmosphere no longer renders. |
 | Change device/finish/lid | VideoConfigSchema.deviceModelId, feature modelFinish/modelLidOpen; added devices have their own presentation. Changing the theme device does not rewrite those models. |

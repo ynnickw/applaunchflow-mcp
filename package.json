@@ -1,6 +1,6 @@
 {
   "name": "applaunchflow",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Official AppLaunchFlow API client and hosted OAuth MCP connector.",
   "license": "MIT",
   "repository": {
@@ -16,8 +16,8 @@
     "picker-release"
   ],
   "scripts": {
-    "sync:editor-reference": "node scripts/sync-editor-reference.mjs",
-    "check:editor-reference": "node scripts/sync-editor-reference.mjs --check",
+    "sync:editor-reference": "node scripts/sync-editor-reference.mjs && node scripts/sync-editor-catalog.mjs",
+    "check:editor-reference": "node scripts/sync-editor-reference.mjs --check && node scripts/sync-editor-catalog.mjs --check",
     "sync:claude-catalogs": "npm run build && node scripts/claude-catalogs.mjs",
     "check:claude-catalogs": "node scripts/claude-catalogs.mjs --check",
     "release:preflight": "node scripts/release-preflight.mjs",

@@ -11,6 +11,9 @@ const dashboard = resolve(process.env.APPLAUNCHFLOW_DASHBOARD_PATH || resolve(ro
 const sources = [
   ['layout', 'src/types/layout.ts'],
   ['layout', 'src/shared/validation/layout-schema.ts'],
+  ['layout', 'src/shared/validation/artworkSchemas.ts'],
+  ['layout', 'src/shared/validation/screenAppearance.ts'],
+  ['layout', 'src/shared/config/phoneFormats.ts'],
   ['layout', 'src/features/editor-export/phoneFormats.ts'],
   ['layout', 'src/shared/utils/screenshotOrientation.ts'],
   ['layout', 'src/features/shared-editor/lib/layout/fontFamily.ts'],
@@ -43,6 +46,13 @@ const sources = [
   ['shared', 'src/shared/validation/schemas.ts', ['appPlatformSchema', 'languageCodeSchema']],
   ['shared', 'src/features/templates-core/utils/frame3DGeometry.ts'],
   ['shared', 'src/features/device-3d/config.ts'],
+  ['shared', 'src/features/templates-core/utils/tvFrame.ts'],
+  ['shared', 'src/features/templates-core/utils/handheldFrames.ts'],
+  ['shared', 'src/features/templates-core/utils/handheldFinishes.ts'],
+  ['shared', 'src/features/templates-core/utils/socialProof.ts', ['SOCIAL_PROOF_PRESETS', 'SOCIAL_PROOF_ACCENT', 'SocialProofDesignOptions']],
+  ['shared', 'src/features/shared-editor/lib/assets/annotations.ts', ['ANNOTATION_CATEGORIES', 'annotationPath']],
+  ['shared', 'src/features/shared-editor/lib/assets/curatedElements.ts', ['CURATED_ELEMENT_CATEGORIES', 'curatedElementPath']],
+  ['shared', 'src/features/shared-editor/lib/assets/storeBadges.ts'],
   ...['phone', 'tablet', 'desktop', 'watch'].map(kind => ['shared', `src/features/templates-core/utils/${kind}Registry.ts`]),
 ];
 const documents = [];

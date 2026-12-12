@@ -220,7 +220,7 @@ export function registerScreenshotTools(
         "Lists project-relative screenshot paths for one device type and platform. Empty projects can return sample screenshots explicitly marked isSample. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
-        deviceType: z.enum(["mobile", "tablet", "desktop"]).optional(),
+        deviceType: z.enum(["mobile", "tablet", "desktop", "watch"]).optional(),
         platform: z.enum(["ios", "android"]).optional(),
       }),
     },
@@ -278,17 +278,11 @@ export function registerScreenshotTools(
               data: base64,
               mimeType,
             },
-          ],
-          structuredContent: {
-            success: true,
-            data: {
-              projectId,
-              path,
-              mimeType,
-              renderedAsImageContent: true,
+            {
+              type: "text" as const,
+              text: `Screenshot preview: ${path} (${mimeType})`,
             },
-            message: "Fetched screenshot image",
-          },
+          ],
         };
       } catch (error) {
         return fail(error);

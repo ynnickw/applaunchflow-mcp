@@ -14,13 +14,13 @@ Get current fields through `get_editing_reference` symbols `Layout`, `Screen`, `
 | Turn a device | Ordinary rotation/tiltAngle is degrees; model3D rotations are radians. Preserve/set contentOrientation as described by the current reference to keep pixels upright. |
 | 3D device or laptop opening | model3D supersedes 2D frames; lidOpen is 0–1. Use valid model IDs and finishes from the catalog. |
 | Add artwork | Upload or select owned illustration/logo/background paths first. Add the corresponding typed node with a unique ID. |
-| Add a screen | Add screen container and its content nodes separately; preserve document IDs/order and valid node arrays. AI-assisted Add Screen in the dashboard is not exposed as a dedicated MCP tool. |
-| Edit one phone size | get_layout returns format_layouts for the language. Inspect the intended entry, then pass formatId to transform_layout (not get_layout). A stored override can have independent geometry and images; do not reset it to propagate an unrelated source edit. |
+| Add a screen | Add screen container and content in one ordered batch using screenId:<id>; preserve document IDs/order and valid node arrays. AI-assisted Add Screen in the dashboard is not exposed as a dedicated MCP tool. |
+| Edit one phone size | Inspect data.layout.format_layouts and focus the widget with previewLayout. Use formatId on transform_layout. A stored override can have independent geometry and images; do not reset it to propagate an unrelated source edit. |
 | Reset phone format | Use the documented reset operation only when asked; a reset discards that format's customization. |
 | Panorama | Panorama spans screens; per-screen backgrounds and layout gradients have different scope. screenshotGap controls artwork crossing gaps. |
 
 All families can be edited: screenshots, text, headers, illustrations, magnifiers, pills, badges, blobs, ratings, logos and emojis. Preserve IDs, rich text, color references, layer groups, hidden/locked flags, and unknown fields. Opacity uses 0–100 in layouts.
 
-A transform's null removes a field, e.g. model3D:null restores the 2D frame; it is not an instruction to retain the old value.
+A null transform value removes a field. To face the camera, keep `model3D` and zero its three rotations.
 
 When binding an image into an empty frame, discover that frame's existing ID, then change its screenshot path. Uploading alone never binds it to a design.

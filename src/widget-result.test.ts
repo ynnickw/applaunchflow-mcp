@@ -4,7 +4,7 @@ import { cursorWidgetResult } from "./widget-result.js";
 import { needsWidgetFallback, withWidgetFallback } from "./request-context.js";
 
 test("Cursor mirrors every known widget payload but never unrelated metadata", () => {
-  for (const key of ["projectList", "assetList", "assetLibrary", "assetUpload", "picker", "socialGraphicsPicker", "promoVideoPicker"]) {
+  for (const key of ["projectList", "assetList", "assetLibrary", "assetUpload", "picker", "socialGraphicsPicker", "promoVideoPicker", "layoutResult"]) {
     const payload = { sample: key };
     const input = { content: [], structuredContent: { success: true }, _meta: { [key]: payload, privateOther: "secret" } };
     const output = cursorWidgetResult(input) as typeof input & { structuredContent: { widgetDataJson: string } };

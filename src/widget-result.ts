@@ -1,6 +1,6 @@
 const WIDGET_KEYS = [
   "projectList", "assetList", "assetLibrary", "assetUpload",
-  "picker", "socialGraphicsPicker", "promoVideoPicker",
+  "picker", "socialGraphicsPicker", "promoVideoPicker", "layoutResult",
 ] as const;
 
 /** Cursor drops _meta. Mirror only known widget payloads, never arbitrary metadata. */

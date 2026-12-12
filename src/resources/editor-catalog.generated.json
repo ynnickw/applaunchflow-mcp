@@ -1,0 +1,4504 @@
+{
+  "formatVersion": 1,
+  "sheets": [
+    {
+      "id": "handheld-iphone-normal",
+      "section": "handheld_devices",
+      "title": "iPhone Handheld Poses — Normal Lighting (12 Poses)",
+      "path": "/catalog-sheets/handheld-iphone-normal.jpg"
+    },
+    {
+      "id": "handheld-iphone-dim-light",
+      "section": "handheld_devices",
+      "title": "iPhone Handheld Poses — Dim Light (12 Poses)",
+      "path": "/catalog-sheets/handheld-iphone-dim-light.jpg"
+    },
+    {
+      "id": "handheld-iphone-silhouette",
+      "section": "handheld_devices",
+      "title": "iPhone Handheld Poses — Silhouette (12 Poses)",
+      "path": "/catalog-sheets/handheld-iphone-silhouette.jpg"
+    },
+    {
+      "id": "handheld-android-normal",
+      "section": "handheld_devices",
+      "title": "Android Pixel Handheld Poses — Normal Lighting (12 Poses)",
+      "path": "/catalog-sheets/handheld-android-normal.jpg"
+    },
+    {
+      "id": "handheld-duo-all",
+      "section": "handheld_devices",
+      "title": "iPhone Duo Foldable Handheld Poses (3 Poses x 3 Lightings)",
+      "path": "/catalog-sheets/handheld-duo-all.jpg"
+    },
+    {
+      "id": "devices-3d-poses",
+      "section": "3d_devices",
+      "title": "3D Devices, Pose Angles & Widescreen TV Reference",
+      "path": "/catalog-sheets/devices-3d-poses.jpg"
+    },
+    {
+      "id": "elements-arrows",
+      "section": "design_elements",
+      "title": "Vector Design Elements — Arrows (58)",
+      "path": "/catalog-sheets/elements-arrows.jpg"
+    },
+    {
+      "id": "elements-shapes",
+      "section": "design_elements",
+      "title": "Vector Design Elements — Shapes (32)",
+      "path": "/catalog-sheets/elements-shapes.jpg"
+    },
+    {
+      "id": "elements-highlights",
+      "section": "design_elements",
+      "title": "Vector Design Elements — Highlights (25)",
+      "path": "/catalog-sheets/elements-highlights.jpg"
+    },
+    {
+      "id": "elements-organic",
+      "section": "design_elements",
+      "title": "Vector Design Elements — Organic Shapes (20)",
+      "path": "/catalog-sheets/elements-organic.jpg"
+    },
+    {
+      "id": "elements-waves",
+      "section": "design_elements",
+      "title": "Vector Design Elements — Waves & Ribbons (17)",
+      "path": "/catalog-sheets/elements-waves.jpg"
+    },
+    {
+      "id": "elements-accents",
+      "section": "design_elements",
+      "title": "Vector Design Elements — Ornaments & Accents (16)",
+      "path": "/catalog-sheets/elements-accents.jpg"
+    },
+    {
+      "id": "elements-curated",
+      "section": "curated_elements",
+      "title": "Curated Illustration Elements (31 Theme-Colorable SVGs)",
+      "path": "/catalog-sheets/elements-curated.jpg"
+    },
+    {
+      "id": "social-proof-presentations",
+      "section": "social_proof",
+      "title": "Social Proof Presentations (6 Modes on RatingNode)",
+      "path": "/catalog-sheets/social-proof-presentations.jpg"
+    }
+  ],
+  "devices3d": {
+    "coordinateRules": {
+      "units": "radians (-pi to +pi; 0 faces camera)",
+      "order": "Three.js XYZ Euler",
+      "rotationX": "Negative (-0.25 to -0.55) tilts top backward for classic hero angle; positive tilts forward.",
+      "rotationY": "Negative (-0.25 to -0.55) turns screen left (great when placed on right side); positive turns screen right (great when placed on left side).",
+      "rotationZ": "3D in-plane roll (positive counter-clockwise). ScreenshotNode.tiltAngle applies an additional 2D degree spin on top (phones/tablets only).",
+      "legibilityBound": "Keep |rotationX| <= 0.65 and |rotationY| <= 0.60 when screenshot UI text must stay readable.",
+      "precedence": "model3D > tvId > desktopId > watchId > tabletId > phoneId. Use model3D even for a straight-on frame. transform_layout clears model3D when setting a calibrated handheld-* variant3D or tvId: \"tv-flat\"."
+    },
+    "models": [
+      {
+        "modelId": "iphone-17-pro",
+        "label": "iPhone 18 Pro",
+        "kind": "phone",
+        "defaultScale": 1.6,
+        "defaultFinish": "black",
+        "finishes": [
+          "black",
+          "silver",
+          "glacier",
+          "burgundy",
+          "cosmic-orange",
+          "deep-blue"
+        ],
+        "supportsCameraHole": true
+      },
+      {
+        "modelId": "google-pixel-10-pro",
+        "label": "Pixel 10 Pro",
+        "kind": "phone",
+        "defaultScale": 1.6,
+        "defaultFinish": "pixel-obsidian",
+        "finishes": [
+          "pixel-obsidian",
+          "pixel-porcelain",
+          "pixel-moonstone"
+        ],
+        "supportsCameraHole": true
+      },
+      {
+        "modelId": "iphone-duo",
+        "label": "iPhone Duo (Foldable)",
+        "kind": "phone",
+        "defaultScale": 1.15,
+        "defaultFinish": "duo-night-sky",
+        "finishes": [
+          "duo-night-sky",
+          "duo-star-white"
+        ],
+        "articulation": "lidOpen 0 (folded cover screen) to 1 (unfolded inner display). Portrait unfolded pose uses rotationZ: -1.5708."
+      },
+      {
+        "modelId": "ipad-pro",
+        "label": "iPad Pro",
+        "kind": "tablet",
+        "defaultScale": 1.2,
+        "defaultFinish": "silver",
+        "finishes": [
+          "silver"
+        ]
+      },
+      {
+        "modelId": "macbook-pro-14",
+        "label": "MacBook Pro 14\"",
+        "kind": "laptop",
+        "defaultScale": 0.8,
+        "defaultFinish": "silver",
+        "finishes": [
+          "silver"
+        ],
+        "articulation": "lidOpen 0 (closed) to 1 (fully open). Best studio angle is lidOpen 0.84 to 0.91."
+      }
+    ],
+    "presets": [
+      {
+        "id": "portrait",
+        "label": "Portrait (iPhone Duo)",
+        "rotationX": 0,
+        "rotationY": 0,
+        "rotationZ": -1.5708,
+        "kinds": [
+          "iphone-duo"
+        ]
+      },
+      {
+        "id": "front",
+        "label": "Front",
+        "rotationX": 0,
+        "rotationY": 0,
+        "rotationZ": 0,
+        "kinds": [
+          "all"
+        ]
+      },
+      {
+        "id": "turn-left",
+        "label": "Turn Left",
+        "rotationX": -0.08,
+        "rotationY": -0.55,
+        "rotationZ": 0,
+        "kinds": [
+          "all"
+        ]
+      },
+      {
+        "id": "turn-right",
+        "label": "Turn Right",
+        "rotationX": -0.08,
+        "rotationY": 0.55,
+        "rotationZ": 0,
+        "kinds": [
+          "all"
+        ]
+      },
+      {
+        "id": "hero-left",
+        "label": "Hero Left",
+        "rotationX": -0.42,
+        "rotationY": -0.26,
+        "rotationZ": -0.24,
+        "kinds": [
+          "phone",
+          "tablet"
+        ]
+      },
+      {
+        "id": "hero-right",
+        "label": "Hero Right",
+        "rotationX": -0.42,
+        "rotationY": 0.26,
+        "rotationZ": 0.24,
+        "kinds": [
+          "phone",
+          "tablet"
+        ]
+      }
+    ],
+    "placementRecipes": [
+      {
+        "name": "Subtle Organic Front",
+        "rotation": [
+          -0.04,
+          0.08,
+          0
+        ],
+        "placement": "Phone canvas 1290x2796: center x=645, y=1800..1950, scale 1.5..1.65 below headline."
+      },
+      {
+        "name": "Hero Cover Pitch-Back",
+        "rotation": [
+          -0.48,
+          0.3,
+          0.14
+        ],
+        "placement": "Slide 0 hero cover: x=645, y=1850, scale 1.55..1.75 with bold headline at y=220..480."
+      },
+      {
+        "name": "Extreme Low-Angle Showcase",
+        "rotation": [
+          -0.91,
+          0.14,
+          0.19
+        ],
+        "placement": "Dramatic cover showcase for visual/iconographic screens rather than dense text."
+      },
+      {
+        "name": "Alternating Gallery Rhythm",
+        "rotation": [
+          0,
+          0.3,
+          0.035
+        ],
+        "placement": "Alternate yaw sign (+0.30 then -0.30) across adjacent screens for carousel momentum."
+      },
+      {
+        "name": "Opposing Pair",
+        "rotation": [
+          -0.47,
+          0.29,
+          0.14
+        ],
+        "placement": "Pair with [-0.47, -0.30, -0.14] across side-by-side screens or wide spreads."
+      },
+      {
+        "name": "Cross-Screen Overflow Bridge",
+        "rotation": [
+          0,
+          -0.32,
+          -0.24
+        ],
+        "placement": "Set overflow: true and place near x=1150..1350 on screen 0 to bridge onto screen 1 (set screenshotGap: false for seamless seam)."
+      },
+      {
+        "name": "MacBook Pro Hero",
+        "rotation": [
+          -0.18,
+          -0.34,
+          0
+        ],
+        "lidOpen": 0.88,
+        "placement": "Desktop canvas 2880x1800: scale 0.8..1.0; keep lidOpen between 0.80 and 0.92."
+      }
+    ],
+    "tvFrame": {
+      "tvId": "tv-flat",
+      "variants": [
+        "flat",
+        "none"
+      ],
+      "dimensions": {
+        "width": 1944,
+        "height": 1142,
+        "screenWidth": 1920,
+        "screenHeight": 1080
+      },
+      "note": "Set model3D: null and tvId: \"tv-flat\" (transform_layout clears conflicting frame IDs automatically)."
+    }
+  },
+  "handheldFrames": [
+    {
+      "id": "av1y68",
+      "variant3D": "handheld-av1y68",
+      "mirroredVariant3D": "handheld-av1y68-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 1,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.4,
+      "width": 1637,
+      "height": 1944,
+      "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light12-pads-v3.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light12-pads-v3.webp"
+    },
+    {
+      "id": "qwhbt9",
+      "variant3D": "handheld-qwhbt9",
+      "mirroredVariant3D": "handheld-qwhbt9-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 1,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.4,
+      "width": 1637,
+      "height": 1944,
+      "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld50-pads-v3.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld50-pads-v3.webp"
+    },
+    {
+      "id": "onj4t4",
+      "variant3D": "handheld-onj4t4",
+      "mirroredVariant3D": "handheld-onj4t4-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 3,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1252,
+      "height": 2034,
+      "description": "Dead-straight upright single-hand grip with maximum UI readability.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light30-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light30-edges-v1.webp"
+    },
+    {
+      "id": "atgyzc",
+      "variant3D": "handheld-atgyzc",
+      "mirroredVariant3D": "handheld-atgyzc-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 3,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1449,
+      "height": 1786,
+      "description": "Dead-straight upright single-hand grip with maximum UI readability.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld24-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld24-edges-v1.webp"
+    },
+    {
+      "id": "byoh6o",
+      "variant3D": "handheld-byoh6o",
+      "mirroredVariant3D": "handheld-byoh6o-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 3,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1451,
+      "height": 1786,
+      "description": "Dead-straight upright single-hand grip with maximum UI readability.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette23-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette23-edges-v1.webp"
+    },
+    {
+      "id": "0dyw07",
+      "variant3D": "handheld-0dyw07",
+      "mirroredVariant3D": "handheld-0dyw07-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 4,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -18,
+      "width": 1731,
+      "height": 2243,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light2-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light2-recreated-v1.webp"
+    },
+    {
+      "id": "a5d5n1",
+      "variant3D": "handheld-a5d5n1",
+      "mirroredVariant3D": "handheld-a5d5n1-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 4,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -18,
+      "width": 1731,
+      "height": 2243,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld22-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld22-recreated-v1.webp"
+    },
+    {
+      "id": "a1bqg6",
+      "variant3D": "handheld-a1bqg6",
+      "mirroredVariant3D": "handheld-a1bqg6-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 4,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -18,
+      "width": 1731,
+      "height": 2243,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette21-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette21-recreated-v1.webp"
+    },
+    {
+      "id": "owu0cp",
+      "variant3D": "handheld-owu0cp",
+      "mirroredVariant3D": "handheld-owu0cp-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 7,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.3,
+      "width": 1788,
+      "height": 1991,
+      "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light31-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light31-recreated-v1.webp"
+    },
+    {
+      "id": "pcifti",
+      "variant3D": "handheld-pcifti",
+      "mirroredVariant3D": "handheld-pcifti-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 7,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.3,
+      "width": 1788,
+      "height": 1991,
+      "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld45-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld45-recreated-v1.webp"
+    },
+    {
+      "id": "f8hta6",
+      "variant3D": "handheld-f8hta6",
+      "mirroredVariant3D": "handheld-f8hta6-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 7,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.3,
+      "width": 1788,
+      "height": 1991,
+      "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette28-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette28-recreated-v1.webp"
+    },
+    {
+      "id": "bb925b",
+      "variant3D": "handheld-bb925b",
+      "mirroredVariant3D": "handheld-bb925b-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 8,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.3,
+      "width": 1543,
+      "height": 1708,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light14-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light14-edges-v1.webp"
+    },
+    {
+      "id": "gayqf2",
+      "variant3D": "handheld-gayqf2",
+      "mirroredVariant3D": "handheld-gayqf2-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 8,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.4,
+      "width": 1543,
+      "height": 1707,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld35-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld35-edges-v1.webp"
+    },
+    {
+      "id": "le7v04",
+      "variant3D": "handheld-le7v04",
+      "mirroredVariant3D": "handheld-le7v04-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 8,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.3,
+      "width": 1543,
+      "height": 1709,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette42-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette42-edges-v1.webp"
+    },
+    {
+      "id": "9x551c",
+      "variant3D": "handheld-9x551c",
+      "mirroredVariant3D": "handheld-9x551c-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 11,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1443,
+      "height": 2042,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light-edges-v1.webp"
+    },
+    {
+      "id": "bh58xc",
+      "variant3D": "handheld-bh58xc",
+      "mirroredVariant3D": "handheld-bh58xc-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 11,
+      "appearance": "dim-light",
+      "appearanceRank": 1,
+      "orientation": "lean-right",
+      "tiltDegrees": 13.6,
+      "width": 1383,
+      "height": 2016,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light15-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light15-edges-v1.webp"
+    },
+    {
+      "id": "oausyj",
+      "variant3D": "handheld-oausyj",
+      "mirroredVariant3D": "handheld-oausyj-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 11,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1442,
+      "height": 2041,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld42-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld42-edges-v1.webp"
+    },
+    {
+      "id": "3bfcfm",
+      "variant3D": "handheld-3bfcfm",
+      "mirroredVariant3D": "handheld-3bfcfm-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 11,
+      "appearance": "normal",
+      "appearanceRank": 1,
+      "orientation": "lean-right",
+      "tiltDegrees": 13.7,
+      "width": 1383,
+      "height": 2016,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld8-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld8-edges-v1.webp"
+    },
+    {
+      "id": "j6o4x1",
+      "variant3D": "handheld-j6o4x1",
+      "mirroredVariant3D": "handheld-j6o4x1-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 11,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 13.7,
+      "width": 1383,
+      "height": 2017,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette36-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette36-edges-v1.webp"
+    },
+    {
+      "id": "a4lhcc",
+      "variant3D": "handheld-a4lhcc",
+      "mirroredVariant3D": "handheld-a4lhcc-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 12,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.5,
+      "width": 1691,
+      "height": 2129,
+      "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light11-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light11-edges-v1.webp"
+    },
+    {
+      "id": "q0zqqa",
+      "variant3D": "handheld-q0zqqa",
+      "mirroredVariant3D": "handheld-q0zqqa-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 12,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.5,
+      "width": 1690,
+      "height": 2129,
+      "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld47-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld47-edges-v1.webp"
+    },
+    {
+      "id": "2whc6g",
+      "variant3D": "handheld-2whc6g",
+      "mirroredVariant3D": "handheld-2whc6g-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 12,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.5,
+      "width": 1693,
+      "height": 2129,
+      "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette5-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette5-edges-v1.webp"
+    },
+    {
+      "id": "fw31lq",
+      "variant3D": "handheld-fw31lq",
+      "mirroredVariant3D": "handheld-fw31lq-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 20,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 7.8,
+      "width": 1457,
+      "height": 1918,
+      "description": "Subtle casual right lean.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light24-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light24-edges-v1.webp"
+    },
+    {
+      "id": "f3114z",
+      "variant3D": "handheld-f3114z",
+      "mirroredVariant3D": "handheld-f3114z-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 20,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 7.7,
+      "width": 1456,
+      "height": 1918,
+      "description": "Subtle casual right lean.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld33-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld33-edges-v1.webp"
+    },
+    {
+      "id": "rsyuah",
+      "variant3D": "handheld-rsyuah",
+      "mirroredVariant3D": "handheld-rsyuah-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 20,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 7.7,
+      "width": 1457,
+      "height": 1918,
+      "description": "Subtle casual right lean.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette50-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette50-edges-v1.webp"
+    },
+    {
+      "id": "v03tqi",
+      "variant3D": "handheld-v03tqi",
+      "mirroredVariant3D": "handheld-v03tqi-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 21,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -22.7,
+      "width": 1559,
+      "height": 1978,
+      "description": "Dramatic energetic left tilt (-22.7°).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light34-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light34-edges-v1.webp"
+    },
+    {
+      "id": "5pn3m8",
+      "variant3D": "handheld-5pn3m8",
+      "mirroredVariant3D": "handheld-5pn3m8-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 21,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -22.7,
+      "width": 1556,
+      "height": 1977,
+      "description": "Dramatic energetic left tilt (-22.7°).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld10-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld10-edges-v1.webp"
+    },
+    {
+      "id": "pgj4j3",
+      "variant3D": "handheld-pgj4j3",
+      "mirroredVariant3D": "handheld-pgj4j3-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 21,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -22.7,
+      "width": 1558,
+      "height": 1977,
+      "description": "Dramatic energetic left tilt (-22.7°).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette46-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette46-edges-v1.webp"
+    },
+    {
+      "id": "4tffh5",
+      "variant3D": "handheld-4tffh5",
+      "mirroredVariant3D": "handheld-4tffh5-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 25,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.2,
+      "width": 1610,
+      "height": 1625,
+      "description": "Dynamic diagonal right tilt from bottom-left.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light5-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light5-edges-v1.webp"
+    },
+    {
+      "id": "dfjmpz",
+      "variant3D": "handheld-dfjmpz",
+      "mirroredVariant3D": "handheld-dfjmpz-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 25,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.2,
+      "width": 1610,
+      "height": 1625,
+      "description": "Dynamic diagonal right tilt from bottom-left.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld28-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld28-edges-v1.webp"
+    },
+    {
+      "id": "oc705x",
+      "variant3D": "handheld-oc705x",
+      "mirroredVariant3D": "handheld-oc705x-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 25,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.2,
+      "width": 1611,
+      "height": 1628,
+      "description": "Dynamic diagonal right tilt from bottom-left.",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette45-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette45-edges-v1.webp"
+    },
+    {
+      "id": "cjfctu",
+      "variant3D": "handheld-cjfctu",
+      "mirroredVariant3D": "handheld-cjfctu-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 30,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 17,
+      "width": 1370,
+      "height": 2031,
+      "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light17-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light17-edges-v1.webp"
+    },
+    {
+      "id": "pptjwh",
+      "variant3D": "handheld-pptjwh",
+      "mirroredVariant3D": "handheld-pptjwh-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 30,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 17.1,
+      "width": 1369,
+      "height": 2032,
+      "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld46-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld46-edges-v1.webp"
+    },
+    {
+      "id": "0kpvzv",
+      "variant3D": "handheld-0kpvzv",
+      "mirroredVariant3D": "handheld-0kpvzv-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 30,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 17,
+      "width": 1370,
+      "height": 2032,
+      "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette3-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette3-edges-v1.webp"
+    },
+    {
+      "id": "14kish-dim-light",
+      "variant3D": "handheld-14kish-dim-light",
+      "mirroredVariant3D": "handheld-14kish-dim-light-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 34,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "top-hanging",
+      "tiltDegrees": -7.6,
+      "width": 1244,
+      "height": 2253,
+      "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-dim-light51-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-dim-light51-recreated-v1.webp"
+    },
+    {
+      "id": "14kish",
+      "variant3D": "handheld-14kish",
+      "mirroredVariant3D": "handheld-14kish-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 34,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "top-hanging",
+      "tiltDegrees": -7.6,
+      "width": 1244,
+      "height": 2253,
+      "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld16-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld16-recreated-v1.webp"
+    },
+    {
+      "id": "lmpklu",
+      "variant3D": "handheld-lmpklu",
+      "mirroredVariant3D": "handheld-lmpklu-mirrored",
+      "phoneId": "googlepixel",
+      "family": "android",
+      "poseNumber": 34,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "top-hanging",
+      "tiltDegrees": -7.6,
+      "width": 1244,
+      "height": 2253,
+      "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
+      "finishes": [
+        "pixel-obsidian",
+        "pixel-porcelain",
+        "pixel-moonstone"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette43-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette43-recreated-v1.webp"
+    },
+    {
+      "id": "bwzq28-dim-light",
+      "variant3D": "handheld-bwzq28-dim-light",
+      "mirroredVariant3D": "handheld-bwzq28-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 5,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": 0,
+      "width": 1751,
+      "height": 2119,
+      "description": "Upright unfolded iPhone Duo held straight-on.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light5.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light5.webp"
+    },
+    {
+      "id": "bwzq28",
+      "variant3D": "handheld-bwzq28",
+      "mirroredVariant3D": "handheld-bwzq28-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 5,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": 0,
+      "width": 1751,
+      "height": 2119,
+      "description": "Upright unfolded iPhone Duo held straight-on.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld5.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld5.webp"
+    },
+    {
+      "id": "bwzq28-silhouette",
+      "variant3D": "handheld-bwzq28-silhouette",
+      "mirroredVariant3D": "handheld-bwzq28-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 5,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": 0,
+      "width": 1751,
+      "height": 2119,
+      "description": "Upright unfolded iPhone Duo held straight-on.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette5.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette5.webp"
+    },
+    {
+      "id": "gyt3nz-dim-light",
+      "variant3D": "handheld-gyt3nz-dim-light",
+      "mirroredVariant3D": "handheld-gyt3nz-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 8,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -13.2,
+      "width": 1595,
+      "height": 1972,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light8.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light8.webp"
+    },
+    {
+      "id": "gyt3nz",
+      "variant3D": "handheld-gyt3nz",
+      "mirroredVariant3D": "handheld-gyt3nz-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 8,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -13.2,
+      "width": 1595,
+      "height": 1972,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld8.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld8.webp"
+    },
+    {
+      "id": "gyt3nz-silhouette",
+      "variant3D": "handheld-gyt3nz-silhouette",
+      "mirroredVariant3D": "handheld-gyt3nz-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 8,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -13.2,
+      "width": 1595,
+      "height": 1972,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette8.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette8.webp"
+    },
+    {
+      "id": "om6vup-dim-light",
+      "variant3D": "handheld-om6vup-dim-light",
+      "mirroredVariant3D": "handheld-om6vup-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 11,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1609,
+      "height": 1934,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light11.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light11.webp"
+    },
+    {
+      "id": "om6vup",
+      "variant3D": "handheld-om6vup",
+      "mirroredVariant3D": "handheld-om6vup-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 11,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1609,
+      "height": 1934,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld11.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld11.webp"
+    },
+    {
+      "id": "om6vup-silhouette",
+      "variant3D": "handheld-om6vup-silhouette",
+      "mirroredVariant3D": "handheld-om6vup-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 11,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1609,
+      "height": 1934,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette11.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette11.webp"
+    },
+    {
+      "id": "aua3jg",
+      "variant3D": "handheld-aua3jg",
+      "mirroredVariant3D": "handheld-aua3jg-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 1,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.4,
+      "width": 1637,
+      "height": 1944,
+      "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light17-pads-v3.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light17-pads-v3.webp"
+    },
+    {
+      "id": "woftc9",
+      "variant3D": "handheld-woftc9",
+      "mirroredVariant3D": "handheld-woftc9-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 1,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.4,
+      "width": 1637,
+      "height": 1944,
+      "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld4-pads-v3.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld4-pads-v3.webp"
+    },
+    {
+      "id": "2cuzki",
+      "variant3D": "handheld-2cuzki",
+      "mirroredVariant3D": "handheld-2cuzki-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 1,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.3,
+      "width": 1637,
+      "height": 1944,
+      "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette4-quality-v2.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette4-quality-v2.webp"
+    },
+    {
+      "id": "vcq8zc",
+      "variant3D": "handheld-vcq8zc",
+      "mirroredVariant3D": "handheld-vcq8zc-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 3,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1449,
+      "height": 1786,
+      "description": "Dead-straight upright single-hand grip with maximum UI readability.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light6-v3-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light6-v3-edges-v1.webp"
+    },
+    {
+      "id": "15n76w",
+      "variant3D": "handheld-15n76w",
+      "mirroredVariant3D": "handheld-15n76w-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 3,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1449,
+      "height": 1786,
+      "description": "Dead-straight upright single-hand grip with maximum UI readability.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld6-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld6-edges-v1.webp"
+    },
+    {
+      "id": "h7kjrv",
+      "variant3D": "handheld-h7kjrv",
+      "mirroredVariant3D": "handheld-h7kjrv-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 3,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1451,
+      "height": 1786,
+      "description": "Dead-straight upright single-hand grip with maximum UI readability.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette26-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette26-edges-v1.webp"
+    },
+    {
+      "id": "6txtb4",
+      "variant3D": "handheld-6txtb4",
+      "mirroredVariant3D": "handheld-6txtb4-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 4,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -18,
+      "width": 1731,
+      "height": 2243,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light-recreated-v1.webp"
+    },
+    {
+      "id": "497uch",
+      "variant3D": "handheld-497uch",
+      "mirroredVariant3D": "handheld-497uch-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 4,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -18,
+      "width": 1731,
+      "height": 2243,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld7-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld7-recreated-v1.webp"
+    },
+    {
+      "id": "p0oloq",
+      "variant3D": "handheld-p0oloq",
+      "mirroredVariant3D": "handheld-p0oloq-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 4,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -18,
+      "width": 1731,
+      "height": 2243,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette37-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette37-recreated-v1.webp"
+    },
+    {
+      "id": "7b2yxb",
+      "variant3D": "handheld-7b2yxb",
+      "mirroredVariant3D": "handheld-7b2yxb-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 7,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.3,
+      "width": 1788,
+      "height": 1991,
+      "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light10-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light10-recreated-v1.webp"
+    },
+    {
+      "id": "lz3qkv",
+      "variant3D": "handheld-lz3qkv",
+      "mirroredVariant3D": "handheld-lz3qkv-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 7,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.3,
+      "width": 1788,
+      "height": 1991,
+      "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld10-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld10-recreated-v1.webp"
+    },
+    {
+      "id": "x1ycig",
+      "variant3D": "handheld-x1ycig",
+      "mirroredVariant3D": "handheld-x1ycig-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 7,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.3,
+      "width": 1788,
+      "height": 1991,
+      "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette46-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette46-recreated-v1.webp"
+    },
+    {
+      "id": "n9flvy",
+      "variant3D": "handheld-n9flvy",
+      "mirroredVariant3D": "handheld-n9flvy-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 8,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.3,
+      "width": 1543,
+      "height": 1708,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light29-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light29-edges-v1.webp"
+    },
+    {
+      "id": "r0hy9t",
+      "variant3D": "handheld-r0hy9t",
+      "mirroredVariant3D": "handheld-r0hy9t-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 8,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.4,
+      "width": 1543,
+      "height": 1707,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld11-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld11-edges-v1.webp"
+    },
+    {
+      "id": "83ca33",
+      "variant3D": "handheld-83ca33",
+      "mirroredVariant3D": "handheld-83ca33-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 8,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.3,
+      "width": 1543,
+      "height": 1709,
+      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette15-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette15-edges-v1.webp"
+    },
+    {
+      "id": "pvmxdf",
+      "variant3D": "handheld-pvmxdf",
+      "mirroredVariant3D": "handheld-pvmxdf-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 11,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1443,
+      "height": 2042,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light34-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light34-edges-v1.webp"
+    },
+    {
+      "id": "uv2psz",
+      "variant3D": "handheld-uv2psz",
+      "mirroredVariant3D": "handheld-uv2psz-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 11,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 14.4,
+      "width": 1442,
+      "height": 2041,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld14-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld14-edges-v1.webp"
+    },
+    {
+      "id": "bof0fq",
+      "variant3D": "handheld-bof0fq",
+      "mirroredVariant3D": "handheld-bof0fq-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 11,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 13.7,
+      "width": 1383,
+      "height": 2017,
+      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette18-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette18-edges-v1.webp"
+    },
+    {
+      "id": "n9djzb",
+      "variant3D": "handheld-n9djzb",
+      "mirroredVariant3D": "handheld-n9djzb-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 12,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.5,
+      "width": 1691,
+      "height": 2129,
+      "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light28-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light28-edges-v1.webp"
+    },
+    {
+      "id": "ymsc3k",
+      "variant3D": "handheld-ymsc3k",
+      "mirroredVariant3D": "handheld-ymsc3k-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 12,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.5,
+      "width": 1690,
+      "height": 2129,
+      "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld15-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld15-edges-v1.webp"
+    },
+    {
+      "id": "7okp0e",
+      "variant3D": "handheld-7okp0e",
+      "mirroredVariant3D": "handheld-7okp0e-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 12,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -15.5,
+      "width": 1693,
+      "height": 2129,
+      "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette8-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette8-edges-v1.webp"
+    },
+    {
+      "id": "hzrqrg",
+      "variant3D": "handheld-hzrqrg",
+      "mirroredVariant3D": "handheld-hzrqrg-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 20,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 7.8,
+      "width": 1457,
+      "height": 1918,
+      "description": "Subtle casual right lean.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light23-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light23-edges-v1.webp"
+    },
+    {
+      "id": "eioo1r",
+      "variant3D": "handheld-eioo1r",
+      "mirroredVariant3D": "handheld-eioo1r-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 20,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 7.7,
+      "width": 1456,
+      "height": 1918,
+      "description": "Subtle casual right lean.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld23-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld23-edges-v1.webp"
+    },
+    {
+      "id": "sqei2x",
+      "variant3D": "handheld-sqei2x",
+      "mirroredVariant3D": "handheld-sqei2x-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 20,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 7.7,
+      "width": 1457,
+      "height": 1918,
+      "description": "Subtle casual right lean.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette42-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette42-edges-v1.webp"
+    },
+    {
+      "id": "urefke",
+      "variant3D": "handheld-urefke",
+      "mirroredVariant3D": "handheld-urefke-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 21,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -22.7,
+      "width": 1559,
+      "height": 1978,
+      "description": "Dramatic energetic left tilt (-22.7°).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light42-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light42-edges-v1.webp"
+    },
+    {
+      "id": "ig8g9m",
+      "variant3D": "handheld-ig8g9m",
+      "mirroredVariant3D": "handheld-ig8g9m-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 21,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -22.7,
+      "width": 1556,
+      "height": 1977,
+      "description": "Dramatic energetic left tilt (-22.7°).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld24-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld24-edges-v1.webp"
+    },
+    {
+      "id": "ctcni2",
+      "variant3D": "handheld-ctcni2",
+      "mirroredVariant3D": "handheld-ctcni2-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 21,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -22.7,
+      "width": 1558,
+      "height": 1977,
+      "description": "Dramatic energetic left tilt (-22.7°).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette20-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette20-edges-v1.webp"
+    },
+    {
+      "id": "4yt23z",
+      "variant3D": "handheld-4yt23z",
+      "mirroredVariant3D": "handheld-4yt23z-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 25,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.2,
+      "width": 1610,
+      "height": 1625,
+      "description": "Dynamic diagonal right tilt from bottom-left.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light7-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light7-edges-v1.webp"
+    },
+    {
+      "id": "rkihe7",
+      "variant3D": "handheld-rkihe7",
+      "mirroredVariant3D": "handheld-rkihe7-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 25,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.2,
+      "width": 1610,
+      "height": 1625,
+      "description": "Dynamic diagonal right tilt from bottom-left.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld28-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld28-edges-v1.webp"
+    },
+    {
+      "id": "tgnkaq",
+      "variant3D": "handheld-tgnkaq",
+      "mirroredVariant3D": "handheld-tgnkaq-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 25,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 18.2,
+      "width": 1611,
+      "height": 1628,
+      "description": "Dynamic diagonal right tilt from bottom-left.",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette43-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette43-edges-v1.webp"
+    },
+    {
+      "id": "2p2epx",
+      "variant3D": "handheld-2p2epx",
+      "mirroredVariant3D": "handheld-2p2epx-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 30,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 17,
+      "width": 1370,
+      "height": 2031,
+      "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light3-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light3-edges-v1.webp"
+    },
+    {
+      "id": "y61nlo",
+      "variant3D": "handheld-y61nlo",
+      "mirroredVariant3D": "handheld-y61nlo-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 30,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 17.1,
+      "width": 1369,
+      "height": 2032,
+      "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld33-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld33-edges-v1.webp"
+    },
+    {
+      "id": "1gqa72",
+      "variant3D": "handheld-1gqa72",
+      "mirroredVariant3D": "handheld-1gqa72-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 30,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 17,
+      "width": 1370,
+      "height": 2032,
+      "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette2-edges-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette2-edges-v1.webp"
+    },
+    {
+      "id": "0kdwej",
+      "variant3D": "handheld-0kdwej",
+      "mirroredVariant3D": "handheld-0kdwej-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 34,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "top-hanging",
+      "tiltDegrees": -7.6,
+      "width": 1244,
+      "height": 2253,
+      "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-dim-light2-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-dim-light2-recreated-v1.webp"
+    },
+    {
+      "id": "82yepb",
+      "variant3D": "handheld-82yepb",
+      "mirroredVariant3D": "handheld-82yepb-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 34,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "top-hanging",
+      "tiltDegrees": -7.6,
+      "width": 1244,
+      "height": 2253,
+      "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld37-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld37-recreated-v1.webp"
+    },
+    {
+      "id": "01i644",
+      "variant3D": "handheld-01i644",
+      "mirroredVariant3D": "handheld-01i644-mirrored",
+      "phoneId": "iphone17",
+      "family": "iphone",
+      "poseNumber": 34,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "top-hanging",
+      "tiltDegrees": -7.6,
+      "width": 1244,
+      "height": 2253,
+      "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
+      "finishes": [
+        "silver",
+        "black",
+        "glacier",
+        "burgundy",
+        "cosmic-orange",
+        "deep-blue"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone17-3d-handheld-silhouette3-recreated-v1.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone17-3d-handheld-silhouette3-recreated-v1.webp"
+    }
+  ],
+  "designElements": [
+    {
+      "id": "calligraphy-sweep",
+      "label": "Calligraphic sweep",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "curve",
+        "up"
+      ],
+      "path": "/components/annotations/calligraphy-sweep.svg"
+    },
+    {
+      "id": "signature-loop",
+      "label": "Signature loop",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "loop",
+        "curly"
+      ],
+      "path": "/components/annotations/signature-loop.svg"
+    },
+    {
+      "id": "pressure-arc",
+      "label": "Pressure arc",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "curve",
+        "down"
+      ],
+      "path": "/components/annotations/pressure-arc.svg"
+    },
+    {
+      "id": "brush-rise",
+      "label": "Brush rise arrow",
+      "category": "arrows",
+      "tags": [
+        "ink",
+        "brush",
+        "diagonal"
+      ],
+      "path": "/components/annotations/brush-rise.svg"
+    },
+    {
+      "id": "ink-flourish",
+      "label": "Ink flourish",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "loop",
+        "swirl"
+      ],
+      "path": "/components/annotations/ink-flourish.svg"
+    },
+    {
+      "id": "taper-arrow",
+      "label": "Tapered pointer",
+      "category": "arrows",
+      "tags": [
+        "point",
+        "thin",
+        "filled"
+      ],
+      "path": "/components/annotations/taper-arrow.svg"
+    },
+    {
+      "id": "brush-hook",
+      "label": "Brush hook",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "curve",
+        "hook"
+      ],
+      "path": "/components/annotations/brush-hook.svg"
+    },
+    {
+      "id": "ribbon-rise",
+      "label": "Signature rise",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "wave",
+        "up"
+      ],
+      "path": "/components/annotations/ribbon-rise.svg"
+    },
+    {
+      "id": "ink-loop",
+      "label": "Ink loop arrow",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "loop"
+      ],
+      "path": "/components/annotations/ink-loop.svg"
+    },
+    {
+      "id": "pen-curve",
+      "label": "Pen curve",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "wave",
+        "pen"
+      ],
+      "path": "/components/annotations/pen-curve.svg"
+    },
+    {
+      "id": "brush-wave",
+      "label": "Brush wave",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "wave",
+        "dynamic"
+      ],
+      "path": "/components/annotations/brush-wave.svg"
+    },
+    {
+      "id": "brush-double",
+      "label": "Double brush arc",
+      "category": "arrows",
+      "tags": [
+        "double",
+        "ink"
+      ],
+      "path": "/components/annotations/brush-double.svg"
+    },
+    {
+      "id": "guided-arc",
+      "label": "Guided arc",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "curve",
+        "down"
+      ],
+      "path": "/components/annotations/guided-arc.svg"
+    },
+    {
+      "id": "pinpoint-ink",
+      "label": "Fine ink pointer",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "thin",
+        "sweep"
+      ],
+      "path": "/components/annotations/pinpoint-ink.svg"
+    },
+    {
+      "id": "loop",
+      "label": "Looped arrow",
+      "category": "arrows",
+      "tags": [
+        "loop",
+        "curly"
+      ],
+      "path": "/components/annotations/loop.svg"
+    },
+    {
+      "id": "curve",
+      "label": "Sweeping arrow",
+      "category": "arrows",
+      "tags": [
+        "curved",
+        "arc",
+        "up"
+      ],
+      "path": "/components/annotations/curve.svg"
+    },
+    {
+      "id": "loose-loop",
+      "label": "Loose loop",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "loop",
+        "hand drawn"
+      ],
+      "path": "/components/annotations/loose-loop.svg"
+    },
+    {
+      "id": "ink-zigzag",
+      "label": "Ink zigzag",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "brush",
+        "ink",
+        "zigzag",
+        "growth"
+      ],
+      "path": "/components/annotations/ink-zigzag.svg"
+    },
+    {
+      "id": "swoosh-arrow",
+      "label": "Tapered swoosh",
+      "category": "arrows",
+      "tags": [
+        "curved",
+        "brush",
+        "up"
+      ],
+      "path": "/components/annotations/swoosh-arrow.svg"
+    },
+    {
+      "id": "ribbon-arrow",
+      "label": "Ribbon curve",
+      "category": "arrows",
+      "tags": [
+        "curved",
+        "organic"
+      ],
+      "path": "/components/annotations/ribbon-arrow.svg"
+    },
+    {
+      "id": "arrow",
+      "label": "Straight arrow",
+      "category": "arrows",
+      "tags": [
+        "right",
+        "minimal",
+        "direction"
+      ],
+      "path": "/components/annotations/arrow.svg"
+    },
+    {
+      "id": "long-arrow",
+      "label": "Fine long arrow",
+      "category": "arrows",
+      "tags": [
+        "thin",
+        "minimal"
+      ],
+      "path": "/components/annotations/long-arrow.svg"
+    },
+    {
+      "id": "wide-arrow",
+      "label": "Bold open arrow",
+      "category": "arrows",
+      "tags": [
+        "thick",
+        "stroke"
+      ],
+      "path": "/components/annotations/wide-arrow.svg"
+    },
+    {
+      "id": "north-east",
+      "label": "Diagonal arrow",
+      "category": "arrows",
+      "tags": [
+        "up",
+        "rise"
+      ],
+      "path": "/components/annotations/north-east.svg"
+    },
+    {
+      "id": "short-arrow",
+      "label": "Compact arrow",
+      "category": "arrows",
+      "tags": [
+        "compact"
+      ],
+      "path": "/components/annotations/short-arrow.svg"
+    },
+    {
+      "id": "chevron-arrow",
+      "label": "Double chevron",
+      "category": "arrows",
+      "tags": [
+        "forward",
+        "next"
+      ],
+      "path": "/components/annotations/chevron-arrow.svg"
+    },
+    {
+      "id": "double-arrow",
+      "label": "Two-way arrow",
+      "category": "arrows",
+      "tags": [
+        "bidirectional"
+      ],
+      "path": "/components/annotations/double-arrow.svg"
+    },
+    {
+      "id": "elbow-arrow",
+      "label": "Rounded elbow",
+      "category": "arrows",
+      "tags": [
+        "connector",
+        "90 degrees"
+      ],
+      "path": "/components/annotations/elbow-arrow.svg"
+    },
+    {
+      "id": "turn-arrow",
+      "label": "Return arrow",
+      "category": "arrows",
+      "tags": [
+        "return",
+        "corner"
+      ],
+      "path": "/components/annotations/turn-arrow.svg"
+    },
+    {
+      "id": "branch-arrow",
+      "label": "Branch arrow",
+      "category": "arrows",
+      "tags": [
+        "two",
+        "split"
+      ],
+      "path": "/components/annotations/branch-arrow.svg"
+    },
+    {
+      "id": "arc-down",
+      "label": "Descending arc",
+      "category": "arrows",
+      "tags": [
+        "curve",
+        "down"
+      ],
+      "path": "/components/annotations/arc-down.svg"
+    },
+    {
+      "id": "gentle-arc",
+      "label": "Gentle arc",
+      "category": "arrows",
+      "tags": [
+        "curve",
+        "horizontal"
+      ],
+      "path": "/components/annotations/gentle-arc.svg"
+    },
+    {
+      "id": "loop-low",
+      "label": "Low loop arrow",
+      "category": "arrows",
+      "tags": [
+        "curly",
+        "handdrawn"
+      ],
+      "path": "/components/annotations/loop-low.svg"
+    },
+    {
+      "id": "circular-arrow",
+      "label": "Circular return",
+      "category": "arrows",
+      "tags": [
+        "cycle",
+        "refresh"
+      ],
+      "path": "/components/annotations/circular-arrow.svg"
+    },
+    {
+      "id": "u-arrow",
+      "label": "U-turn arrow",
+      "category": "arrows",
+      "tags": [
+        "return",
+        "reverse"
+      ],
+      "path": "/components/annotations/u-arrow.svg"
+    },
+    {
+      "id": "rise-arrow",
+      "label": "Growth arrow",
+      "category": "arrows",
+      "tags": [
+        "trend",
+        "zig zag"
+      ],
+      "path": "/components/annotations/rise-arrow.svg"
+    },
+    {
+      "id": "soft-zigzag",
+      "label": "Soft zigzag arrow",
+      "category": "arrows",
+      "tags": [
+        "playful",
+        "wave"
+      ],
+      "path": "/components/annotations/soft-zigzag.svg"
+    },
+    {
+      "id": "hook-arrow",
+      "label": "Hook arrow",
+      "category": "arrows",
+      "tags": [
+        "curve",
+        "hook"
+      ],
+      "path": "/components/annotations/hook-arrow.svg"
+    },
+    {
+      "id": "dashed",
+      "label": "Dashed arrow",
+      "category": "arrows",
+      "tags": [
+        "dash",
+        "curve"
+      ],
+      "path": "/components/annotations/dashed.svg"
+    },
+    {
+      "id": "dotted-arrow",
+      "label": "Dotted trail",
+      "category": "arrows",
+      "tags": [
+        "dot",
+        "path"
+      ],
+      "path": "/components/annotations/dotted-arrow.svg"
+    },
+    {
+      "id": "solid-arrow",
+      "label": "Solid block arrow",
+      "category": "arrows",
+      "tags": [
+        "bold",
+        "filled"
+      ],
+      "path": "/components/annotations/solid-arrow.svg"
+    },
+    {
+      "id": "rounded-arrow",
+      "label": "Rounded block arrow",
+      "category": "arrows",
+      "tags": [
+        "filled",
+        "round"
+      ],
+      "path": "/components/annotations/rounded-arrow.svg"
+    },
+    {
+      "id": "fat-chevron",
+      "label": "Filled chevron",
+      "category": "arrows",
+      "tags": [
+        "bold",
+        "forward"
+      ],
+      "path": "/components/annotations/fat-chevron.svg"
+    },
+    {
+      "id": "brush-sweep",
+      "label": "Ink sweep arrow",
+      "category": "arrows",
+      "tags": [
+        "brush",
+        "sweep",
+        "bold"
+      ],
+      "path": "/components/annotations/brush-sweep.svg"
+    },
+    {
+      "id": "rising-s",
+      "label": "Flow arrow",
+      "category": "arrows",
+      "tags": [
+        "s curve",
+        "brush",
+        "dynamic"
+      ],
+      "path": "/components/annotations/rising-s.svg"
+    },
+    {
+      "id": "pencil-arrow",
+      "label": "Pencil swoop",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "ink",
+        "sketch"
+      ],
+      "path": "/components/annotations/pencil-arrow.svg"
+    },
+    {
+      "id": "sketch-curve",
+      "label": "Sketch curve",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "curve"
+      ],
+      "path": "/components/annotations/sketch-curve.svg"
+    },
+    {
+      "id": "outlined-block",
+      "label": "Outlined block arrow",
+      "category": "arrows",
+      "tags": [
+        "outline",
+        "bold"
+      ],
+      "path": "/components/annotations/outlined-block.svg"
+    },
+    {
+      "id": "split-chevron",
+      "label": "Layered pointer",
+      "category": "arrows",
+      "tags": [
+        "chevron",
+        "motion"
+      ],
+      "path": "/components/annotations/split-chevron.svg"
+    },
+    {
+      "id": "bounce-arrow",
+      "label": "Bounce arrow",
+      "category": "arrows",
+      "tags": [
+        "wave",
+        "playful"
+      ],
+      "path": "/components/annotations/bounce-arrow.svg"
+    },
+    {
+      "id": "switchback-arrow",
+      "label": "Switchback arrow",
+      "category": "arrows",
+      "tags": [
+        "zigzag",
+        "change"
+      ],
+      "path": "/components/annotations/switchback-arrow.svg"
+    },
+    {
+      "id": "loop-reverse",
+      "label": "Reverse loop",
+      "category": "arrows",
+      "tags": [
+        "loop",
+        "left"
+      ],
+      "path": "/components/annotations/loop-reverse.svg"
+    },
+    {
+      "id": "sweep-reverse",
+      "label": "Reverse sweep",
+      "category": "arrows",
+      "tags": [
+        "curve",
+        "left",
+        "brush"
+      ],
+      "path": "/components/annotations/sweep-reverse.svg"
+    },
+    {
+      "id": "long-rise",
+      "label": "Fine rising arrow",
+      "category": "arrows",
+      "tags": [
+        "thin",
+        "arc"
+      ],
+      "path": "/components/annotations/long-rise.svg"
+    },
+    {
+      "id": "hand-pointer",
+      "label": "Hand-drawn pointer",
+      "category": "arrows",
+      "tags": [
+        "hand drawn",
+        "marker"
+      ],
+      "path": "/components/annotations/hand-pointer.svg"
+    },
+    {
+      "id": "arrow-tail",
+      "label": "Tapered tail",
+      "category": "arrows",
+      "tags": [
+        "curve",
+        "pointer"
+      ],
+      "path": "/components/annotations/arrow-tail.svg"
+    },
+    {
+      "id": "dash-arc-down",
+      "label": "Dashed descending arrow",
+      "category": "arrows",
+      "tags": [
+        "dash",
+        "down"
+      ],
+      "path": "/components/annotations/dash-arc-down.svg"
+    },
+    {
+      "id": "spiral-arrow",
+      "label": "Spiral pointer",
+      "category": "arrows",
+      "tags": [
+        "spiral",
+        "curly"
+      ],
+      "path": "/components/annotations/spiral-arrow.svg"
+    },
+    {
+      "id": "disk",
+      "label": "Circle",
+      "category": "shapes",
+      "tags": [
+        "round",
+        "solid"
+      ],
+      "path": "/components/annotations/disk.svg"
+    },
+    {
+      "id": "oval",
+      "label": "Ellipse",
+      "category": "shapes",
+      "tags": [
+        "round",
+        "wide"
+      ],
+      "path": "/components/annotations/oval.svg"
+    },
+    {
+      "id": "square",
+      "label": "Square",
+      "category": "shapes",
+      "tags": [
+        "rectangle"
+      ],
+      "path": "/components/annotations/square.svg"
+    },
+    {
+      "id": "round-square",
+      "label": "Rounded square",
+      "category": "shapes",
+      "tags": [
+        "rectangle",
+        "card"
+      ],
+      "path": "/components/annotations/round-square.svg"
+    },
+    {
+      "id": "squircle",
+      "label": "Squircle",
+      "category": "shapes",
+      "tags": [
+        "curved",
+        "card"
+      ],
+      "path": "/components/annotations/squircle.svg"
+    },
+    {
+      "id": "rectangle",
+      "label": "Rectangle",
+      "category": "shapes",
+      "tags": [
+        "panel",
+        "backdrop"
+      ],
+      "path": "/components/annotations/rectangle.svg"
+    },
+    {
+      "id": "round-rectangle",
+      "label": "Rounded rectangle",
+      "category": "shapes",
+      "tags": [
+        "panel",
+        "card"
+      ],
+      "path": "/components/annotations/round-rectangle.svg"
+    },
+    {
+      "id": "capsule",
+      "label": "Capsule",
+      "category": "shapes",
+      "tags": [
+        "pill",
+        "round"
+      ],
+      "path": "/components/annotations/capsule.svg"
+    },
+    {
+      "id": "triangle",
+      "label": "Rounded triangle",
+      "category": "shapes",
+      "tags": [
+        "geometric"
+      ],
+      "path": "/components/annotations/triangle.svg"
+    },
+    {
+      "id": "diamond",
+      "label": "Diamond",
+      "category": "shapes",
+      "tags": [
+        "rhombus"
+      ],
+      "path": "/components/annotations/diamond.svg"
+    },
+    {
+      "id": "soft-diamond",
+      "label": "Rounded diamond",
+      "category": "shapes",
+      "tags": [
+        "rhombus"
+      ],
+      "path": "/components/annotations/soft-diamond.svg"
+    },
+    {
+      "id": "pentagon",
+      "label": "Pentagon",
+      "category": "shapes",
+      "tags": [
+        "polygon"
+      ],
+      "path": "/components/annotations/pentagon.svg"
+    },
+    {
+      "id": "hexagon",
+      "label": "Hexagon",
+      "category": "shapes",
+      "tags": [
+        "polygon"
+      ],
+      "path": "/components/annotations/hexagon.svg"
+    },
+    {
+      "id": "octagon",
+      "label": "Octagon",
+      "category": "shapes",
+      "tags": [
+        "polygon"
+      ],
+      "path": "/components/annotations/octagon.svg"
+    },
+    {
+      "id": "arch",
+      "label": "Arch",
+      "category": "shapes",
+      "tags": [
+        "stage",
+        "rounded"
+      ],
+      "path": "/components/annotations/arch.svg"
+    },
+    {
+      "id": "dome",
+      "label": "Dome",
+      "category": "shapes",
+      "tags": [
+        "half circle",
+        "stage"
+      ],
+      "path": "/components/annotations/dome.svg"
+    },
+    {
+      "id": "quarter-circle",
+      "label": "Quarter circle",
+      "category": "shapes",
+      "tags": [
+        "corner",
+        "stage"
+      ],
+      "path": "/components/annotations/quarter-circle.svg"
+    },
+    {
+      "id": "ring",
+      "label": "Ring",
+      "category": "shapes",
+      "tags": [
+        "outline",
+        "circle"
+      ],
+      "path": "/components/annotations/ring.svg"
+    },
+    {
+      "id": "thin-ring",
+      "label": "Fine ring",
+      "category": "shapes",
+      "tags": [
+        "outline",
+        "circle"
+      ],
+      "path": "/components/annotations/thin-ring.svg"
+    },
+    {
+      "id": "half-ring",
+      "label": "Arch band",
+      "category": "shapes",
+      "tags": [
+        "arc",
+        "rainbow"
+      ],
+      "path": "/components/annotations/half-ring.svg"
+    },
+    {
+      "id": "crescent",
+      "label": "Crescent",
+      "category": "shapes",
+      "tags": [
+        "moon",
+        "curve"
+      ],
+      "path": "/components/annotations/crescent.svg"
+    },
+    {
+      "id": "outlined-panel",
+      "label": "Panel outline",
+      "category": "shapes",
+      "tags": [
+        "frame",
+        "rectangle"
+      ],
+      "path": "/components/annotations/outlined-panel.svg"
+    },
+    {
+      "id": "frame-wide",
+      "label": "Editorial frame",
+      "category": "shapes",
+      "tags": [
+        "border",
+        "outline"
+      ],
+      "path": "/components/annotations/frame-wide.svg"
+    },
+    {
+      "id": "arch-outline",
+      "label": "Arch outline",
+      "category": "shapes",
+      "tags": [
+        "arch",
+        "border"
+      ],
+      "path": "/components/annotations/arch-outline.svg"
+    },
+    {
+      "id": "scalloped-disk",
+      "label": "Scalloped seal",
+      "category": "shapes",
+      "tags": [
+        "rounded",
+        "label"
+      ],
+      "path": "/components/annotations/scalloped-disk.svg"
+    },
+    {
+      "id": "ticket",
+      "label": "Ticket",
+      "category": "shapes",
+      "tags": [
+        "label",
+        "tag"
+      ],
+      "path": "/components/annotations/ticket.svg"
+    },
+    {
+      "id": "cut-corner",
+      "label": "Clipped panel",
+      "category": "shapes",
+      "tags": [
+        "card",
+        "corner"
+      ],
+      "path": "/components/annotations/cut-corner.svg"
+    },
+    {
+      "id": "ribbon-tag",
+      "label": "Ribbon tag",
+      "category": "shapes",
+      "tags": [
+        "banner",
+        "tag"
+      ],
+      "path": "/components/annotations/ribbon-tag.svg"
+    },
+    {
+      "id": "offset-panel",
+      "label": "Slanted panel",
+      "category": "shapes",
+      "tags": [
+        "parallelogram",
+        "stage"
+      ],
+      "path": "/components/annotations/offset-panel.svg"
+    },
+    {
+      "id": "octagon-outline",
+      "label": "Octagon frame",
+      "category": "shapes",
+      "tags": [
+        "polygon",
+        "border"
+      ],
+      "path": "/components/annotations/octagon-outline.svg"
+    },
+    {
+      "id": "scalloped-square",
+      "label": "Soft scalloped panel",
+      "category": "shapes",
+      "tags": [
+        "frame",
+        "scalloped",
+        "label"
+      ],
+      "path": "/components/annotations/scalloped-square.svg"
+    },
+    {
+      "id": "double-round",
+      "label": "Twin pill",
+      "category": "shapes",
+      "tags": [
+        "organic",
+        "panel"
+      ],
+      "path": "/components/annotations/double-round.svg"
+    },
+    {
+      "id": "circle",
+      "label": "Ink ellipse",
+      "category": "highlights",
+      "tags": [
+        "circle",
+        "drawn",
+        "focus"
+      ],
+      "path": "/components/annotations/circle.svg"
+    },
+    {
+      "id": "double-circle",
+      "label": "Double ring",
+      "category": "highlights",
+      "tags": [
+        "circle",
+        "hand drawn"
+      ],
+      "path": "/components/annotations/double-circle.svg"
+    },
+    {
+      "id": "soft-square-focus",
+      "label": "Ink rectangle",
+      "category": "highlights",
+      "tags": [
+        "focus",
+        "box"
+      ],
+      "path": "/components/annotations/soft-square-focus.svg"
+    },
+    {
+      "id": "bracket",
+      "label": "Focus brackets",
+      "category": "highlights",
+      "tags": [
+        "crop",
+        "corners",
+        "frame"
+      ],
+      "path": "/components/annotations/bracket.svg"
+    },
+    {
+      "id": "side-brackets",
+      "label": "Side brackets",
+      "category": "highlights",
+      "tags": [
+        "frame",
+        "border"
+      ],
+      "path": "/components/annotations/side-brackets.svg"
+    },
+    {
+      "id": "round-brackets",
+      "label": "Round brackets",
+      "category": "highlights",
+      "tags": [
+        "focus",
+        "curved"
+      ],
+      "path": "/components/annotations/round-brackets.svg"
+    },
+    {
+      "id": "underbar",
+      "label": "Marker underline",
+      "category": "highlights",
+      "tags": [
+        "underline",
+        "brush"
+      ],
+      "path": "/components/annotations/underbar.svg"
+    },
+    {
+      "id": "underline",
+      "label": "Editorial underline",
+      "category": "highlights",
+      "tags": [
+        "emphasis",
+        "hand drawn"
+      ],
+      "path": "/components/annotations/underline.svg"
+    },
+    {
+      "id": "sweep-underline",
+      "label": "Tapered underline",
+      "category": "highlights",
+      "tags": [
+        "brush",
+        "accent"
+      ],
+      "path": "/components/annotations/sweep-underline.svg"
+    },
+    {
+      "id": "highlighter",
+      "label": "Highlighter swipe",
+      "category": "highlights",
+      "tags": [
+        "marker",
+        "swash"
+      ],
+      "path": "/components/annotations/highlighter.svg"
+    },
+    {
+      "id": "paint-swab",
+      "label": "Paint swab",
+      "category": "highlights",
+      "tags": [
+        "brush",
+        "rough"
+      ],
+      "path": "/components/annotations/paint-swab.svg"
+    },
+    {
+      "id": "rising-strokes",
+      "label": "Rising strokes",
+      "category": "highlights",
+      "tags": [
+        "rays",
+        "callout"
+      ],
+      "path": "/components/annotations/rising-strokes.svg"
+    },
+    {
+      "id": "side-rays",
+      "label": "Callout rays",
+      "category": "highlights",
+      "tags": [
+        "rays",
+        "focus"
+      ],
+      "path": "/components/annotations/side-rays.svg"
+    },
+    {
+      "id": "top-rays",
+      "label": "Editorial rays",
+      "category": "highlights",
+      "tags": [
+        "rays",
+        "emphasis"
+      ],
+      "path": "/components/annotations/top-rays.svg"
+    },
+    {
+      "id": "dotted-emphasis",
+      "label": "Dot divider",
+      "category": "highlights",
+      "tags": [
+        "divider",
+        "dots"
+      ],
+      "path": "/components/annotations/dotted-emphasis.svg"
+    },
+    {
+      "id": "brushed-divider",
+      "label": "Brush divider",
+      "category": "highlights",
+      "tags": [
+        "ink",
+        "rule",
+        "divider"
+      ],
+      "path": "/components/annotations/brushed-divider.svg"
+    },
+    {
+      "id": "double-rule",
+      "label": "Double underline",
+      "category": "highlights",
+      "tags": [
+        "rule",
+        "underline"
+      ],
+      "path": "/components/annotations/double-rule.svg"
+    },
+    {
+      "id": "bubble",
+      "label": "Rounded callout",
+      "category": "highlights",
+      "tags": [
+        "speech",
+        "label"
+      ],
+      "path": "/components/annotations/bubble.svg"
+    },
+    {
+      "id": "outline-callout",
+      "label": "Outlined callout",
+      "category": "highlights",
+      "tags": [
+        "speech",
+        "bubble",
+        "border"
+      ],
+      "path": "/components/annotations/outline-callout.svg"
+    },
+    {
+      "id": "cloud-callout",
+      "label": "Cloud callout",
+      "category": "highlights",
+      "tags": [
+        "speech",
+        "soft",
+        "bubble"
+      ],
+      "path": "/components/annotations/cloud-callout.svg"
+    },
+    {
+      "id": "quote-open",
+      "label": "Editorial quotation marks",
+      "category": "highlights",
+      "tags": [
+        "quote",
+        "text",
+        "ornament"
+      ],
+      "path": "/components/annotations/quote-open.svg"
+    },
+    {
+      "id": "tape",
+      "label": "Torn tape",
+      "category": "highlights",
+      "tags": [
+        "paper",
+        "label"
+      ],
+      "path": "/components/annotations/tape.svg"
+    },
+    {
+      "id": "brush-loop",
+      "label": "Open encircle",
+      "category": "highlights",
+      "tags": [
+        "circle",
+        "curve",
+        "highlight"
+      ],
+      "path": "/components/annotations/brush-loop.svg"
+    },
+    {
+      "id": "target-corners",
+      "label": "Rounded focus corners",
+      "category": "highlights",
+      "tags": [
+        "frame",
+        "corners"
+      ],
+      "path": "/components/annotations/target-corners.svg"
+    },
+    {
+      "id": "underbrace",
+      "label": "Underbrace",
+      "category": "highlights",
+      "tags": [
+        "group",
+        "brace",
+        "annotation"
+      ],
+      "path": "/components/annotations/underbrace.svg"
+    },
+    {
+      "id": "pebble",
+      "label": "Soft pebble",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage"
+      ],
+      "path": "/components/annotations/pebble.svg"
+    },
+    {
+      "id": "bean",
+      "label": "Curved bean",
+      "category": "organic",
+      "tags": [
+        "blob"
+      ],
+      "path": "/components/annotations/bean.svg"
+    },
+    {
+      "id": "soft-petal",
+      "label": "Soft petal",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage"
+      ],
+      "path": "/components/annotations/soft-petal.svg"
+    },
+    {
+      "id": "droplet",
+      "label": "Droplet",
+      "category": "organic",
+      "tags": [
+        "water",
+        "blob"
+      ],
+      "path": "/components/annotations/droplet.svg"
+    },
+    {
+      "id": "asymmetric-oval",
+      "label": "Asymmetric oval",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage"
+      ],
+      "path": "/components/annotations/asymmetric-oval.svg"
+    },
+    {
+      "id": "soft-cloud",
+      "label": "Soft cloud",
+      "category": "organic",
+      "tags": [
+        "cloud",
+        "blob"
+      ],
+      "path": "/components/annotations/soft-cloud.svg"
+    },
+    {
+      "id": "ripple-blob",
+      "label": "Ripple tile",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "fluid"
+      ],
+      "path": "/components/annotations/ripple-blob.svg"
+    },
+    {
+      "id": "loop-blob",
+      "label": "Sculpted blob",
+      "category": "organic",
+      "tags": [
+        "fluid",
+        "organic"
+      ],
+      "path": "/components/annotations/loop-blob.svg"
+    },
+    {
+      "id": "petal-pair",
+      "label": "Paired petals",
+      "category": "organic",
+      "tags": [
+        "flower",
+        "blob"
+      ],
+      "path": "/components/annotations/petal-pair.svg"
+    },
+    {
+      "id": "soft-cross",
+      "label": "Rounded cross",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "soft"
+      ],
+      "path": "/components/annotations/soft-cross.svg"
+    },
+    {
+      "id": "three-lobe",
+      "label": "Three-lobe stage",
+      "category": "organic",
+      "tags": [
+        "abstract",
+        "blob"
+      ],
+      "path": "/components/annotations/three-lobe.svg"
+    },
+    {
+      "id": "liquid-panel",
+      "label": "Liquid panel",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "background"
+      ],
+      "path": "/components/annotations/liquid-panel.svg"
+    },
+    {
+      "id": "organic-bloom",
+      "label": "Organic bloom",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-bloom.svg"
+    },
+    {
+      "id": "organic-wave",
+      "label": "Organic wave",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-wave.svg"
+    },
+    {
+      "id": "organic-splash",
+      "label": "Soft splash",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-splash.svg"
+    },
+    {
+      "id": "organic-tile",
+      "label": "Organic tile",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-tile.svg"
+    },
+    {
+      "id": "organic-clover",
+      "label": "Rounded clover",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-clover.svg"
+    },
+    {
+      "id": "organic-pod",
+      "label": "Soft pod",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-pod.svg"
+    },
+    {
+      "id": "organic-ripple",
+      "label": "Ripple disc",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-ripple.svg"
+    },
+    {
+      "id": "organic-amber",
+      "label": "Asymmetric stage",
+      "category": "organic",
+      "tags": [
+        "blob",
+        "stage",
+        "soft"
+      ],
+      "path": "/components/annotations/organic-amber.svg"
+    },
+    {
+      "id": "wave-stage",
+      "label": "Wave stage",
+      "category": "waves",
+      "tags": [
+        "edge",
+        "background",
+        "solid"
+      ],
+      "path": "/components/annotations/wave-stage.svg"
+    },
+    {
+      "id": "wave-lip",
+      "label": "Flowing edge",
+      "category": "waves",
+      "tags": [
+        "background",
+        "stage"
+      ],
+      "path": "/components/annotations/wave-lip.svg"
+    },
+    {
+      "id": "wave-corner",
+      "label": "Soft corner wave",
+      "category": "waves",
+      "tags": [
+        "corner",
+        "background"
+      ],
+      "path": "/components/annotations/wave-corner.svg"
+    },
+    {
+      "id": "wave-dunes",
+      "label": "Dune stage",
+      "category": "waves",
+      "tags": [
+        "wave",
+        "background"
+      ],
+      "path": "/components/annotations/wave-dunes.svg"
+    },
+    {
+      "id": "ribbon-sweep",
+      "label": "Satin sweep",
+      "category": "waves",
+      "tags": [
+        "ribbon",
+        "fluid"
+      ],
+      "path": "/components/annotations/ribbon-sweep.svg"
+    },
+    {
+      "id": "wave-band",
+      "label": "Wave ribbon",
+      "category": "waves",
+      "tags": [
+        "ribbon",
+        "band"
+      ],
+      "path": "/components/annotations/wave-band.svg"
+    },
+    {
+      "id": "wave-double",
+      "label": "Double ribbon",
+      "category": "waves",
+      "tags": [
+        "parallel",
+        "two",
+        "wave"
+      ],
+      "path": "/components/annotations/wave-double.svg"
+    },
+    {
+      "id": "wave-contour",
+      "label": "Contour curves",
+      "category": "waves",
+      "tags": [
+        "lines",
+        "wave",
+        "parallel"
+      ],
+      "path": "/components/annotations/wave-contour.svg"
+    },
+    {
+      "id": "wave-ink",
+      "label": "Ink ribbon",
+      "category": "waves",
+      "tags": [
+        "wave",
+        "bold"
+      ],
+      "path": "/components/annotations/wave-ink.svg"
+    },
+    {
+      "id": "wave-thread",
+      "label": "Fine ribbon",
+      "category": "waves",
+      "tags": [
+        "thin",
+        "curve"
+      ],
+      "path": "/components/annotations/wave-thread.svg"
+    },
+    {
+      "id": "wave-loop",
+      "label": "Looped ribbon",
+      "category": "waves",
+      "tags": [
+        "loop",
+        "swoosh"
+      ],
+      "path": "/components/annotations/wave-loop.svg"
+    },
+    {
+      "id": "wave-sine",
+      "label": "Sine band",
+      "category": "waves",
+      "tags": [
+        "wave",
+        "sine"
+      ],
+      "path": "/components/annotations/wave-sine.svg"
+    },
+    {
+      "id": "wave-drop",
+      "label": "Drip edge",
+      "category": "waves",
+      "tags": [
+        "edge",
+        "organic"
+      ],
+      "path": "/components/annotations/wave-drop.svg"
+    },
+    {
+      "id": "wave-hill",
+      "label": "Rounded hills",
+      "category": "waves",
+      "tags": [
+        "background",
+        "stage"
+      ],
+      "path": "/components/annotations/wave-hill.svg"
+    },
+    {
+      "id": "wave-layers",
+      "label": "Layered dunes",
+      "category": "waves",
+      "tags": [
+        "background",
+        "layered"
+      ],
+      "path": "/components/annotations/wave-layers.svg"
+    },
+    {
+      "id": "wave-ridge",
+      "label": "Ribbon edge",
+      "category": "waves",
+      "tags": [
+        "ribbon",
+        "wavy"
+      ],
+      "path": "/components/annotations/wave-ridge.svg"
+    },
+    {
+      "id": "wave-capsule",
+      "label": "Flow ribbon",
+      "category": "waves",
+      "tags": [
+        "fluid",
+        "curve"
+      ],
+      "path": "/components/annotations/wave-capsule.svg"
+    },
+    {
+      "id": "editorial-star",
+      "label": "Editorial star",
+      "category": "accents",
+      "tags": [
+        "star",
+        "seal"
+      ],
+      "path": "/components/annotations/editorial-star.svg"
+    },
+    {
+      "id": "sunburst",
+      "label": "Sunburst",
+      "category": "accents",
+      "tags": [
+        "rays",
+        "burst"
+      ],
+      "path": "/components/annotations/sunburst.svg"
+    },
+    {
+      "id": "needle-burst",
+      "label": "Needle burst",
+      "category": "accents",
+      "tags": [
+        "rays",
+        "burst",
+        "sharp"
+      ],
+      "path": "/components/annotations/needle-burst.svg"
+    },
+    {
+      "id": "rounded-bloom",
+      "label": "Petal bloom",
+      "category": "accents",
+      "tags": [
+        "flower",
+        "seal"
+      ],
+      "path": "/components/annotations/rounded-bloom.svg"
+    },
+    {
+      "id": "four-point",
+      "label": "Four-point glint",
+      "category": "accents",
+      "tags": [
+        "star",
+        "glint",
+        "light"
+      ],
+      "path": "/components/annotations/four-point.svg"
+    },
+    {
+      "id": "diamond-glint",
+      "label": "Diamond glint",
+      "category": "accents",
+      "tags": [
+        "star",
+        "geometric"
+      ],
+      "path": "/components/annotations/diamond-glint.svg"
+    },
+    {
+      "id": "star-outline",
+      "label": "Fine star outline",
+      "category": "accents",
+      "tags": [
+        "star",
+        "outline"
+      ],
+      "path": "/components/annotations/star-outline.svg"
+    },
+    {
+      "id": "eight-point",
+      "label": "Eight-point motif",
+      "category": "accents",
+      "tags": [
+        "star",
+        "ornament"
+      ],
+      "path": "/components/annotations/eight-point.svg"
+    },
+    {
+      "id": "asterisk",
+      "label": "Rounded asterisk",
+      "category": "accents",
+      "tags": [
+        "rays",
+        "flower"
+      ],
+      "path": "/components/annotations/asterisk.svg"
+    },
+    {
+      "id": "sun-rays",
+      "label": "Fine rays",
+      "category": "accents",
+      "tags": [
+        "sun",
+        "rays",
+        "ring"
+      ],
+      "path": "/components/annotations/sun-rays.svg"
+    },
+    {
+      "id": "radiant-ring",
+      "label": "Radiant ring",
+      "category": "accents",
+      "tags": [
+        "sun",
+        "burst"
+      ],
+      "path": "/components/annotations/radiant-ring.svg"
+    },
+    {
+      "id": "petal-ornament",
+      "label": "Four-petal ornament",
+      "category": "accents",
+      "tags": [
+        "flower"
+      ],
+      "path": "/components/annotations/petal-ornament.svg"
+    },
+    {
+      "id": "bow-ornament",
+      "label": "Bow ornament",
+      "category": "accents",
+      "tags": [
+        "bow",
+        "geometric"
+      ],
+      "path": "/components/annotations/bow-ornament.svg"
+    },
+    {
+      "id": "orbit",
+      "label": "Orbital ellipse",
+      "category": "accents",
+      "tags": [
+        "orbit",
+        "ring"
+      ],
+      "path": "/components/annotations/orbit.svg"
+    },
+    {
+      "id": "sprig",
+      "label": "Botanical sprig",
+      "category": "accents",
+      "tags": [
+        "leaf",
+        "botanical"
+      ],
+      "path": "/components/annotations/sprig.svg"
+    },
+    {
+      "id": "laurel-sprig",
+      "label": "Fine leaf arc",
+      "category": "accents",
+      "tags": [
+        "leaf",
+        "botanical",
+        "arc"
+      ],
+      "path": "/components/annotations/laurel-sprig.svg"
+    },
+    {
+      "id": "dot-grid",
+      "label": "Fine dot grid",
+      "category": "patterns",
+      "tags": [
+        "dots",
+        "background"
+      ],
+      "path": "/components/annotations/dot-grid.svg"
+    },
+    {
+      "id": "large-dots",
+      "label": "Polka dots",
+      "category": "patterns",
+      "tags": [
+        "dots",
+        "background"
+      ],
+      "path": "/components/annotations/large-dots.svg"
+    },
+    {
+      "id": "grid",
+      "label": "Grid",
+      "category": "patterns",
+      "tags": [
+        "grid",
+        "technical"
+      ],
+      "path": "/components/annotations/grid.svg"
+    },
+    {
+      "id": "fine-stripe",
+      "label": "Fine stripes",
+      "category": "patterns",
+      "tags": [
+        "vertical",
+        "background"
+      ],
+      "path": "/components/annotations/fine-stripe.svg"
+    },
+    {
+      "id": "bold-stripe",
+      "label": "Bold stripes",
+      "category": "patterns",
+      "tags": [
+        "vertical",
+        "background"
+      ],
+      "path": "/components/annotations/bold-stripe.svg"
+    },
+    {
+      "id": "diagonal-stripe",
+      "label": "Diagonal stripes",
+      "category": "patterns",
+      "tags": [
+        "stripe",
+        "background"
+      ],
+      "path": "/components/annotations/diagonal-stripe.svg"
+    },
+    {
+      "id": "checker",
+      "label": "Checker grid",
+      "category": "patterns",
+      "tags": [
+        "checkered",
+        "background"
+      ],
+      "path": "/components/annotations/checker.svg"
+    },
+    {
+      "id": "diamond-grid",
+      "label": "Diamond grid",
+      "category": "patterns",
+      "tags": [
+        "geometric",
+        "repeat"
+      ],
+      "path": "/components/annotations/diamond-grid.svg"
+    },
+    {
+      "id": "micro-crosses",
+      "label": "Cross motif",
+      "category": "patterns",
+      "tags": [
+        "geometric",
+        "repeat"
+      ],
+      "path": "/components/annotations/micro-crosses.svg"
+    },
+    {
+      "id": "wave-pattern",
+      "label": "Ripple pattern",
+      "category": "patterns",
+      "tags": [
+        "wave",
+        "background"
+      ],
+      "path": "/components/annotations/wave-pattern.svg"
+    },
+    {
+      "id": "arc-pattern",
+      "label": "Overlapping arches",
+      "category": "patterns",
+      "tags": [
+        "arch",
+        "repeat"
+      ],
+      "path": "/components/annotations/arc-pattern.svg"
+    },
+    {
+      "id": "star-pattern",
+      "label": "Diamond ornament pattern",
+      "category": "patterns",
+      "tags": [
+        "ornament",
+        "repeat"
+      ],
+      "path": "/components/annotations/star-pattern.svg"
+    },
+    {
+      "id": "diagonal-dashes",
+      "label": "Dash pattern",
+      "category": "patterns",
+      "tags": [
+        "dash",
+        "background"
+      ],
+      "path": "/components/annotations/diagonal-dashes.svg"
+    },
+    {
+      "id": "concentric",
+      "label": "Concentric contours",
+      "category": "patterns",
+      "tags": [
+        "ring",
+        "contour"
+      ],
+      "path": "/components/annotations/concentric.svg"
+    }
+  ],
+  "curatedElements": [
+    {
+      "id": "person-phone",
+      "label": "Phone user",
+      "category": "people",
+      "keywords": "person woman mobile smartphone character user",
+      "path": "/components/curated-elements/person-phone.svg"
+    },
+    {
+      "id": "avatar-woman",
+      "label": "Woman avatar",
+      "category": "people",
+      "keywords": "profile portrait face customer user character",
+      "path": "/components/curated-elements/avatar-woman.svg"
+    },
+    {
+      "id": "avatar-man",
+      "label": "Man avatar",
+      "category": "people",
+      "keywords": "profile portrait face customer user character",
+      "path": "/components/curated-elements/avatar-man.svg"
+    },
+    {
+      "id": "people-group",
+      "label": "People group",
+      "category": "people",
+      "keywords": "team friends community users social people",
+      "path": "/components/curated-elements/people-group.svg"
+    },
+    {
+      "id": "parent-baby",
+      "label": "Parent & baby",
+      "category": "people",
+      "keywords": "family child infant parenting mother care",
+      "path": "/components/curated-elements/parent-baby.svg"
+    },
+    {
+      "id": "heart",
+      "label": "Heart",
+      "category": "communication",
+      "keywords": "love like favorite relationship",
+      "path": "/components/curated-elements/heart.svg"
+    },
+    {
+      "id": "heart-bubble",
+      "label": "Love message",
+      "category": "communication",
+      "keywords": "heart speech bubble dating chat like relationship",
+      "path": "/components/curated-elements/heart-bubble.svg"
+    },
+    {
+      "id": "chat-bubbles",
+      "label": "Chat bubbles",
+      "category": "communication",
+      "keywords": "speech message conversation communication comment",
+      "path": "/components/curated-elements/chat-bubbles.svg"
+    },
+    {
+      "id": "notification-bell",
+      "label": "Notification bell",
+      "category": "communication",
+      "keywords": "alert reminder push notification",
+      "path": "/components/curated-elements/notification-bell.svg"
+    },
+    {
+      "id": "message-card",
+      "label": "Message card",
+      "category": "communication",
+      "keywords": "notification inbox message testimonial review social",
+      "path": "/components/curated-elements/message-card.svg"
+    },
+    {
+      "id": "headphones",
+      "label": "Headphones",
+      "category": "media",
+      "keywords": "music audio podcast listening sound headset",
+      "path": "/components/curated-elements/headphones.svg"
+    },
+    {
+      "id": "music-notes",
+      "label": "Music notes",
+      "category": "media",
+      "keywords": "song audio sound podcast musical note",
+      "path": "/components/curated-elements/music-notes.svg"
+    },
+    {
+      "id": "play-button",
+      "label": "Play button",
+      "category": "media",
+      "keywords": "video streaming playback media player",
+      "path": "/components/curated-elements/play-button.svg"
+    },
+    {
+      "id": "open-book",
+      "label": "Open book",
+      "category": "education",
+      "keywords": "reading literature learning study education",
+      "path": "/components/curated-elements/open-book.svg"
+    },
+    {
+      "id": "graduation-cap",
+      "label": "Graduation cap",
+      "category": "education",
+      "keywords": "school study course university education achievement",
+      "path": "/components/curated-elements/graduation-cap.svg"
+    },
+    {
+      "id": "bookmark",
+      "label": "Bookmark",
+      "category": "education",
+      "keywords": "save favorite reading book learning",
+      "path": "/components/curated-elements/bookmark.svg"
+    },
+    {
+      "id": "clock",
+      "label": "Clock",
+      "category": "time-place",
+      "keywords": "time hours timer productivity schedule",
+      "path": "/components/curated-elements/clock.svg"
+    },
+    {
+      "id": "calendar",
+      "label": "Calendar",
+      "category": "time-place",
+      "keywords": "date schedule planner habit appointment event",
+      "path": "/components/curated-elements/calendar.svg"
+    },
+    {
+      "id": "location-pin",
+      "label": "Location pin",
+      "category": "time-place",
+      "keywords": "map travel GPS marker place navigation",
+      "path": "/components/curated-elements/location-pin.svg"
+    },
+    {
+      "id": "bar-chart",
+      "label": "Bar chart",
+      "category": "data-finance",
+      "keywords": "analytics growth metrics statistics graph data",
+      "path": "/components/curated-elements/bar-chart.svg"
+    },
+    {
+      "id": "trend-chart",
+      "label": "Trend chart",
+      "category": "data-finance",
+      "keywords": "line graph stock growth finance analytics metrics",
+      "path": "/components/curated-elements/trend-chart.svg"
+    },
+    {
+      "id": "pie-chart",
+      "label": "Pie chart",
+      "category": "data-finance",
+      "keywords": "analytics graph statistics distribution percentage",
+      "path": "/components/curated-elements/pie-chart.svg"
+    },
+    {
+      "id": "progress-ring",
+      "label": "Progress ring",
+      "category": "data-finance",
+      "keywords": "completion circle check achievement tracking",
+      "path": "/components/curated-elements/progress-ring.svg"
+    },
+    {
+      "id": "progress-card",
+      "label": "Progress card",
+      "category": "data-finance",
+      "keywords": "bar achievement task completion status widget",
+      "path": "/components/curated-elements/progress-card.svg"
+    },
+    {
+      "id": "stat-card",
+      "label": "Statistic card",
+      "category": "data-finance",
+      "keywords": "dashboard widget chart performance metrics finance",
+      "path": "/components/curated-elements/stat-card.svg"
+    },
+    {
+      "id": "payment-card",
+      "label": "Payment card",
+      "category": "data-finance",
+      "keywords": "credit debit money banking shopping finance payment",
+      "path": "/components/curated-elements/payment-card.svg"
+    },
+    {
+      "id": "fitness-runner",
+      "label": "Runner",
+      "category": "wellness",
+      "keywords": "person exercise running sport workout fitness athlete",
+      "path": "/components/curated-elements/fitness-runner.svg"
+    },
+    {
+      "id": "meditation",
+      "label": "Meditation",
+      "category": "wellness",
+      "keywords": "person yoga mindfulness relaxation calm health",
+      "path": "/components/curated-elements/meditation.svg"
+    },
+    {
+      "id": "dumbbell",
+      "label": "Dumbbell",
+      "category": "wellness",
+      "keywords": "gym workout fitness sport strength weight exercise",
+      "path": "/components/curated-elements/dumbbell.svg"
+    },
+    {
+      "id": "heart-pulse",
+      "label": "Heart pulse",
+      "category": "wellness",
+      "keywords": "medical health wellness heartbeat fitness heart rate",
+      "path": "/components/curated-elements/heart-pulse.svg"
+    },
+    {
+      "id": "leaf",
+      "label": "Leaf",
+      "category": "wellness",
+      "keywords": "nature green wellness healthy eco plant growth",
+      "path": "/components/curated-elements/leaf.svg"
+    }
+  ],
+  "socialProof": {
+    "nodeType": "rating",
+    "note": "Use only substantiated claims, quotes and ratings. Examples are placeholders. Extend RatingNode via presentation (default \"stars\") and accentColor. Use \"\\n\" in label for 2-line award/quote/milestone copy.",
+    "presentations": [
+      {
+        "id": "stars",
+        "label": "Star rating",
+        "example": {
+          "id": "proof-1",
+          "presentation": "stars",
+          "rating": 4.9,
+          "label": "App Store rating",
+          "accentColor": "#F59E0B",
+          "labelColor": "#111827",
+          "size": 220,
+          "starsBelow": false,
+          "position": {
+            "x": 645,
+            "y": 240
+          },
+          "zIndex": 10
+        }
+      },
+      {
+        "id": "score",
+        "label": "Rating score",
+        "example": {
+          "id": "proof-2",
+          "presentation": "score",
+          "rating": 4.9,
+          "label": "App Store rating",
+          "accentColor": "#6366F1",
+          "labelColor": "#111827",
+          "size": 260,
+          "position": {
+            "x": 645,
+            "y": 240
+          },
+          "zIndex": 10
+        }
+      },
+      {
+        "id": "laurel-rating",
+        "label": "Laurel rating",
+        "example": {
+          "id": "proof-3",
+          "presentation": "laurel-rating",
+          "rating": 4.9,
+          "label": "App Store rating",
+          "accentColor": "#6366F1",
+          "labelColor": "#111827",
+          "size": 320,
+          "position": {
+            "x": 645,
+            "y": 240
+          },
+          "zIndex": 10
+        }
+      },
+      {
+        "id": "laurel-award",
+        "label": "Laurel award",
+        "example": {
+          "id": "proof-4",
+          "presentation": "laurel-award",
+          "label": "EDITORS' CHOICE\nApp Store",
+          "accentColor": "#6366F1",
+          "labelColor": "#111827",
+          "size": 320,
+          "position": {
+            "x": 645,
+            "y": 240
+          },
+          "zIndex": 10
+        }
+      },
+      {
+        "id": "testimonial",
+        "label": "Customer quote",
+        "example": {
+          "id": "proof-5",
+          "presentation": "testimonial",
+          "label": "“My new favorite app.”\n— Customer name",
+          "accentColor": "#6366F1",
+          "labelColor": "#111827",
+          "size": 320,
+          "position": {
+            "x": 645,
+            "y": 240
+          },
+          "zIndex": 10
+        }
+      },
+      {
+        "id": "milestone",
+        "label": "Milestone",
+        "example": {
+          "id": "proof-6",
+          "presentation": "milestone",
+          "label": "100K+\nDownloads",
+          "accentColor": "#6366F1",
+          "labelColor": "#111827",
+          "size": 300,
+          "position": {
+            "x": 645,
+            "y": 240
+          },
+          "zIndex": 10
+        }
+      }
+    ]
+  },
+  "spotlightsAndEffects": {
+    "standaloneSpotlight": {
+      "nodeType": "magnifier",
+      "description": "Floating UI cutout without requiring a visible device on the screen. Requires presentation: \"flat\" and detachedSource.id === screenshotId.",
+      "fields": {
+        "presentation": "\"perspective\" | \"flat\"",
+        "spotlightWidth": "number (px, up to 10000)",
+        "fadeBottom": "number (0..100% bottom alpha fade)",
+        "connector": "boolean (draws callout line + anchor dot to source region on device)",
+        "detachedSource": "ScreenshotNode object (same id as screenshotId, holding path/iosPath/androidPath)"
+      }
+    },
+    "artworkEffects": {
+      "nodeType": "illustration",
+      "fields": {
+        "mask": "\"none\" | \"circle\" | \"rounded\"",
+        "outlineWidth": "0..8 (% of min dimension)",
+        "outlineColor": "hex string",
+        "frame": "boolean (Polaroid-style white frame)",
+        "fadeBottom": "0..100 (% bottom alpha fade)",
+        "blur": "0..20",
+        "removeSolidBackground": "boolean (corner flood-fill removal)",
+        "backgroundTolerance": "4..100 (default 28)"
+      }
+    },
+    "artisticText": {
+      "nodeType": "text",
+      "fields": {
+        "letterSpacing": "-5..15 (% of fontSize)",
+        "textStroke": "{ color: \"#...\", width: 0..10 }",
+        "backgroundColor": "optional highlight box fill + backgroundPaddingX/Y (0..200) + backgroundCornerRadius (0..200)"
+      }
+    },
+    "screenshotBlur": {
+      "nodeType": "screenshot",
+      "field": "blur: 0..30 (px)"
+    },
+    "screenAppearance": {
+      "nodeType": "screenshot",
+      "cleanStatusBar": "true for clean, false for original, \"hidden\" to hide",
+      "screenBorder": "{ enabled: boolean, color: \"#RRGGBB\", width: 0..10, opacity: 0..100, radius: 0..50 }"
+    },
+    "storeBadges": [
+      {
+        "store": "app_store",
+        "path": "/promovideo/Download_on_the_App_Store_Badge_US-UK_RGB_blk_092917.svg"
+      },
+      {
+        "store": "google_play",
+        "path": "/promovideo/GetItOnGooglePlay_Badge_Web_color_English.svg"
+      }
+    ]
+  },
+  "settingsAndBackgrounds": {
+    "layoutFields": [
+      "backgroundColor",
+      "backgroundGradient ({ type: \"linear\"|\"radial\", colors: [2..5 hex], direction: 0..360 })",
+      "panoramaBackground ({ storagePath, fitMode: \"cover\"|\"contain\", verticalOffset: 0..100, blur: 0..20, screenIds?: string[] })",
+      "themeColors ({ primary, secondary, accent, text, textSecondary } — auto-derives contrast-safe panel, onPanel, onAccent, tile, onTile)",
+      "themePaletteMode (\"v1\" | \"v2\")",
+      "orientation (\"portrait\" | \"landscape\")",
+      "screenshotGap (boolean: true = 60px gap, false = 0px seamless overflow)",
+      "phoneFormatImagesOnly (boolean)",
+      "layerGroups"
+    ],
+    "backgroundPriority": "screen.backgroundImage > screen.backgroundGradient > layout.panoramaBackground > screen.backgroundColor > layout.backgroundGradient > layout.backgroundColor",
+    "customPhoneFormats": [
+      "ios-6.5",
+      "ios-6.3",
+      "ios-6.1",
+      "ios-duo-inner",
+      "ios-duo-outer",
+      "android-play-high",
+      "android-tablet-play",
+      "android-desktop-play"
+    ],
+    "sharedAssetLibraries": {
+      "note": "Use list_illustrations(source: \"shared\") for Undraw SVGs, 3D Icons (4 styles x 3 angles), Phosphor Icons (6 weights), and 2D Stickers. Use search_stock_photos / import_stock_photo for Pexels & Unsplash backgrounds. Use list_fonts for 16 built-in + 772 Google Fonts + custom uploaded fonts."
+    }
+  }
+}

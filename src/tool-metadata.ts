@@ -38,6 +38,8 @@ const openWorldCreate: ToolAnnotations = {
 
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_editing_reference: readOnly,
+  browse_editor_catalog: readOnly,
+  preview_editor_catalog: readOnly,
   list_export_formats: readOnly,
   render_screenshots: { ...createOrAppend, idempotentHint: true },
   get_release_render: readOnly,
@@ -202,8 +204,10 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 /** Tools whose result is image content; see the outputSchema note below. */
 const IMAGE_RESULT_TOOLS = new Set([
   "view_review_snapshot",
+  "view_screenshot",
   "preview_screenshots",
   "preview_promo_video",
+  "preview_editor_catalog",
 ]);
 
 const OAUTH_SECURITY_SCHEME = {
