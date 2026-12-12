@@ -39,7 +39,7 @@ Use `browse_editor_catalog` with a section. For long lists keep the same filters
 - To reorder slides use `reorder`, `target: {"nodeType":"screen"}` and `changes.order` containing the complete list of screen IDs in reading order. To reorder layers, target their collection within one screen and supply node IDs back to front. Use `bring_to_front` to cross node families.
 - Add a screen and its nodes as ordered operations in one batch, targeting the new ID with `screenId:<id>`. Use project-relative asset paths. Replacing a screenshot path clears both platform overrides unless the operation specifies `platform`.
 - For a full screenshot save, map `mobile_layout` and `tablet_layout` to required `mobileLayout` and `tabletLayout`. Preserve IDs and untouched properties. Omit `desktopLayout` and `formatLayouts` to retain them. Explicit null clears desktop and an empty format map resets every override. `save_layout` takes no receipt.
-- For graphics, read `get_graphics_format` for each relevant format and language. Use `transform_graphics` with explicit formats for scoped edits. A direct `save_graphics_format` needs the matching receipt and one complete screen at that format's canvas dimensions. Use `syncFrom` only when replacing target designs is intended.
+- For graphics, read `get_graphics_format` for each relevant format and language. Use `transform_graphics` with explicit formats for scoped edits. A direct `save_graphics_format` needs the matching receipt and one complete screen at that format's canvas dimensions. With `syncFrom`, list unique destination IDs in `formats` and exclude the source. Omit `formats` only when the user intends to replace every other design.
 
 ## Inspect the result
 

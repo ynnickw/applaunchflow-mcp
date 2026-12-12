@@ -909,16 +909,20 @@ export function registerGraphicsTools(
       description:
         "Applies layout operations across the selected social-graphics formats and languages. syncFrom recomposes target formats from the specified source and replaces their current layouts, including custom work. Changes are validated before saving.",
       inputSchema: z
-        .object({
+        .strictObject({
           generationId: z.string().uuid(),
           variantId: z.string().uuid().optional(),
           language: graphicsLanguageSchema,
           formats: z
             .array(z.enum(SOCIAL_FORMATS))
+            .min(1)
             .max(SOCIAL_FORMATS.length)
+            .refine((formats) => new Set(formats).size === formats.length, {
+              message: "Select each destination format only once.",
+            })
             .optional()
             .describe(
-              "Without syncFrom: formats the operations edit (default: primary format). With syncFrom: formats rebuilt from it (default: all other formats).",
+              "Without syncFrom: formats the operations edit (default: primary format). With syncFrom: list distinct destinations excluding the source. Omitting formats rebuilds ALL other formats.",
             ),
           operations: z
             .array(transformOperationSchema)
@@ -929,6 +933,10 @@ export function registerGraphicsTools(
             .enum(SOCIAL_FORMATS)
             .optional()
             .describe("Source format for 'Sync to all formats'."),
+        })
+        .refine((args) => !args.syncFrom || !args.formats?.includes(args.syncFrom), {
+          message: "Exclude the syncFrom source from destination formats.",
+          path: ["formats"],
         })
         .refine((args) => args.syncFrom || args.operations?.length, {
           message: "Pass at least one operation, syncFrom, or both.",

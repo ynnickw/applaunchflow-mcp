@@ -560,7 +560,8 @@ Input schema:
       "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
     },
     "formats": {
-      "description": "Without syncFrom: formats the operations edit (default: primary format). With syncFrom: formats rebuilt from it (default: all other formats).",
+      "description": "Without syncFrom: formats the operations edit (default: primary format). With syncFrom: list distinct destinations excluding the source. Omitting formats rebuilds ALL other formats.",
+      "minItems": 1,
       "maxItems": 21,
       "type": "array",
       "items": {
@@ -710,7 +711,8 @@ Input schema:
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     }
   },
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false
 }
 ```
 

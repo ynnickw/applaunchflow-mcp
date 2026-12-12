@@ -96,6 +96,16 @@ test("transform_graphics posts multi-format operations and returns a summary wit
       assert.equal(invalid.isError, true);
       assert.equal(calls.length, 0);
 
+      // A misspelled or empty destination must never turn a sync into "all formats".
+      for (const scope of [{ format: "x_post" }, { formats: [] }, { formats: ["og"] }, { formats: ["x_post", "x_post"] }]) {
+        const unsafe = await client.callTool({
+          name: "transform_graphics",
+          arguments: { generationId: projectId, variantId, syncFrom: "og", ...scope },
+        });
+        assert.equal(unsafe.isError, true, JSON.stringify(scope));
+        assert.equal(calls.length, 0);
+      }
+
       const result = await client.callTool({
         name: "transform_graphics",
         arguments: { generationId: projectId, variantId, syncFrom: "og", formats: ["x_post"] },
