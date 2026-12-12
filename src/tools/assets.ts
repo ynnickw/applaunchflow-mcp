@@ -144,7 +144,7 @@ async function fetchRemoteAsset(value: string): Promise<{
     const response = await fetch(current, {
       redirect: "manual",
       signal: upstreamSignal(20_000),
-      headers: { accept: "image/*,font/*;q=0.8" },
+      headers: { accept: "image/*,video/*,audio/*,font/*;q=0.9,*/*;q=0.5" },
     });
     if (response.status < 300 || response.status >= 400) {
       return { response, finalUrl: current };

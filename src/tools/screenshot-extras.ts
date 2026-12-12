@@ -48,7 +48,7 @@ export function registerScreenshotExtraTools(
     "preview_screenshots",
     {
       title: "Preview Rendered Screenshots",
-      description: "Renders selected screens of a saved screenshot variant as inspection images using the export renderer. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.",
+      description: "Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z

@@ -1,5 +1,9 @@
+import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
-import { RESULT_REVIEW_GUIDANCE } from "../result-review-guidance.js";
+import {
+  CURRENT_LAYOUT_REVIEW_GUIDANCE,
+  RESULT_REVIEW_GUIDANCE,
+} from "../result-review-guidance.js";
 import { ToolInputError } from "../telemetry.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -190,6 +194,10 @@ export function registerGraphicsTools(
       title: "Apply Personalized Social Graphics Style",
       description:
         "Creates a new social-graphics variant from a prepared catalog and selected style. Includes all supported formats, reuses cached layouts without another generation and returns the graphics editor link.",
+      _meta: {
+        ui: { visibility: ["model", "app"] },
+        "openai/widgetAccessible": true,
+      },
       inputSchema: z.object({
         generationId: z.string().uuid(),
         catalogKey: z.string().min(1).max(128),
@@ -492,8 +500,9 @@ export function registerGraphicsTools(
     "get_graphics",
     {
       title: "Get Social Graphics",
+      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns saved social-graphics layouts and variant metadata for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.",
+        "Returns saved social-graphics layouts, variant metadata, and a client-rendered preview widget for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -509,18 +518,47 @@ export function registerGraphicsTools(
         );
         const editorUrl = buildGraphicsEditorUrl(client, {
           generationId,
-          variantId,
+          variantId: result?.variantId ?? variantId,
+          format: result?.socialPrimaryFormat,
           language,
         });
+        const formats = Array.isArray(result?.graphics)
+          ? result.graphics
+              .map((item: { format?: string }) => item.format)
+              .filter(
+                (format: unknown): format is string =>
+                  typeof format === "string",
+              )
+          : [];
+        if (result?.socialPrimaryFormat) {
+          formats.sort(
+            (a: string, b: string) =>
+              Number(b === result.socialPrimaryFormat) -
+              Number(a === result.socialPrimaryFormat),
+          );
+        }
+        const metadata = formats.length
+          ? graphicsResultMetadata(
+              result,
+              generationId,
+              formats,
+              editorUrl,
+              "current",
+            )
+          : undefined;
         return {
+          ...(metadata ? { _meta: metadata } : {}),
           content: [
             {
               type: "text" as const,
               text: [
                 "Fetched social graphics.",
+                metadata ? CURRENT_LAYOUT_REVIEW_GUIDANCE : null,
                 `Editor URL: ${editorUrl}`,
                 "Use get_graphics_format before a direct one-format edit.",
-              ].join("\n"),
+              ]
+                .filter(Boolean)
+                .join("\n"),
             },
           ],
           structuredContent: {
@@ -539,8 +577,9 @@ export function registerGraphicsTools(
     "get_graphics_format",
     {
       title: "Get One Social Graphics Format",
+      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns one social or store-creative format layout, canvas dimensions and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives and other supported formats. Read-only.",
+        "Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives and other supported formats. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -561,7 +600,7 @@ export function registerGraphicsTools(
           result.derivedFormats.includes(format);
         const editorUrl = buildGraphicsEditorUrl(client, {
           generationId,
-          variantId,
+          variantId: result?.variantId ?? variantId,
           format,
           language,
         });
@@ -575,21 +614,32 @@ export function registerGraphicsTools(
         const readReceipt = hostedMcpEnabled()
           ? createHostedReadReceipt(receiptKey, client.credentials.token)
           : undefined;
+        const metadata = graphicsResultMetadata(
+          result,
+          generationId,
+          [format],
+          editorUrl,
+          "current",
+        );
 
         // Mirror edit state and receipt in text for hosts that omit structuredContent.
-        return ok(
-          {
-            ...result,
-            derived,
-            editorUrl,
-            readBeforeEditSatisfied: true,
-            readReceipt,
-          },
-          (derived
-            ? `${format} was never saved on this variant: this layout was derived from the primary format like the editor does. It is not stored until save_graphics_format saves it. `
-            : "Fetched one social graphics format. ") +
-            "Pass readReceipt to the matching edit tool; do not display it to the user.",
-        );
+        return {
+          ...ok(
+            {
+              ...result,
+              derived,
+              editorUrl,
+              readBeforeEditSatisfied: true,
+              readReceipt,
+            },
+            (derived
+              ? `${format} was never saved on this variant: this layout was derived from the primary format like the editor does. It is not stored until save_graphics_format saves it. `
+              : "Fetched one social graphics format. ") +
+              (metadata ? `${CURRENT_LAYOUT_REVIEW_GUIDANCE} ` : "") +
+              "Pass readReceipt to the matching edit tool; do not display it to the user.",
+          ),
+          ...(metadata ? { _meta: metadata } : {}),
+        };
       } catch (error) {
         return fail(error);
       }
@@ -602,7 +652,7 @@ export function registerGraphicsTools(
       title: "Save Social Graphics",
       _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch.",
+        "Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. " + DEVICE_FRAME_GUIDANCE,
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -680,7 +730,7 @@ export function registerGraphicsTools(
       title: "Save One Social Graphics Format",
       _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved.",
+        "Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. " + DEVICE_FRAME_GUIDANCE,
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -916,8 +966,8 @@ export function registerGraphicsTools(
           ...ok(
             { ...summary, editorUrl },
             `Updated ${updatedFormats.length} social format(s): ${updatedFormats.join(", ")}. ` +
-              "Use render_graphics (mode preview) to look at the result. " +
-              (metadata ? RESULT_REVIEW_GUIDANCE : ""),
+              (metadata ? `${RESULT_REVIEW_GUIDANCE} ` : "") +
+              "If your host does not render the preview widget or provide a snapshotId, fall back to render_graphics (mode preview).",
           ),
           ...(metadata ? { _meta: metadata } : {}),
         };
@@ -970,7 +1020,7 @@ export function registerGraphicsTools(
     {
       title: "Render Social Graphics",
       description:
-        "Renders saved or derived social/store-creative layouts deterministically. Preview mode returns inspection images and does not consume export allowance. Export mode uses export allowance and returns native-size artifacts with required opacity, file type and file-size limits, plus ZIP output where applicable. Download links are short-lived. Does not modify saved layouts.",
+        "Server-renders saved or derived social/store-creative layouts deterministically. Preview mode is a fallback for hosts without client preview widgets or specific format checks and does not consume export allowance. Export mode uses export allowance and returns native-size artifacts with required opacity, file type and file-size limits, plus ZIP output where applicable. Download links are short-lived. Does not modify saved layouts.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),

@@ -6,6 +6,7 @@ import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createAppLaunchFlowServer } from "./index.js";
 import { TOOL_ANNOTATIONS } from "./tool-metadata.js";
+import { buildCapabilities } from "./tools/capabilities.js";
 
 test("all registered tools expose submission safety metadata and output schemas", async () => {
   const [clientTransport, serverTransport] =
@@ -23,7 +24,18 @@ test("all registered tools expose submission safety metadata and output schemas"
   await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 88);
+    assert.equal(tools.length, 90);
+    const caps = buildCapabilities(
+      "https://dashboard.applaunchflow.com",
+      undefined,
+      new Set(Object.keys(TOOL_ANNOTATIONS)),
+    );
+    const listedInCapabilities = new Set(caps.areas.flatMap((a) => a.tools));
+    assert.deepEqual(
+      [...listedInCapabilities].sort(),
+      Object.keys(TOOL_ANNOTATIONS).sort(),
+      "get_capabilities must list every registered tool",
+    );
     assert.equal(
       tools.find((tool) => tool.name === "replace_asset")?.annotations
         ?.destructiveHint,
@@ -61,7 +73,13 @@ test("all registered tools expose submission safety metadata and output schemas"
     for (const tool of tools) {
       assert.deepEqual(tool.annotations, { ...TOOL_ANNOTATIONS[tool.name], title: tool.title });
       if (
-        ["view_review_snapshot", "preview_screenshots", "preview_promo_video"].includes(tool.name)
+        [
+          "view_review_snapshot",
+          "view_screenshot",
+          "preview_screenshots",
+          "preview_promo_video",
+          "preview_editor_catalog",
+        ].includes(tool.name)
       ) {
         assert.equal(tool.outputSchema, undefined);
       } else {

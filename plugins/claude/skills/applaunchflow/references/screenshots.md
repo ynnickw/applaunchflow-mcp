@@ -8,6 +8,10 @@ Call `prepare_screenshot_styles` with 3–7 selected project-relative paths and 
 
 # Edit an existing design
 
+Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews.
+
+Use `model3D` for new devices and frame changes. Choose a catalog model and finish, with all three rotations set to zero for a straight-on view. Phones can also use a calibrated `handheld-<id>` pose. Use `variant3D: "none"` for frameless UI. Keep existing Classic 2D frames on unrelated edits. Never add one by clearing `model3D`, using `flat`, or supplying a device ID alone.
+
 Read `get_editing_reference(feature: "screenshots")`; fetch only symbols needed for the edit. Read `get_layout` for the exact variant and **explicit language** to obtain its receipt. Its response includes mobile/tablet/desktop layouts; it does not take a device selector.
 
 Prefer `transform_layout` for targeted text, position, image, theme or node changes. Pass the same target and opaque receipt from the fresh read. Read again before a subsequent edit. Use `save_layout` for changes outside the operation vocabulary; preserve the complete untouched mobile and tablet layouts it requires, plus desktop where present. Don't reconstruct a whole design for a small change.
@@ -25,7 +29,9 @@ Read [layout decisions](screenshots/layout-decisions.md) for coordinates, stylin
 
 # Inspect and deliver
 
-Call `preview_screenshots` for the changed screens and the actual device/platform/display size. Start with those screens, normally at 1024px long edge; use up to 1600 for small typography. It returns image content from the renderer, without an export package. Inspect legibility, cropping, frame fill, background continuity and overlap. Report an unavailable preview honestly; don't claim inspection from layout JSON.
+By default in widget hosts, `get_layout`, `transform_layout`, and `save_layout` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` to inspect actual PNG pixels (legibility, cropping, frame fill, background continuity, and overlap) at zero server render cost.
+
+Only fall back to server-rendered `preview_screenshots` (scoped to the changed `screens`, normally at 1024px long edge or up to 1600px for small typography) in hosts without widget snapshots or when verifying a specific export display size. Report an unavailable preview honestly; don't claim inspection from layout JSON.
 
 For requested store files, discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. Check API export eligibility with `get_plan_usage`; editor credits and API export access differ. A 403/402 is not a reason to regenerate.
 

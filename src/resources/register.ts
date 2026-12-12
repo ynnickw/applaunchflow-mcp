@@ -80,7 +80,7 @@ export function registerResources(
     {
       title: "Transform Schema",
       description:
-        "Supported transform_layout operations, the selector syntax (including the pitfalls that silently match every screen), and the valid node types. Read before calling transform_layout.",
+        "Supported transform_layout operations, the selector syntax and scoped edits, and the valid node types. Read before calling transform_layout.",
       mimeType: "application/json",
     },
     async (uri) => asJsonResource(uri.href, TRANSFORM_SCHEMA_RESOURCE),
@@ -177,7 +177,7 @@ export function registerResources(
     {
       title: "Workflow Guide",
       description:
-        "Preferred MCP workflows for every area: project setup, screenshots, social graphics, promo videos, mockups, localization, export, assets, store listing text, keywords and variants.",
+        "Preferred MCP workflows for every area: project setup, screenshots, social graphics, promo and device videos, localization, export, assets, store listing text, keyword tracking",
       mimeType: "application/json",
     },
     async (uri) => asJsonResource(uri.href, WORKFLOW_GUIDE_RESOURCE),
@@ -189,7 +189,7 @@ export function registerResources(
     {
       title: "Supported Devices",
       description:
-        "Default device frame ids and aspect ratios. Full device registries and 3D models: get_editing_reference.",
+        "3D devices, finishes and calibrated handheld guidance. Classic IDs are for reading saved layouts.",
       mimeType: "application/json",
     },
     async (uri) => asJsonResource(uri.href, SUPPORTED_DEVICES),

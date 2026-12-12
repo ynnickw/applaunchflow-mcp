@@ -1,3 +1,4 @@
+import { DEVICE_FRAME_GUIDANCE } from "./device-frames.js";
 export const TRANSFORM_SCHEMA_RESOURCE = {
   operations: [
     "update_node",
@@ -38,7 +39,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
         "all_texts — target all texts",
       ],
       warning:
-        "Do NOT use '#' prefix or any other format. Invalid selectors silently match ALL screens.",
+        "Use one selector or screens. Invalid selectors are rejected. For a scoped replace_color the global theme stays unchanged.",
     },
     screens:
       "array of screen indexes or 'all' — preferred way to target screens by index",
@@ -46,7 +47,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
   platform:
     "Operation-level, screenshot path changes only: 'ios' | 'android' stores changes.path as that platform's override (iosPath/androidPath). Omitted: the new path is the image on both platforms and existing overrides are cleared, like the editor's Replace.",
   unset:
-    "A null value in changes removes that field (dot-notation too): {backgroundGradient:null}, {model3D:null} returns to the 2D frame, {shadow:null}, {iosPath:null}.",
+    "A null value in changes removes that field (dot-notation too): {backgroundGradient:null}, {shadow:null}, {iosPath:null}.",
   layoutTarget: {
     usage:
       "{type:'update_node', target:{nodeType:'layout'}, changes:{...}} edits layout-level fields of each selected layout size.",
@@ -66,6 +67,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
   },
   stacking:
     "zIndex is ONE stacking order per screen shared by every node type (screenshots, texts, pills, illustrations, ...). reorder (changes.order = node ids back-to-front) permutes the zIndex values the listed nodes already hold; bring_to_front / send_to_back move the matched node(s) above / below everything else on the screen.",
+  deviceFrames: DEVICE_FRAME_GUIDANCE,
   positioning: [
     "Coordinates are canvas pixels per screen (0..canvasWidth, 0..canvasHeight of each screen); overflow:true lets a node extend into the neighbouring screens.",
     "text / pill / badge / illustration / logo / emoji position is the top-left of the element box; a text's position.x is the LEFT edge of its box of `width`, and align positions the lines inside that box.",
@@ -74,25 +76,26 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
   assets: [
     "Rendered (signed) asset fields: screenshot.path (and iosPath/androidPath overrides), illustration.path, logo.path, screen.backgroundImage.storagePath, panoramaBackground.storagePath. Use project-relative paths from upload_asset, upload_screenshots, import_stock_photo or list_assets.",
     "A relative path given in illustration/logo imageUrl, backgroundImage.url or panoramaBackground.imageUrl is moved into the signed field on save.",
-    "phoneId is the 2D phone frame and follows the project platform at render (iphone17 for iOS, googlepixel for Android); choose another device with model3D.",
   ],
   validation:
     "Rejected with a specific message, nothing saved: unknown font families (list_fonts), model3D.modelId/finish not in applaunchflow://devices, model3D without numeric rotationX/Y/Z, magnifier.screenshotId not a screenshot on the same screen, asset paths that are not files of this project.",
   notes: [
-    "Phone sizes edited separately live in get_layout.format_layouts. Use formatId (ios-6.5, ios-6.3, ios-6.1, ios-duo-inner, ios-duo-outer, android-play-high) instead of layouts to transform one format. Main/mobile edits preserve independent formats.",
+    "Phone sizes edited separately live in get_layout data.layout.format_layouts. Use formatId (ios-6.5, ios-6.3, ios-6.1, ios-duo-inner, ios-duo-outer, android-play-high, android-tablet-play, android-desktop-play) instead of layouts to transform one format. Main/mobile edits preserve independent formats.",
     "To reset one phone format, use formatId with resetFormat:true and no operations after a fresh get_layout. save_layout accepts the full formatLayouts map; omit it to preserve formats, or {} to reset all.",
     "layouts defaults to ['mobile'] (phone only). Only include tablet/desktop if the user explicitly asks.",
     "Use get_layout first whenever the edit changes composition or should closely match the current styling.",
     "add_node expects changes.node or changes to contain a full node payload with an id.",
     "The backend validates the resulting layout before saving. Incomplete nodes such as text without position or screenshot without placement will be rejected.",
-    "When adding screens and then populating them, use two separate transform_layout calls: first add the empty screens, then target them by id using selector 'screenId:<id>' to add text and screenshot nodes.",
+    "Add a screen with a unique id and populate it in the same ordered operations array using selector 'screenId:<id>'. The resulting layout is validated after the batch.",
     "Ensure added or moved elements do not overlap other elements on the same screen. Text must not cover screenshots and vice versa.",
-    "Check the rendered result with preview_screenshots.",
+    "Verify the rendered result visually via the client-side preview widget (view_review_snapshot when snapshotId is provided); fall back to preview_screenshots scoped to changed screens only when no widget snapshot is available.",
   ],
 };
 
 export const SUPPORTED_DEVICES = {
-  note: "2D frames: phoneId/tabletId/desktopId/watchId on a ScreenshotNode. The 2D phone frame follows the project platform when rendered. model3D (a real 3D device) overrides the 2D frame on phone, tablet and desktop screens; watches have no 3D model. The complete registries, 3D models and finishes are in get_editing_reference (feature screenshots or mockups).",
+  note: DEVICE_FRAME_GUIDANCE +
+    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; watches and TVs have no 3D model. Call browse_editor_catalog and preview_editor_catalog to inspect all 82/164 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
+  tv: [{ id: "tv-flat", label: "Widescreen TV 16:9 (1920x1080 screen)", variants: ["flat", "none"] }],
   phone: [
     // id stays iphone17 for saved layouts; the frame shows the iPhone 18 Pro Max.
     {
@@ -239,7 +242,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "transform_layout",
       ],
       notes:
-        "get_layout is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. In widget hosts the edit-result widget renders the change; view_review_snapshot returns its PNG when the widget provides a snapshotId.",
+        "get_layout is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. In widget hosts, get_layout, transform_layout and save_layout render client-side in the preview widget and supply a snapshotId for view_review_snapshot (default, zero server rendering); fall back to preview_screenshots only when no widget snapshot is available.",
     },
     {
       name: "New social graphics (picker)",

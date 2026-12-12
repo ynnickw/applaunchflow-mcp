@@ -280,7 +280,8 @@ Input schema:
       "enum": [
         "mobile",
         "tablet",
-        "desktop"
+        "desktop",
+        "watch"
       ]
     },
     "platform": {

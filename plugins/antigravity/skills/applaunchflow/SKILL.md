@@ -39,6 +39,7 @@ Each includes supported editing instructions and a complete tool-input catalog.
 
 | User's intended result | Guide |
 | --- | --- |
+| Inspect visual options, edit specific layers or screens, and review the result | [Editor workflow](references/editor.md) |
 | App Store / Google Play screenshot story; change headline, illustration, frame, device size or locale | [Screenshots](references/screenshots.md) |
 | Instagram post/story, banner, ad, App Store header/search creative or event card | [Graphics and store creatives](references/graphics.md) |
 | Marketing video scenes, closeups, recordings, text, transitions, music or localized video | [Promo videos](references/promo-video.md) |
@@ -70,11 +71,18 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    write where required. Re-read after an edit or conflict; never fabricate a
    receipt or drop a guard. Preserve unrequested nodes, layouts, languages,
    scenes, devices, audio and IDs, especially on whole-document replacement.
-4. **Inspect real pixels.** Use the feature's preview after a visual edit. A
-   saved document or iframe still needs an image preview. Describe visual
-   quality only after inspecting the returned image content. `view_review_snapshot` reads a snapshot that already exists; it
-   cannot make the browser render one. Do not wait indefinitely for a missing
-   snapshot: use the available feature preview or report the blocked step.
+4. **Inspect real pixels (client widget first).** For screenshots and social
+   graphics, read and edit tools (`get_layout`, `transform_layout`,
+   `save_layout`, `get_graphics`, `get_graphics_format`, `save_graphics`,
+   `save_graphics_format`, `transform_graphics`) render client-side in the
+   preview widget on supported hosts. When a `snapshotId` arrives, call
+   `view_review_snapshot` with that `snapshotId` and inspect the returned PNG
+   pixels before assessing the current design or reporting an edit. A saved
+   document or iframe alone still needs real image pixels. Only fall back to
+   server-rendered previews (`preview_screenshots`,
+   `render_graphics(mode: "preview")`) when the host has no preview widget or
+   when checking a specific export display size (promo videos use
+   `preview_promo_video`). Do not wait indefinitely for a missing snapshot.
 5. **Export only for delivery.** A preview is not a store-ready artifact.
    Preserve native format dimensions, opacity, file type and requested video
    quality. Use a stable idempotency key for export jobs, poll the returned job

@@ -223,7 +223,7 @@ Input schema:
 
 ## get_graphics
 
-Returns saved social-graphics layouts and variant metadata for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.
+Returns saved social-graphics layouts, variant metadata, and a client-rendered preview widget for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.
 
 Input schema:
 
@@ -262,7 +262,7 @@ Input schema:
 
 ## get_graphics_format
 
-Returns one social or store-creative format layout, canvas dimensions and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives and other supported formats. Read-only.
+Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives and other supported formats. Read-only.
 
 Input schema:
 
@@ -330,7 +330,7 @@ Input schema:
 
 ## save_graphics
 
-Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch.
+Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
 
 Input schema:
 
@@ -452,7 +452,7 @@ Input schema:
 
 ## save_graphics_format
 
-Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved.
+Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
 
 Input schema:
 
@@ -608,7 +608,7 @@ Input schema:
               "bring_to_front",
               "send_to_back"
             ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
           },
           "target": {
             "type": "object",
@@ -619,11 +619,13 @@ Input schema:
               },
               "nodeId": {
                 "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "selector": {
                 "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
-                "type": "string"
+                "type": "string",
+                "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
               },
               "screens": {
                 "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
@@ -633,9 +635,12 @@ Input schema:
                     "const": "all"
                   },
                   {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
-                      "type": "number"
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   }
                 ]
@@ -643,7 +648,8 @@ Input schema:
             },
             "required": [
               "nodeType"
-            ]
+            ],
+            "additionalProperties": false
           },
           "changes": {
             "type": "object",
@@ -651,7 +657,7 @@ Input schema:
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "Fields to set (dot-notation allowed). A null value REMOVES that field: {backgroundGradient:null}, {model3D:null} (back to the 2D frame), {shadow:null}, {iosPath:null}. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
           },
           "platform": {
             "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
@@ -666,7 +672,8 @@ Input schema:
           "type",
           "target",
           "changes"
-        ]
+        ],
+        "additionalProperties": false
       }
     },
     "syncFrom": {
@@ -853,7 +860,7 @@ Input schema:
 
 ## render_graphics
 
-Renders saved or derived social/store-creative layouts deterministically. Preview mode returns inspection images and does not consume export allowance. Export mode uses export allowance and returns native-size artifacts with required opacity, file type and file-size limits, plus ZIP output where applicable. Download links are short-lived. Does not modify saved layouts.
+Server-renders saved or derived social/store-creative layouts deterministically. Preview mode is a fallback for hosts without client preview widgets or specific format checks and does not consume export allowance. Export mode uses export allowance and returns native-size artifacts with required opacity, file type and file-size limits, plus ZIP output where applicable. Download links are short-lived. Does not modify saved layouts.
 
 Input schema:
 

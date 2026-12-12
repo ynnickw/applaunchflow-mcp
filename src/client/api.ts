@@ -67,7 +67,10 @@ function buildSearchParams(query?: Record<string, QueryValue>): string {
 export class AppLaunchFlowClient {
   credentials: McpCredentials;
 
-  constructor(credentials: McpCredentials) {
+  constructor(
+    credentials: McpCredentials,
+    private readonly options: { framePolicy?: "modern" } = {},
+  ) {
     this.credentials = credentials;
   }
 
@@ -230,7 +233,7 @@ export class AppLaunchFlowClient {
 
   listScreenshots(query: {
     projectId: string;
-    deviceType?: "mobile" | "tablet" | "desktop";
+    deviceType?: "mobile" | "tablet" | "desktop" | "watch";
     platform?: "ios" | "android";
   }) {
     return this.requestJson<{ screenshots: string[]; isSample?: boolean }>(
@@ -263,10 +266,7 @@ export class AppLaunchFlowClient {
     templateId: string;
     paletteMode: "v1" | "v2";
   }) {
-    return this.requestJson<any>("/api/screenshots/apply-template", {
-      method: "POST",
-      body,
-    });
+    return this.writeLayout("/api/screenshots/apply-template", body);
   }
 
   regenerateLayouts(body: { projectId: string; variantId?: string }) {
@@ -292,18 +292,22 @@ export class AppLaunchFlowClient {
     });
   }
 
-  saveLayout(body: Record<string, unknown>) {
-    return this.requestJson<any>("/api/translations", {
+  private writeLayout(path: string, body: Record<string, unknown>) {
+    return this.requestJson<any>(path, {
       method: "POST",
+      headers: this.options.framePolicy
+        ? { "X-AppLaunchFlow-Frame-Policy": this.options.framePolicy }
+        : undefined,
       body,
     });
   }
 
+  saveLayout(body: Record<string, unknown>) {
+    return this.writeLayout("/api/translations", body);
+  }
+
   transformLayout(body: Record<string, unknown>) {
-    return this.requestJson<any>("/api/mcp/transform", {
-      method: "POST",
-      body,
-    });
+    return this.writeLayout("/api/mcp/transform", body);
   }
 
   /** Lambda-rendered screen images of a saved screenshot variant. */
@@ -619,10 +623,7 @@ export class AppLaunchFlowClient {
   }
 
   transformGraphics(body: Record<string, unknown>) {
-    return this.requestJson<any>("/api/graphics/transform", {
-      method: "POST",
-      body,
-    });
+    return this.writeLayout("/api/graphics/transform", body);
   }
 
   updateGraphicsSettings(body: Record<string, unknown>) {
@@ -671,24 +672,15 @@ export class AppLaunchFlowClient {
     primaryFormat: string;
     paletteMode: "v1" | "v2";
   }) {
-    return this.requestJson<any>("/api/graphics/apply-template", {
-      method: "POST",
-      body,
-    });
+    return this.writeLayout("/api/graphics/apply-template", body);
   }
 
   saveGraphics(body: Record<string, unknown>) {
-    return this.requestJson<any>("/api/graphics", {
-      method: "POST",
-      body,
-    });
+    return this.writeLayout("/api/graphics", body);
   }
 
   saveGraphicsFormat(body: Record<string, unknown>) {
-    return this.requestJson<any>("/api/graphics/format", {
-      method: "POST",
-      body,
-    });
+    return this.writeLayout("/api/graphics/format", body);
   }
 
   getWebsite(generationId: string, variantId: string) {

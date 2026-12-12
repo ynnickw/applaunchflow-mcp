@@ -19,6 +19,7 @@ test("social saves attach saved signed layouts privately, with failure isolated 
     async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(String(input));
       if (init?.method === "POST") {
+        assert.equal(new Headers(init.headers).get("X-AppLaunchFlow-Frame-Policy"), "modern");
         saves++;
         return Response.json({ success: true, variantId });
       }
@@ -45,17 +46,40 @@ test("social saves attach saved signed layouts privately, with failure isolated 
   await client.connect(ct);
   try {
     const listed = await client.listTools();
-    for (const name of ["save_graphics", "save_graphics_format"]) {
+    for (const name of [
+      "get_layout",
+      "save_layout",
+      "transform_layout",
+      "get_graphics",
+      "get_graphics_format",
+      "save_graphics",
+      "save_graphics_format",
+      "transform_graphics",
+    ]) {
       assert.equal(
         (listed.tools.find((tool) => tool.name === name)?._meta?.ui as any)
           ?.resourceUri,
         LAYOUT_RESULT_URI,
       );
     }
-    await client.callTool({
+    const readAll = await client.callTool({
+      name: "get_graphics",
+      arguments: { generationId: projectId, variantId },
+    });
+    assert.equal((readAll._meta?.layoutResult as any)?.mode, "current");
+    assert.deepEqual(
+      Object.keys((readAll._meta?.layoutResult as any)?.layouts ?? {}),
+      ["og", "instagram_story"],
+    );
+    const readOne = await client.callTool({
       name: "get_graphics_format",
       arguments: { generationId: projectId, variantId, format: "og" },
     });
+    assert.equal((readOne._meta?.layoutResult as any)?.mode, "current");
+    assert.deepEqual(
+      Object.keys((readOne._meta?.layoutResult as any)?.layouts ?? {}),
+      ["og"],
+    );
     const single = await client.callTool({
       name: "save_graphics_format",
       arguments: {

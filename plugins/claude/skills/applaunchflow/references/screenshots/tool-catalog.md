@@ -4,6 +4,125 @@ Generated from the registered hosted MCP schema. Do not edit by hand; run `npm r
 
 This is a reference, not a script to execute in order. Read only the tool needed for the task. The host's actual tool/input schema takes precedence if versions differ. Never call a tool hidden by the host, and never copy synthetic IDs into a real request.
 
+## browse_editor_catalog
+
+Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 5 3D device models & pose recipes, 82 calibrated handheld poses (164 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "section": {
+      "default": "overview",
+      "description": "Which catalog section to inspect.",
+      "type": "string",
+      "enum": [
+        "overview",
+        "3d_devices",
+        "handheld_devices",
+        "design_elements",
+        "curated_elements",
+        "social_proof",
+        "spotlights_and_effects",
+        "settings_and_backgrounds"
+      ]
+    },
+    "family": {
+      "description": "For handheld_devices: filter by phone family.",
+      "type": "string",
+      "enum": [
+        "iphone",
+        "android",
+        "duo"
+      ]
+    },
+    "appearance": {
+      "description": "For handheld_devices: filter by hand lighting style.",
+      "type": "string",
+      "enum": [
+        "normal",
+        "dim-light",
+        "silhouette"
+      ]
+    },
+    "orientation": {
+      "description": "For handheld_devices: filter by grip orientation.",
+      "type": "string",
+      "enum": [
+        "upright",
+        "lean-left",
+        "lean-right",
+        "top-hanging"
+      ]
+    },
+    "category": {
+      "description": "For design_elements (arrows, shapes, highlights, organic, waves, accents, patterns) or curated_elements (people, communication, media, education, time-place, data-finance, wellness).",
+      "type": "string"
+    },
+    "search": {
+      "description": "Keyword filter over element IDs, labels, tags, or descriptions.",
+      "type": "string",
+      "maxLength": 100
+    },
+    "offset": {
+      "description": "For handheld_devices, design_elements and curated_elements, provide the previous nextOffset with the same filters. A null nextOffset ends the list.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+## preview_editor_catalog
+
+Returns a labeled visual contact sheet image (or one exact handheld pose image, including -mirrored) as MCP image content so you can visually inspect 3D angles, handheld grips, vector design elements, curated illustrations, and social proof presentations before choosing an ID. Read-only.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sheet": {
+      "description": "Labeled contact sheet to inspect visually (from browse_editor_catalog visualSheets).",
+      "type": "string",
+      "enum": [
+        "handheld-iphone-normal",
+        "handheld-iphone-dim-light",
+        "handheld-iphone-silhouette",
+        "handheld-android-normal",
+        "handheld-duo-all",
+        "devices-3d-poses",
+        "elements-arrows",
+        "elements-shapes",
+        "elements-highlights",
+        "elements-organic",
+        "elements-waves",
+        "elements-accents",
+        "elements-curated",
+        "social-proof-presentations"
+      ]
+    },
+    "handheldVariant": {
+      "description": "Inspect one exact calibrated handheld frame thumbnail, e.g. \"handheld-ymsc3k\" or \"handheld-ymsc3k-mirrored\".",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
 ## prepare_screenshot_styles
 
 Generates or reuses personalized screenshot-layout candidates for every phone, tablet and desktop template. Returns a catalogKey, templateIds and galleryUrl for cached V1/V2 picker display. Matching app context and source paths reuse cached candidates. Preparation does not create a variant or open a picker.
@@ -169,7 +288,7 @@ Input schema:
 
 ## get_layout
 
-Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
+Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
 
 Input schema:
 
@@ -196,6 +315,34 @@ Input schema:
     "sign": {
       "type": "boolean"
     },
+    "previewLayout": {
+      "description": "Focus the widget on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document.",
+      "type": "string",
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "ios-6.5",
+        "ios-6.3",
+        "ios-6.1",
+        "ios-duo-inner",
+        "ios-duo-outer",
+        "android-play-high",
+        "android-tablet-play",
+        "android-desktop-play"
+      ]
+    },
+    "previewScreens": {
+      "description": "Preview one to six zero-based screen positions in design order. Use for later screens in long sets. Requires language.",
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
     "projectId": {
       "description": "Alias of generationId (the project id).",
       "type": "string",
@@ -209,7 +356,7 @@ Input schema:
 
 ## save_layout
 
-Replaces complete saved screenshot layouts for the specified device sizes and language. Omitted formatLayouts preserves independent formats; an empty map resets them. Main layouts do not overwrite independent phone-format layouts.
+Replaces complete saved screenshot layouts for the specified device sizes and language. Omitted formatLayouts preserves independent formats; an empty map resets them. Main layouts do not overwrite independent phone-format layouts. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
 
 Input schema:
 
@@ -242,7 +389,9 @@ Input schema:
           "ios-6.1",
           "ios-duo-inner",
           "ios-duo-outer",
-          "android-play-high"
+          "android-play-high",
+          "android-tablet-play",
+          "android-desktop-play"
         ]
       },
       "additionalProperties": {
@@ -270,7 +419,7 @@ Input schema:
       "description": "Complete Layout object for the tablet canvas. Same shape as mobileLayout, different canvasWidth/canvasHeight."
     },
     "desktopLayout": {
-      "description": "Optional complete Layout object for the desktop canvas. Same shape as mobileLayout.",
+      "description": "Omit to preserve desktop. Supply the complete desktop layout to replace it, or null to clear it.",
       "anyOf": [
         {
           "type": "object",
@@ -302,7 +451,7 @@ Input schema:
 
 ## transform_layout
 
-Applies scoped operations to saved screenshot layouts. Hosted edits require a fresh same-target read receipt. Every target requires nodeType; missing nodeId matches all nodes of that type within the selected screens. Dot-notation preserves sibling fields; null removes a field. Defaults to mobile only. Independent formatId edits and resetFormat are supported. Layout, font, device and asset validation occurs before saving.
+Applies scoped operations to saved screenshot layouts. Put screens and selector inside each operation target. Hosted edits require a fresh same-target read receipt. Every target requires nodeType; missing nodeId matches all nodes of that type within the selected screens. Dot-notation preserves sibling fields; null removes a field. Defaults to mobile only. Independent formatId edits and resetFormat are supported. Layout, font, device and asset validation occurs before saving.
 
 Input schema:
 
@@ -333,7 +482,9 @@ Input schema:
         "ios-6.1",
         "ios-duo-inner",
         "ios-duo-outer",
-        "android-play-high"
+        "android-play-high",
+        "android-tablet-play",
+        "android-desktop-play"
       ]
     },
     "resetFormat": {
@@ -372,7 +523,7 @@ Input schema:
               "bring_to_front",
               "send_to_back"
             ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
           },
           "target": {
             "type": "object",
@@ -383,11 +534,13 @@ Input schema:
               },
               "nodeId": {
                 "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "selector": {
                 "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
-                "type": "string"
+                "type": "string",
+                "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
               },
               "screens": {
                 "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
@@ -397,9 +550,12 @@ Input schema:
                     "const": "all"
                   },
                   {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
-                      "type": "number"
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   }
                 ]
@@ -407,7 +563,8 @@ Input schema:
             },
             "required": [
               "nodeType"
-            ]
+            ],
+            "additionalProperties": false
           },
           "changes": {
             "type": "object",
@@ -415,7 +572,7 @@ Input schema:
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "Fields to set (dot-notation allowed). A null value REMOVES that field: {backgroundGradient:null}, {model3D:null} (back to the 2D frame), {shadow:null}, {iosPath:null}. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
           },
           "platform": {
             "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
@@ -430,7 +587,8 @@ Input schema:
           "type",
           "target",
           "changes"
-        ]
+        ],
+        "additionalProperties": false
       }
     },
     "readReceipt": {
@@ -447,7 +605,8 @@ Input schema:
   "required": [
     "language"
   ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false
 }
 ```
 
@@ -724,7 +883,7 @@ Input schema:
 
 ## preview_screenshots
 
-Renders selected screens of a saved screenshot variant as inspection images using the export renderer. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
+Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
 
 Input schema:
 

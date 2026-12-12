@@ -188,6 +188,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },
@@ -207,7 +208,7 @@ Input schema:
 
 ## create_variant
 
-Creates an empty variant in the selected project and counts against the per-project, per-content-type limit (2 on Free, 30 on Unlimited or an active Launch Pass). The first variant for a content type becomes active automatically. Later variants are created inactive. Use this when the user wants an empty starting point.
+Creates an empty variant in the selected project and counts against the per-project, per-content-type limit (2 on Free, 30 on Unlimited or an active Launch Provide). The first variant for a content type becomes active automatically. Later variants are created inactive. Use this when the user wants an empty starting point.
 
 Input schema:
 
@@ -227,6 +228,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },
@@ -253,7 +255,7 @@ Input schema:
 
 ## duplicate_variant
 
-Copies a variant's saved content and translations into a new inactive variant with a copy label. Preserves the original and counts against the per-project, per-content-type limit (2 on Free, 30 on Unlimited or an active Launch Pass). Returns the copy and editor link.
+Copies a variant's saved content and translations into a new inactive variant with a copy label. Preserves the original and counts against the per-project, per-content-type limit (2 on Free, 30 on Unlimited or an active Launch Provide). Returns the copy and editor link.
 
 Input schema:
 
@@ -296,6 +298,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },
@@ -336,6 +339,7 @@ Input schema:
         "screenshots",
         "socialGraphics",
         "promoVideo",
+        "asoCopy",
         "website"
       ]
     },

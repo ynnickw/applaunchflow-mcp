@@ -155,6 +155,10 @@ export function registerPromoVideoPicker(
       title: "Apply Promo Video Candidate",
       description:
         "Saves the specified prepared promo-video candidate as a variant and returns its editor link. When replaceVariantId is supplied, the prior variant is retired only after the new variant saves successfully.",
+      _meta: {
+        ui: { visibility: ["model", "app"] },
+        "openai/widgetAccessible": true,
+      },
       inputSchema: z.object({
         projectId: z.string().uuid(),
         candidateKey: z.string().regex(/^[a-f0-9]{64}$/i),

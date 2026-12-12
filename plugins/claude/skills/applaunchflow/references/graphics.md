@@ -10,6 +10,10 @@ Supported formats in the audited release: og, x_post, instagram_story, instagram
 
 # Edit and adapt
 
+Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews.
+
+Use `model3D` for new devices and frame changes. Choose a catalog model and finish, with all three rotations set to zero for a straight-on view. Phones can also use a calibrated `handheld-<id>` pose. Use `variant3D: "none"` for frameless UI. Keep existing Classic 2D frames on unrelated edits. Never add one by clearing `model3D`, using `flat`, or supplying a device ID alone.
+
 For one format, `get_graphics_format` returns the full Layout and receipt; `save_graphics_format` saves the complete edited layout for that same project/variant/language/format. Each contains exactly one screen and its exact format canvas dimensions. If it returns derived:true, the layout was adapted from the primary format; it becomes stored on save. Don't resize a layout by changing its canvas dimensions.
 
 Layout nodes/coordinates follow screenshot conventions: canvas units, text top-left, device center, degrees for ordinary rotation and radians for 3D. Typography uses richContent. Fetch relevant symbols rather than guessing fields. Preserve all other elements.
@@ -24,7 +28,7 @@ Use `list_graphics_translations` and `translate_graphics` for localization. Re-t
 
 # Review and export
 
-`render_graphics(mode: "preview")` returns rendered images (up to six inline); request only relevant formats/languages and inspect actual pixels. A widget alone isn't proof the model has seen an image. `view_review_snapshot` can inspect a previously uploaded browser snapshot when one exists; it cannot create one.
+By default in widget hosts, `get_graphics`, `get_graphics_format`, `save_graphics`, `save_graphics_format`, and `transform_graphics` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` and inspect the actual pixels before assessing the current design or reporting an edit. A widget alone isn't proof the model has seen an image. Only fall back to server-rendered `render_graphics(mode: "preview")` (up to six inline) when no widget snapshot is available or when checking a specific derived/export format.
 
 For delivery, use `render_graphics(mode: "export")`. Native-size/export rules come from the format definition: app_store_header is 3840×1646 and PNG without alpha; app_store_search is 1920×1280 with opaque JPEG rules. Native-only sizes and file-size ceilings must survive export. Use the actual returned files/ZIP promptly because links expire.
 
