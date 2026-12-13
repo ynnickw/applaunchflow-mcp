@@ -662,3 +662,41 @@ test("update_store_listing merges partial edits and saves the full copy", async 
     },
   );
 });
+
+test("usage distinguishes plan eligibility from quota and directs rejected exports to the exact dashboard variant", async () => {
+  for (const [pro, unlimited, remaining, eligible] of [
+    [false, false, 5, false],
+    [true, false, 0, false],
+    [true, false, 1, true],
+    [true, true, null, true],
+  ] as const) {
+    await withDashboard(
+      ({ path }) => {
+        if (path === "/api/v1/account/usage")
+          return { body: { pro, unlimited, remaining, used: 0, limit: 5 } };
+        if (path === "/api/v1/renders")
+          return { status: pro ? 402 : 403, body: {
+            code: pro ? "api_export_quota_exhausted" : "api_pro_required",
+            detail: "Cannot export",
+          } };
+      },
+      async (client, _calls, base) => {
+        const usage = data(await client.callTool({ name: "get_plan_usage", arguments: {} })).apiExports;
+        assert.equal(usage.eligible, eligible);
+        assert.equal(usage.remaining, pro ? remaining : 0);
+        if (eligible) return;
+        assert.match(usage.note, /dashboard/i);
+        const result = await client.callTool({
+          name: "render_screenshots",
+          arguments: { projectId: PROJECT, variantId: VARIANT, formats: ["android.phone"], languages: ["en"], idempotencyKey: "dashboard-export" },
+        });
+        assert.equal(result.isError, true);
+        const recovery = (result.structuredContent as any).error.recovery;
+        assert.equal(recovery.retryable, false);
+        assert.equal(recovery.dashboardUrl, base + "/editor?projectId=" + PROJECT + "&variantId=" + VARIANT);
+        assert.match(JSON.stringify(result.content), /dashboard/i);
+        assert.ok(JSON.stringify(result.content).includes(recovery.dashboardUrl));
+      },
+    );
+  }
+});

@@ -49,7 +49,7 @@ Input schema:
 
 ## get_project
 
-Returns a project's app metadata, linked store-app identifiers, source screenshot counts, content-type variants, active variants and dashboard/editor links. projectId and generationId identify the same project. Read-only.
+Returns a project's app metadata, linked store-app identifiers, source screenshot totals by device with iOS and Android counts, content-type variants, active variants and dashboard/editor links. projectId and generationId identify the same project. Read-only.
 
 Input schema:
 
@@ -386,7 +386,7 @@ Input schema:
 
 ## get_plan_usage
 
-Returns the account's API-export access, monthly export usage/limit/reset information and, with a project ID, its keyword and competitor limits. Includes a plan-management URL. Does not change the plan or purchase credits.
+Returns apiExports.eligible for the next API export, dashboard guidance when unavailable, monthly export usage/limit/reset information and, with a project ID, its keyword and competitor limits. Includes a plan-management URL. Does not change the plan or purchase credits.
 
 Input schema:
 

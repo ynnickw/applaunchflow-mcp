@@ -647,7 +647,7 @@ export function registerPromoVideoTools(
           error.message +=
             ' For longer videos, use "On your device" in the Videos editor.';
         }
-        return fail(error);
+        return fail(error, { editor: "promovideo", projectId, variantId });
       }
     },
   );

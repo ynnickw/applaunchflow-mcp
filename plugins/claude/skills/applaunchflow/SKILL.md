@@ -89,6 +89,13 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    and deliver its completed artifact. Retain that key after an uncertain
    response; don't repeat paid jobs or generation to troubleshoot a rejection.
 
+Before exporting, check `get_plan_usage`. If `apiExports.eligible` is false,
+the plan lacks API access, or the remaining allowance cannot cover the
+requested jobs, link the exact saved design and ask the user to choose
+**Export** in the AppLaunchFlow dashboard. The dashboard shows any credits
+needed. Do the same after an export plan or quota rejection. Do not retry,
+recreate the design locally, or deliver previews as final files.
+
 ## Common request patterns
 
 ### Create a screenshot set from existing captures

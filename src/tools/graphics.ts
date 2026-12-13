@@ -1105,7 +1105,7 @@ export function registerGraphicsTools(
           },
         };
       } catch (error) {
-        return fail(error);
+        return fail(error, mode === "export" ? { editor: "graphics", projectId: args.generationId, variantId: args.variantId } : undefined);
       } finally {
         stopHeartbeat();
       }

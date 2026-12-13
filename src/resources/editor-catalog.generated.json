@@ -99,7 +99,9 @@
     "models": [
       {
         "modelId": "iphone-17-pro",
-        "label": "iPhone 18 Pro",
+        "label": "iPhone 17 Pro",
+        "editorLabel": "iPhone 18 Pro",
+        "notes": "The editor shows the newer finish family on the shared iPhone 17 Pro chassis. Use iphone-17-pro for both finish families.",
         "kind": "phone",
         "defaultScale": 1.6,
         "defaultFinish": "black",

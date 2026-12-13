@@ -945,7 +945,7 @@ Input schema:
       }
     },
     "maxEdge": {
-      "description": "Longest edge of each returned image in pixels (default 1024).",
+      "description": "Maximum image edge in pixels (200–1600, default 1024). Smaller canvases retain their size. Free previews above 256px have a watermark.",
       "type": "integer",
       "minimum": 200,
       "maximum": 1600
@@ -1076,7 +1076,7 @@ Input schema:
       }
     },
     "maxEdge": {
-      "description": "Longest edge of each returned image in pixels (default 1024).",
+      "description": "Maximum image edge in pixels (200–1600, default 1024). Smaller canvases retain their size. Free previews above 256px have a watermark.",
       "type": "integer",
       "minimum": 200,
       "maximum": 1600
@@ -1170,7 +1170,7 @@ Input schema:
 
 ## render_screenshots
 
-Starts a render of saved screenshot translations for the active or specified variant. Supports preset or custom dimensions, independent phone-format layouts and at most ten screens per validated iOS package. Uses export allowance. Repeated requests with the same idempotencyKey reuse the original request.
+Starts a render of saved screenshot translations for the active or specified variant. Supports preset or custom dimensions, independent phone-format layouts and at most ten screens per validated iOS package. Uses API export allowance. Plan or quota rejections include a dashboard link for manual export. Repeated requests with the same idempotencyKey reuse the original request.
 
 Input schema:
 

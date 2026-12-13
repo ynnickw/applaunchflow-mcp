@@ -33,7 +33,7 @@ By default in widget hosts, `get_layout`, `transform_layout`, and `save_layout` 
 
 Only fall back to server-rendered `preview_screenshots` (scoped to the changed `screens`, normally at 1024px long edge or up to 1600px for small typography) in hosts without widget snapshots or when verifying a specific export display size. Report an unavailable preview honestly; don't claim inspection from layout JSON.
 
-For requested store files, discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. Check API export eligibility with `get_plan_usage`; editor credits and API export access differ. A 403/402 is not a reason to regenerate.
+For requested store files, check `get_plan_usage` first. If access or quota is insufficient, link the exact saved variant and tell the user to choose **Export** in the dashboard. Otherwise discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. If the plan or quota blocks a render, share `error.recovery.dashboardUrl` and stop.
 
 After an uncertain export response, keep the same key. Failed/indeterminate jobs need diagnosis before a new export. Do not call the package export just to inspect an edit.
 
