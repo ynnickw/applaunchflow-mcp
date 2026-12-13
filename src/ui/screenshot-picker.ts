@@ -7,7 +7,7 @@ import { versionWidgetResourceUri } from "./widget-metadata.js";
 import { packCatalogPayload } from "./catalog-payload.js";
 
 export const SCREENSHOT_PICKER_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/screenshot-picker-v20.html",
+  "ui://applaunchflow/screenshot-picker-v21.html",
 );
 
 export async function createScreenshotPickerResult(
