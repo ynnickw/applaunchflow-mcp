@@ -65,13 +65,17 @@ const previewOptions = {
     .min(200)
     .max(1600)
     .optional()
-    .describe("Longest edge of each returned image in pixels (default 1024)."),
+    .describe(
+      "Maximum image edge in pixels (200–1600, default 1024). Smaller canvases retain their size. Free previews above 256px have a watermark.",
+    ),
 };
 
 const draftPreviewSchema = z
   .strictObject({
     ...previewOptions,
-    platform: previewOptions.platform.describe("Store platform. Defaults to the platform in the draft."),
+    platform: previewOptions.platform.describe(
+      "Store platform. Defaults to the platform in the draft.",
+    ),
     layout: z
       .object({
         template: z.string().min(1),
@@ -140,12 +144,16 @@ export function registerScreenshotExtraTools(
         platform: result.platform,
         device: result.device,
         size: result.size,
-        ...(draft
-          ? {
-              canvasSize: `${result.renderedWidth}x${result.renderedHeight}`,
-              imageSizes: images.map(({ width, height }) => `${width}x${height}`),
-            }
-          : { renderedSize: `${result.renderedWidth}x${result.renderedHeight}` }),
+        canvasSize: `${result.renderedWidth}x${result.renderedHeight}`,
+        ...(!draft && {
+          renderedSize: `${result.renderedWidth}x${result.renderedHeight}`,
+        }),
+        imageSizes: images.map(({ width, height }) => `${width}x${height}`),
+        requestedMaxEdge: args.maxEdge ?? 1024,
+        effectiveMaxEdge:
+          result.effectiveMaxEdge ??
+          (images[0] && Math.max(images[0].width, images[0].height)),
+        watermarked: result.watermarked,
         screenCount: result.screenCount,
         screens: images.map((image) => image.screenIndex),
         renderMs: result.renderMs,
@@ -159,13 +167,18 @@ export function registerScreenshotExtraTools(
                 ? ["Unsaved draft. No variant or export was created."]
                 : []),
               `Rendered ${images.length} of ${result.screenCount} screens (${result.platform} ${result.device}, ${result.size}, ${result.language}). Images follow in screen order; inspect them before describing the result.`,
+              ...(result.watermarked
+                ? [
+                    "These inspection images include a preview watermark. It does not appear in exports.",
+                  ]
+                : []),
               JSON.stringify(summary),
             ].join("\n"),
           },
           ...images.flatMap((image) => [
             {
               type: "text" as const,
-              text: `Screen ${image.screenIndex}:`,
+              text: `Screen ${image.screenIndex} · ${image.width}×${image.height} px`,
             },
             {
               type: "image" as const,
@@ -215,14 +228,17 @@ export function registerScreenshotExtraTools(
     "list_fonts",
     {
       title: "List Fonts",
-      description: "Lists built-in, Google and project-uploaded font families with their available weights. Layout validation accepts these exact family names in rich-text font fields. Read-only.",
+      description:
+        "Lists built-in, Google and project-uploaded font families with their available weights. Layout validation accepts these exact family names in rich-text font fields. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         query: z
           .string()
           .max(100)
           .optional()
-          .describe("Case-insensitive substring filter, e.g. 'serif' or 'grotesk'."),
+          .describe(
+            "Case-insensitive substring filter, e.g. 'serif' or 'grotesk'.",
+          ),
         limit: z.number().int().min(1).max(1000).optional(),
       }),
     },
@@ -242,7 +258,8 @@ export function registerScreenshotExtraTools(
     "apply_locale_screenshots",
     {
       title: "Apply Per-Language Screenshots",
-      description: "Assigns language-specific screenshot assets to existing translated device frames. Sources are locale folders, per-language paths or a shared path list. Assignment follows document order; unfilled frames retain their images and excess sources are reported. Preview mode returns assignments without saving. Apply mode replaces only the targeted translation images.",
+      description:
+        "Assigns language-specific screenshot assets to existing translated device frames. Sources are locale folders, per-language paths or a shared path list. Assignment follows document order; unfilled frames retain their images and excess sources are reported. Preview mode returns assignments without saving. Apply mode replaces only the targeted translation images.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid().describe("Screenshot variant to update."),
@@ -250,7 +267,9 @@ export function registerScreenshotExtraTools(
           .array(z.string())
           .max(51)
           .optional()
-          .describe("Translations to update; defaults to every language the source covers."),
+          .describe(
+            "Translations to update; defaults to every language the source covers.",
+          ),
         deviceType: z.enum(["mobile", "tablet", "desktop"]).default("mobile"),
         platform: z.enum(["ios", "android", "both"]).default("both"),
         localeFolders: z.record(z.string(), z.string().uuid()).optional(),
@@ -328,7 +347,8 @@ export function registerScreenshotExtraTools(
     "sync_layout",
     {
       title: "Sync Layout to Translations",
-      description: "Copies a screenshot variant's source-language design to its other languages while retaining translated text and language-specific screenshots. Existing language-specific design tweaks are replaced. Optional missing-image fill and changed-text translation are supported.",
+      description:
+        "Copies a screenshot variant's source-language design to its other languages while retaining translated text and language-specific screenshots. Existing language-specific design tweaks are replaced. Optional missing-image fill and changed-text translation are supported.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),

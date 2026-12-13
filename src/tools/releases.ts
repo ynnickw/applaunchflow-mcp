@@ -29,7 +29,7 @@ export function registerReleaseTools(
     {
       title: "Render Screenshots",
       description:
-        "Starts a render of saved screenshot translations for the active or specified variant. Supports preset or custom dimensions, independent phone-format layouts and at most ten screens per validated iOS package. Uses export allowance. Repeated requests with the same idempotencyKey reuse the original request.",
+        "Starts a render of saved screenshot translations for the active or specified variant. Supports preset or custom dimensions, independent phone-format layouts and at most ten screens per validated iOS package. Uses API export allowance. Plan or quota rejections include a dashboard link for manual export. Repeated requests with the same idempotencyKey reuse the original request.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -62,7 +62,11 @@ export function registerReleaseTools(
           "Render accepted; poll its status",
         );
       } catch (e) {
-        return fail(e);
+        return fail(e, {
+          editor: "editor",
+          projectId: input.projectId,
+          variantId: input.variantId,
+        });
       }
     },
   );

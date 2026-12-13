@@ -320,6 +320,8 @@ export class AppLaunchFlowClient {
       projectId: string;
       variantId: string | null;
       draft?: true;
+      effectiveMaxEdge?: number;
+      watermarked?: boolean;
       language: string;
       platform: string;
       device: string;

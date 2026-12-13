@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { TOOL_ANNOTATIONS } from "../tool-metadata.js";
-import { billingUrl } from "./limit-recovery.js";
+import { billingUrl, exportHandoff } from "./limit-recovery.js";
 import { fail, ok } from "./utils.js";
 
 type Area = {
@@ -346,7 +346,7 @@ export function registerCapabilityTools(
     {
       title: "Get Plan Usage",
       description:
-        "Returns the account's API-export access, monthly export usage/limit/reset information and, with a project ID, its keyword and competitor limits. Includes a plan-management URL. Does not change the plan or purchase credits.",
+        "Returns apiExports.eligible for the next API export, dashboard guidance when unavailable, monthly export usage/limit/reset information and, with a project ID, its keyword and competitor limits. Includes a plan-management URL. Does not change the plan or purchase credits.",
       inputSchema: z.object({
         projectId: z.string().uuid().optional(),
       }),
@@ -362,6 +362,13 @@ export function registerCapabilityTools(
             ? client.listKeywordCompetitors({ projectId }).catch(() => null)
             : Promise.resolve(null),
         ]);
+        const eligible = apiExports.pro &&
+          (apiExports.unlimited || (apiExports.remaining ?? 0) > 0);
+        const handoff = eligible ? undefined : exportHandoff(
+          client.credentials.baseUrl,
+          apiExports.pro ? "quota" : "plan",
+          projectId ? { projectId } : undefined,
+        );
         const trackedKeywords = Array.isArray(keywords?.trackedKeywords)
           ? keywords.trackedKeywords.length
           : undefined;
@@ -369,9 +376,12 @@ export function registerCapabilityTools(
           {
             apiExports: {
               ...apiExports,
-              note: apiExports.pro
-                ? "Exports via render_screenshots and other API/MCP exports consume this monthly allowance."
-                : "API/MCP exports need the Unlimited plan; editing designs does not.",
+              eligible,
+              remaining: apiExports.pro ? apiExports.remaining : 0,
+              dashboardUrl: handoff?.dashboardUrl,
+              note: handoff?.guidance ?? (apiExports.unlimited
+                ? "API exports are unlimited."
+                : "Each accepted API export consumes one monthly export."),
             },
             ...(keywords
               ? {

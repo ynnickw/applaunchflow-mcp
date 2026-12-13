@@ -21,6 +21,7 @@ export interface LimitRecovery {
   guidance: string;
   /** Where the user changes plan or billing (absolute dashboard URL). */
   upgradeUrl?: string;
+  dashboardUrl?: string;
   retryAfterSeconds?: number;
 }
 
@@ -49,7 +50,46 @@ export function billingUrl(baseUrl: string | undefined): string | undefined {
   }
 }
 
-export function limitRecovery(error: unknown): LimitRecovery | null {
+export type ExportTarget = {
+  editor?: "editor" | "graphics" | "promovideo";
+  projectId: string;
+  variantId?: string;
+};
+
+export function exportHandoff(
+  baseUrl: string | undefined,
+  reason: "plan" | "quota",
+  target?: ExportTarget,
+) {
+  const home = billingUrl(baseUrl);
+  const url =
+    home && target
+      ? new URL(
+          target.editor
+            ? "/" + target.editor
+            : "/app/" + encodeURIComponent(target.projectId),
+          home,
+        )
+      : undefined;
+  if (url && target?.editor) {
+    url.searchParams.set("projectId", target.projectId);
+    if (target.variantId) url.searchParams.set("variantId", target.variantId);
+  }
+  const dashboardUrl = url?.href ?? home;
+  const why =
+    reason === "plan"
+      ? "API exports require the Unlimited plan."
+      : "Your monthly API export allowance is used up.";
+  return {
+    dashboardUrl,
+    guidance: `${why} Open the saved design in the AppLaunchFlow dashboard${dashboardUrl ? " (" + dashboardUrl + ")" : ""} and choose Export. The dashboard will show any credits needed.`,
+  };
+}
+
+export function limitRecovery(
+  error: unknown,
+  target?: ExportTarget,
+): LimitRecovery | null {
   if (!(error instanceof AppLaunchFlowApiError)) return null;
   const body =
     error.body && typeof error.body === "object"
@@ -86,7 +126,8 @@ export function limitRecovery(error: unknown): LimitRecovery | null {
     return {
       kind: "variant_limit",
       retryable: false,
-      guidance: "The 30-variant paid cap for this project and content type has been reached. Reuse or edit an existing variant (list_variants). Do not suggest upgrading; do not delete any saved variant without explicit user approval.",
+      guidance:
+        "The 30-variant paid cap for this project and content type has been reached. Reuse or edit an existing variant (list_variants). Do not suggest upgrading; do not delete any saved variant without explicit user approval.",
     };
   if (code === "variant_limit_reached")
     return planLimit(
@@ -108,16 +149,15 @@ export function limitRecovery(error: unknown): LimitRecovery | null {
       "competitor_limit",
       "The plan's competitor limit would be exceeded; the list was not changed. Keep fewer competitors (remove_keyword_competitors).",
     );
-  if (code === "api_export_quota_exhausted")
-    return planLimit(
-      "api_export_quota",
-      "This month's API/MCP export allowance is used up (get_plan_usage shows used/limit and resetsAt). Wait for the reset, or export from the editor in the browser.",
-    );
-  if (code === "api_pro_required")
-    return planLimit(
-      "api_plan_required",
-      "Exports through the API/MCP require the Unlimited plan. The user can still export from the editor in the browser.",
-    );
+  if (code === "api_export_quota_exhausted" || code === "api_pro_required") {
+    const quota = code === "api_export_quota_exhausted";
+    return {
+      kind: quota ? "api_export_quota" : "api_plan_required",
+      retryable: false,
+      ...(upgradeUrl ? { upgradeUrl } : {}),
+      ...exportHandoff(error.baseUrl, quota ? "quota" : "plan", target),
+    };
+  }
   const planGated =
     code === "plan_limit_reached" ||
     body.requiresUpgrade === true ||
@@ -132,7 +172,11 @@ export function limitRecovery(error: unknown): LimitRecovery | null {
       "plan_limit",
       "This action is not included in the user's current plan or its limit is reached.",
     );
-  if (error.status === 429 || code === "rate_limit_exceeded" || code === "rate_limited") {
+  if (
+    error.status === 429 ||
+    code === "rate_limit_exceeded" ||
+    code === "rate_limited"
+  ) {
     const retryAfterSeconds =
       typeof error.retryAfter === "number" && Number.isFinite(error.retryAfter)
         ? error.retryAfter

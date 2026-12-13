@@ -7,7 +7,7 @@ import type {
 import { AppLaunchFlowApiError } from "../client/api.js";
 import { requestErrorCategory } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
-import { limitRecovery } from "./limit-recovery.js";
+import { limitRecovery, type ExportTarget } from "./limit-recovery.js";
 
 /**
  * Bypass the SDK's `elicitation.url` capability gate by calling the underlying
@@ -278,10 +278,10 @@ function formatValidationIssue(issue: ValidationIssue): string {
   return `• ${parts.join(" — ")}`;
 }
 
-export function fail(error: unknown) {
+export function fail(error: unknown, target?: ExportTarget) {
   const issues = extractValidationIssues(error);
   const category = requestErrorCategory(error);
-  const recovery = limitRecovery(error);
+  const recovery = limitRecovery(error, target);
 
   const normalized =
     error instanceof AppLaunchFlowApiError

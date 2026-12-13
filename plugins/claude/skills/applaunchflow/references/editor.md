@@ -12,7 +12,7 @@
 When the host exposes `preview_layout`, keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `data.layout.mobile_layout` and change the headline on that copy. Do not send the translation wrapper.
 
 1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
-2. Request the same zero-based `screens` for each option, up to ten per call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas. Set it to review a store size. Normal preview limits apply.
+2. Request the same zero-based `screens` for each option, up to ten per call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas. Set it to review a store size. Use `maxEdge` up to 1600 for detailed inspection. Check `imageSizes` and `effectiveMaxEdge` for the delivered pixels. The canvas can be larger. A preview watermark is temporary and does not belong to the layout.
 3. Inspect the returned inline images directly. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
 4. Stop after showing the options for a comparison request. To apply a selected change to an existing design, read its latest state again and make a scoped edit. Never create a temporary variant just to preview.
 

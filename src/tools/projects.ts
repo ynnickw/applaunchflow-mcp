@@ -288,6 +288,40 @@ function toContentSummary(
   });
 }
 
+function screenshotSummary(assets: Record<string, unknown>) {
+  const counts = assets.screenshotCountsByPlatform;
+  if (!isRecord(counts)) {
+    return {
+      screenshotCounts: {
+        mobile: asArray(assets.mobileScreenshots).length,
+        tablet: asArray(assets.tabletScreenshots).length,
+        desktop: asArray(assets.desktopScreenshots).length,
+      },
+    };
+  }
+  const screenshotCountsByPlatform: Record<
+    string,
+    { ios: number; android: number }
+  > = {};
+  const screenshotCounts: Record<string, number> = {};
+  for (const device of ["mobile", "tablet", "desktop", "watch"]) {
+    const row = counts[device];
+    if (!isRecord(row)) continue;
+    const { ios, android } = row;
+    if (
+      typeof ios !== "number" ||
+      typeof android !== "number" ||
+      !Number.isSafeInteger(ios) ||
+      !Number.isSafeInteger(android) ||
+      ios < 0 ||
+      android < 0
+    ) continue;
+    screenshotCountsByPlatform[device] = { ios, android };
+    screenshotCounts[device] = ios + android;
+  }
+  return { screenshotCounts, screenshotCountsByPlatform };
+}
+
 export function toSafeProjectState(
   value: unknown,
   baseUrl?: string,
@@ -321,11 +355,7 @@ export function toSafeProjectState(
           }
         : project,
     assets: {
-      screenshotCounts: {
-        mobile: asArray(assets.mobileScreenshots).length,
-        tablet: asArray(assets.tabletScreenshots).length,
-        desktop: asArray(assets.desktopScreenshots).length,
-      },
+      ...screenshotSummary(assets),
       hasLogo: typeof assets.logo === "string" && assets.logo.length > 0,
       qrCodeCount: asArray(assets.qrCodes).length,
     },
@@ -401,7 +431,7 @@ export function registerProjectTools(
     {
       title: "Get Project",
       description:
-        "Returns a project's app metadata, linked store-app identifiers, source screenshot counts, content-type variants, active variants and dashboard/editor links. projectId and generationId identify the same project. Read-only.",
+        "Returns a project's app metadata, linked store-app identifiers, source screenshot totals by device with iOS and Android counts, content-type variants, active variants and dashboard/editor links. projectId and generationId identify the same project. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
       }),

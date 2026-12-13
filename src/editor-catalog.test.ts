@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { SUPPORTED_DEVICES } from "./resources/data.js";
 import { getEditorReference } from "./resources/editor-reference.js";
 import { createAppLaunchFlowServer, SERVER_INSTRUCTIONS } from "./index.js";
 import { queryEditorCatalog } from "./tools/editor-catalog.js";
@@ -42,6 +43,12 @@ test("editor catalog covers 3D devices, 82/164 handhelds, 182 vector elements, 3
 
   const d3 = queryEditorCatalog({ section: "3d_devices" }) as any;
   assert.equal(d3.models.length, 5);
+  const phone = d3.models.find((model: any) => model.modelId === "iphone-17-pro");
+  assert.equal(phone.label, "iPhone 17 Pro");
+  assert.equal(phone.editorLabel, "iPhone 18 Pro");
+  const resource = SUPPORTED_DEVICES.models3D.find((model) => model.modelId === phone.modelId);
+  assert.equal(resource?.label, phone.label);
+  assert.equal(resource?.editorLabel, phone.editorLabel);
   assert.equal(d3.tvFrame.tvId, "tv-flat");
   assert.ok(d3.placementRecipes.length >= 7);
 

@@ -35,7 +35,10 @@ test("project summaries contain only workflow-relevant public fields", () => {
 
 test("safe project state removes internal records and signed asset URLs", () => {
   const state = toSafeProjectState({
-    project: { ...rawProject, logoUrl: "https://storage.example/logo?token=secret" },
+    project: {
+      ...rawProject,
+      logoUrl: "https://storage.example/logo?token=secret",
+    },
     assets: {
       mobileScreenshots: ["https://storage.example/one?token=secret"],
       tabletScreenshots: [],
@@ -109,4 +112,25 @@ test("safe project state removes internal records and signed asset URLs", () => 
   ]) {
     assert.equal(serialized.includes(forbidden), false, forbidden);
   }
+});
+
+test("project counts cover all stored assets, separately from the limited default thumbnails", () => {
+  const counts = {
+    mobile: { ios: 24, android: 15 },
+    tablet: { ios: 0, android: 27 },
+    desktop: { ios: 1, android: 0 },
+    watch: { ios: 2, android: 0 },
+  };
+  const state = toSafeProjectState({
+    assets: {
+      mobileScreenshots: Array(24).fill("private"),
+      screenshotCountsByPlatform: { ...counts, signedUrl: "private" },
+    },
+  });
+  assert.deepEqual(state.assets, {
+    screenshotCounts: { mobile: 39, tablet: 27, desktop: 1, watch: 2 },
+    screenshotCountsByPlatform: counts,
+    hasLogo: false,
+    qrCodeCount: 0,
+  });
 });

@@ -23,6 +23,7 @@ test("preview_layout renders the submitted draft inline without a saved variant,
   const calls: string[] = [];
   const bytes = Buffer.from([255, 216, 255, 217]);
   let saved = false;
+  let draftRequest = true;
   t.mock.method(
     globalThis,
     "fetch",
@@ -32,13 +33,15 @@ test("preview_layout renders the submitted draft inline without a saved variant,
       if (url.host === "storage.test") return new Response(bytes);
       assert.equal(url.pathname, "/api/v1/screenshots/preview");
       assert.equal(init?.method, "POST");
-      assert.equal(
-        new Headers(init?.headers).get("X-AppLaunchFlow-Frame-Policy"),
-        "modern",
-      );
-      assert.deepEqual(JSON.parse(String(init?.body)), {
+      const body = JSON.parse(String(init?.body));
+      if (draftRequest)
+        assert.equal(
+          new Headers(init?.headers).get("X-AppLaunchFlow-Frame-Policy"),
+          "modern",
+        );
+      assert.deepEqual(body, {
         projectId,
-        layout,
+        ...(draftRequest ? { layout } : { variantId: projectId }),
         screens: [1],
         maxEdge: 800,
         format: "jpeg",
@@ -46,6 +49,8 @@ test("preview_layout renders the submitted draft inline without a saved variant,
       return Response.json({
         projectId,
         draft: !saved,
+        effectiveMaxEdge: 800,
+        watermarked: true,
         variantId: saved ? projectId : null,
         platform: "ios",
         device: "phone",
@@ -112,6 +117,25 @@ test("preview_layout renders the submitted draft inline without a saved variant,
     saved = true;
     assert.equal((await preview(input)).isError, true);
     assert.equal(calls.length, 3);
+    draftRequest = false;
+    const savedResult = await client.callTool({
+      name: "preview_screenshots",
+      arguments: {
+        projectId,
+        variantId: projectId,
+        screens: [1],
+        maxEdge: 800,
+      },
+    });
+    assert.ok(!savedResult.isError);
+    for (const response of [result, savedResult]) {
+      const text = (response.content[0] as { text: string }).text;
+      const summary = JSON.parse(text.split("\n").at(-1)!);
+      assert.deepEqual(summary.imageSizes, ["368x800"]);
+      assert.equal(summary.canvasSize, "1320x2868");
+      assert.equal(summary.effectiveMaxEdge, 800);
+      assert.equal(summary.watermarked, true);
+    }
   } finally {
     await client.close();
     await server.close();

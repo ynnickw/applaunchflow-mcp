@@ -127,7 +127,9 @@ export const SUPPORTED_DEVICES = {
   models3D: [
     {
       modelId: "iphone-17-pro",
-      label: "iPhone 18 Pro",
+      label: "iPhone 17 Pro",
+      editorLabel: "iPhone 18 Pro",
+      notes: "The editor shows the newer finish family on the shared iPhone 17 Pro chassis. Use iphone-17-pro for both finish families.",
       kind: "phone",
       finishes: [
         "silver",
@@ -311,7 +313,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "get_release_render",
       ],
       notes:
-        "render_screenshots exports the saved screenshots for chosen store formats and languages (Unlimited plan; monthly API allowance, see get_plan_usage). Reuse the idempotencyKey on retries and poll get_release_render. Exports for other content types are listed in get_capabilities when available; otherwise export from the editor.",
+        "render_screenshots exports the saved screenshots for chosen store formats and languages (Unlimited plan; monthly API allowance, see get_plan_usage). When API export access or allowance is insufficient, link the saved design and ask the user to choose Export in the dashboard. Reuse the idempotencyKey on retries and poll get_release_render. Exports for other content types are listed in get_capabilities when available; otherwise export from the editor.",
     },
     {
       name: "Assets",

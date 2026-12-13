@@ -306,6 +306,18 @@ store connections, custom product pages, A/B tests, reviews, app icon, website d
 and publishing, export history, collaborators, QR codes, API keys, billing) with a deep link for
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
+Check `apiExports.eligible` before exporting. Accounts without API export
+access have zero usable API exports. If access or the remaining allowance
+cannot cover the requested jobs, direct the user to **Export** on the saved
+design in the dashboard. Export rejections include `error.recovery.dashboardUrl`
+with the requested variant when supplied.
+
+`get_project` reports totals in `assets.screenshotCounts` and per-device
+breakdowns such as `assets.screenshotCountsByPlatform.mobile.android`.
+`preview_layout` and `preview_screenshots` accept `maxEdge` from 200 to 1600
+pixels. Compare `imageSizes` and `effectiveMaxEdge` with `canvasSize` when
+reviewing small text. Free previews above 256 pixels include a temporary
+watermark. The saved design and exports remain unchanged.
 
 Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
 `keyword_limit`, `competitor_limit`, translation gating, `api_export_quota_exhausted`,
