@@ -96,7 +96,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 82 calibrated handheld poses (164 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
-      "For custom iOS phone sets, compose_screenshot_layout lists 20 art directions and binds copy, real captures, uploaded art and measured crops to editable panels. No image generation. Use the picker for personalized template choices.",
+      "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
       "Use preview_layout for saved variants or complete unsaved drafts. The client widget renders up to six screens. Inspect its snapshot using view_review_snapshot. Without widget support, open a saved design in the dashboard or report that a draft could not be reviewed.",
       "Read get_editing_reference (feature screenshots) and get_layout before editing. Previewing does not grant an edit receipt.",
       "render_screenshots exports PNG packages for every store size (Unlimited plan, monthly API allowance).",

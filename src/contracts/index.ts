@@ -387,3 +387,119 @@ export function validateAssetUploadGrant(
     throw new Error("Invalid upload destination");
   return grant;
 }
+
+const directionId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .describe("Use the ID from the gallery directions returned by {}.");
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const colorMap = z.record(hex, hex);
+const asset = (folder: string) =>
+  z
+    .string()
+    .max(1024)
+    .refine(
+      (s) =>
+        (!folder || s.startsWith(folder + "/")) &&
+        s === s.trim() &&
+        !/[:?#%\\\x00-\x1f]/.test(s) &&
+        s.split("/").every((p) => p && p !== "." && p !== ".."),
+      `Use a project-relative ${folder}/ path from the asset tools, without a URL or query.`,
+    );
+
+const focus = z
+  .strictObject({
+    x: z.number().min(0).lt(1),
+    y: z.number().min(0).lt(1),
+    width: z.number().positive().max(1),
+    height: z.number().positive().max(1),
+  })
+  .refine(
+    (r) => r.x + r.width <= 1 && r.y + r.height <= 1,
+    "Keep the focus rectangle inside the source image.",
+  );
+
+export const screenshotCapture = asset("").refine(
+  (path) => /^(mobile|tablet|desktop)\/(?:android\/|ios\/)?[^/]+$/.test(path),
+  "Use the capture path for the selected device.",
+);
+const color = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/)
+  .optional();
+const artworkBinding = z.union([
+  asset("illustrations"),
+  z.strictObject({
+    sharedPath: asset("")
+      .refine((s) => !s.startsWith("illustrations/"))
+      .describe("storagePath from list_illustrations source shared"),
+    primaryColor: color,
+  }),
+  z.strictObject({ annotationId: z.string().min(1), primaryColor: color }),
+  z.strictObject({ curatedElementId: z.string().min(1), primaryColor: color }),
+]);
+
+const panel = z.strictObject({
+  panel: z
+    .number()
+    .int()
+    .min(1)
+    .max(5)
+    .describe(
+      "One-based panel number from the direction brief. Array order sets output order.",
+    ),
+  sources: z
+    .array(screenshotCapture)
+    .max(2)
+    .optional()
+    .describe(
+      "Project-relative capture paths for this target in device order, including detached spotlights.",
+    ),
+  copy: z
+    .array(z.string().trim().min(1).max(500))
+    .max(8)
+    .optional()
+    .describe(
+      "One string per text block, in brief order. Use newline characters for deliberate line breaks.",
+    ),
+  titleScale: z
+    .number()
+    .min(0.7)
+    .max(1.15)
+    .optional()
+    .describe(
+      "Scale this panel's title text after checking fit, e.g. 0.9 for 10% smaller. Defaults to 1.",
+    ),
+  artwork: z
+    .record(z.string().regex(/^[a-z][a-z0-9-]*$/), artworkBinding)
+    .optional()
+    .describe(
+      "Map the brief's named artwork slots to project illustration paths, sharedPath, annotationId or curatedElementId from the dashboard.",
+    ),
+  focus: focus
+    .optional()
+    .describe(
+      "For spotlight panels only. Normalized top-left x,y and width,height measured on the source capture.",
+    ),
+});
+
+export const galleryCompositionSchema = z.strictObject({
+  direction: directionId,
+  panels: z.array(panel).min(1).max(10),
+  colors: colorMap
+    .optional()
+    .describe(
+      'Replace colors from the brief\'s palette across all panels, e.g. {"#153f30":"#153168"}.',
+    ),
+  titleFont: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .optional()
+    .describe(
+      "Optional title font family from list_fonts. Check weights and re-preview.",
+    ),
+});

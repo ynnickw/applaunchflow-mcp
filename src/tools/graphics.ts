@@ -32,7 +32,7 @@ import {
   graphicsResultMetadata,
   LAYOUT_RESULT_URI,
 } from "../ui/layout-result.js";
-import { transformOperationSchema } from "./layouts.js";
+import { transformOperationSchema } from "./layout-schema.js";
 
 /** Inline previews returned as image content by render_graphics. */
 const MAX_INLINE_PREVIEWS = 6;

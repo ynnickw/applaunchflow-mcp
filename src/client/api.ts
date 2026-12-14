@@ -314,6 +314,16 @@ export class AppLaunchFlowClient {
     return this.writeLayout("/api/mcp/transform", body);
   }
 
+  screenshotDirections(direction?: string) {
+    return this.requestJson<Record<string, unknown>>("/api/v1/screenshots/compose", {query: {direction}});
+  }
+
+  composeScreenshotLayout(body: Record<string, unknown>) {
+    return this.requestJson<{layout: { screens: Record<string, unknown>[] }; warnings: string[]}>(
+      "/api/v1/screenshots/compose", { method: "POST", body, headers: this.framePolicyHeaders() },
+    );
+  }
+
   prepareScreenshotPreview(body: Record<string, unknown>) {
     return this.requestJson<{
       projectId: string;
@@ -733,6 +743,8 @@ export class AppLaunchFlowClient {
     style?: string;
     search?: string;
     limit?: number;
+    offset?: number;
+    source?: string;
   }) {
     return this.requestJson<any>("/api/illustrations/shared", { query });
   }

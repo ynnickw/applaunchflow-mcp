@@ -1,4 +1,4 @@
-import { compactLayout, composeLayout } from "./screenshot-composition.js";
+import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import { createHash } from "node:crypto";
 import { packCatalogPayload } from "../ui/catalog-payload.js";
@@ -61,21 +61,12 @@ const previewSchema = z.strictObject({
     .describe(
       "Distinct zero-based positions in design order. Defaults to the first six.",
     ),
-  layout: z
-    .object({
-      template: z.string().min(1),
-      platform: z.enum(["ios", "android", "both"]),
-      canvasWidth: z.number().int().positive(),
-      canvasHeight: z.number().int().positive(),
-      backgroundColor: z.string().min(1),
-      screens: z.array(z.record(z.string(), z.unknown())).min(1),
-    })
-    .passthrough()
+  layout: draftSchema
     .refine((layout) => !("composition" in layout))
     .or(compactLayout)
     .optional()
     .describe(
-      "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for an iOS phone. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
+      "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for any gallery target. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
     ),
 });
 
@@ -100,12 +91,10 @@ export function registerScreenshotExtraTools(
             "Supply either a draft layout or a saved variant.",
           );
         let layout = args.layout;
-        const compact = layout && "composition" in layout;
-        if (compact) {
-          if ((args.device && args.device !== "phone") || (args.platform && args.platform !== "ios"))
-            throw new ToolInputError("INVALID_TOOL_INPUT", "Compositions require iOS phone previews.");
-          layout = composeLayout(compactLayout.parse(layout).composition);
-        }
+        const draftResult = layout && "composition" in layout
+          ? await expandComposition(client, layout, {device: args.device, platform: args.platform})
+          : undefined;
+        if (draftResult) layout = draftResult.layout;
         const screenCount = layout && "screens" in layout ? layout.screens.length : 0;
         if (
           args.screens &&
@@ -119,7 +108,7 @@ export function registerScreenshotExtraTools(
             "Choose distinct positions within the layout.",
           );
         const result = await client.prepareScreenshotPreview(
-          compact ? { ...args, layout, platform: "ios", device: "phone" } : args,
+          draftResult ? { ...args, layout, platform: draftResult.platform, device: draftResult.device } : args,
         );
         const draft = !!args.layout;
         const count = result.clientLayout?.screens?.length;

@@ -32,7 +32,7 @@
 ## What you can do
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
-- **Art-direct a custom iPhone set.** `compose_screenshot_layout` adapts 20 gallery designs to your own captures, copy, brand colors and artwork. The [custom design guide](plugins/claude/skills/applaunchflow/references/custom-screenshots.md) includes a working draft, image preparation and an editable save workflow.
+- **Art-direct screenshots for phones, tablets and desktops.** `compose_screenshot_layout` uses the dashboard API to adapt dashboard templates or 20 gallery designs to your own captures, copy, brand colors and artwork. The [custom design guide](plugins/claude/skills/applaunchflow/references/custom-screenshots.md) includes a working draft, image preparation and an editable save workflow.
 - **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete layout. The widget renders up to six screens on the client without saving or spending export credits.
 - **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` with `previewLayout` and `previewScreens` for a focused review, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
@@ -385,6 +385,8 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**Unreleased** requires the dashboard screenshot composition API. Deploy the dashboard first. The MCP forwards draft inputs and edits. The dashboard supplies templates, gallery directions, device conversion, artwork references and native editable layouts. Its existing client widget renders previews. Replace legacy `screenshotMotif` uploads with project artwork, shared library paths or dashboard element IDs. Already uploaded illustrations keep their paths.
 
 **0.14.0** uses the quiet layout widget and adds `compose_screenshot_layout` for iPhone drafts. Call it with `{}` to browse directions. Both `preview_layout.layout` and `save_layout.mobileLayout` accept the same `{composition: inputs}` wrapper. Deploy the dashboard widget first.
 

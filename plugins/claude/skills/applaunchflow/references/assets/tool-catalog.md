@@ -174,7 +174,7 @@ Input schema:
 
 ## upload_asset
 
-Uploads one illustration (including built-in screenshot motifs), logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
+Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
 
 Input schema:
 
@@ -213,27 +213,9 @@ Input schema:
         },
         "filename": {
           "type": "string"
-        },
-        "screenshotMotif": {
-          "description": "Built-in motif ID from a screenshot direction brief. Illustration uploads only, without other file fields.",
-          "type": "string",
-          "maxLength": 100
-        },
-        "colors": {
-          "description": "Optional hex replacements for a built-in motif. Supply the same colors as the composition.",
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "pattern": "^#[0-9a-fA-F]{6}$"
-          },
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "^#[0-9a-fA-F]{6}$"
-          }
         }
       },
-      "additionalProperties": false,
-      "description": "Use an HTTPS URL, base64 with a filename, a local file path for npm/stdio, or a built-in screenshotMotif for illustrations."
+      "description": "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio."
     },
     "registerFont": {
       "description": "Font uploads only (default true): add the file to the project's custom fonts (metadata.customFonts) like the editor's font upload. Family, weight and style come from the filename (e.g. Inter-BoldItalic.ttf).",
@@ -319,7 +301,7 @@ Input schema:
 
 ## list_illustrations
 
-Lists shared-library illustrations or illustrations uploaded to a specified project. Read-only.
+Browse dashboard illustrations by search, category, style and page, or list project uploads. Bind shared storagePath via {sharedPath: storagePath} in composition artwork. Read-only.
 
 Input schema:
 
@@ -348,6 +330,33 @@ Input schema:
     "search": {
       "description": "Search term to filter by name.",
       "type": "string"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "comic",
+        "abstract",
+        "realistic",
+        "other"
+      ]
+    },
+    "librarySource": {
+      "description": "Shared catalog or your own generated artwork.",
+      "type": "string",
+      "enum": [
+        "admin",
+        "ai-generated"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
     }
   },
   "required": [

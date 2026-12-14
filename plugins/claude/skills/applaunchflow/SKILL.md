@@ -106,7 +106,7 @@ recreate the design locally, or deliver previews as final files.
 ### Design an original or illustrated screenshot set
 
 Use [custom screenshots](references/custom-screenshots.md) to adapt examples or
-art-direct a set. For iOS phone drafts, `compose_screenshot_layout` binds
+art-direct a set. For iOS and Android phones, tablets and desktops, `compose_screenshot_layout` binds
 the user's copy, real UI and artwork to editable layers. Inspect and refine
 with `preview_layout` before saving. Skip the picker for this route.
 

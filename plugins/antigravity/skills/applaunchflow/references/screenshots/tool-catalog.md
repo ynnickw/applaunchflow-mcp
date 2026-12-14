@@ -379,7 +379,7 @@ Input schema:
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     },
     "formatLayouts": {
-      "description": "Complete phone-format override map. Keys include ios-duo-inner and ios-duo-outer. Omit to preserve; {} resets all formats to follow main.",
+      "description": "Complete override map of Layouts or {composition: inputs} for the keyed formats. Keys include ios-duo-inner and ios-duo-outer. Omit to preserve; {} resets all formats to follow main.",
       "type": "object",
       "propertyNames": {
         "type": "string",
@@ -408,7 +408,7 @@ Input schema:
         "type": "string"
       },
       "additionalProperties": {},
-      "description": "Complete Layout object for the phone canvas (applaunchflow://schema/layout), or {composition: {direction, panels, colors?, titleFont?}} for a custom iOS draft with an explicit variantId."
+      "description": "Complete phone Layout or {composition: inputs} for a gallery draft. All compact saves require explicit variantId and matching target."
     },
     "tabletLayout": {
       "type": "object",
@@ -416,10 +416,10 @@ Input schema:
         "type": "string"
       },
       "additionalProperties": {},
-      "description": "Complete Layout object for the tablet canvas. Same shape as mobileLayout, different canvasWidth/canvasHeight."
+      "description": "Complete Layout object for the tablet canvas. Or {composition: inputs} with tablet captures."
     },
     "desktopLayout": {
-      "description": "Omit to preserve desktop. Supply the complete desktop layout to replace it, or null to clear it.",
+      "description": "Omit to preserve desktop. Supply the complete desktop layout or {composition: inputs} with desktop captures to replace it, or null to clear it.",
       "anyOf": [
         {
           "type": "object",
@@ -954,7 +954,7 @@ Input schema:
       }
     },
     "layout": {
-      "description": "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for an iOS phone. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
+      "description": "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for any gallery target. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
       "anyOf": [
         {
           "type": "object",
@@ -1015,29 +1015,9 @@ Input schema:
               "properties": {
                 "direction": {
                   "type": "string",
-                  "enum": [
-                    "field-guide",
-                    "race-track",
-                    "playful-tutor",
-                    "object-study",
-                    "night-sky",
-                    "recipe-book",
-                    "observatory",
-                    "banknote",
-                    "film-strip",
-                    "greenhouse",
-                    "record-sleeve",
-                    "postcard",
-                    "clock-face",
-                    "drop-label",
-                    "coastal",
-                    "sticker-book",
-                    "mixing-desk",
-                    "weather-poster",
-                    "training-log",
-                    "book-jacket"
-                  ],
-                  "description": "Use the ID paired with galleryExample in the list returned by {}."
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "description": "Use the ID from the gallery directions returned by {}."
                 },
                 "panels": {
                   "minItems": 1,
@@ -1053,7 +1033,7 @@ Input schema:
                         "description": "One-based panel number from the direction brief. Array order sets output order."
                       },
                       "sources": {
-                        "description": "Project-relative iOS phone paths in device order, including detached spotlights.",
+                        "description": "Project-relative capture paths for this target in device order, including detached spotlights.",
                         "maxItems": 2,
                         "type": "array",
                         "items": {
@@ -1078,15 +1058,71 @@ Input schema:
                         "maximum": 1.15
                       },
                       "artwork": {
-                        "description": "Map the brief's named artwork slots to uploaded project illustration paths.",
+                        "description": "Map the brief's named artwork slots to project illustration paths, sharedPath, annotationId or curatedElementId from the dashboard.",
                         "type": "object",
                         "propertyNames": {
                           "type": "string",
                           "pattern": "^[a-z][a-z0-9-]*$"
                         },
                         "additionalProperties": {
-                          "type": "string",
-                          "maxLength": 1024
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 1024
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "sharedPath": {
+                                  "type": "string",
+                                  "maxLength": 1024,
+                                  "description": "storagePath from list_illustrations source shared"
+                                },
+                                "primaryColor": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-fA-F]{6}$"
+                                }
+                              },
+                              "required": [
+                                "sharedPath"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "annotationId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "primaryColor": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-fA-F]{6}$"
+                                }
+                              },
+                              "required": [
+                                "annotationId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "curatedElementId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "primaryColor": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-fA-F]{6}$"
+                                }
+                              },
+                              "required": [
+                                "curatedElementId"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
                         }
                       },
                       "focus": {
@@ -1146,6 +1182,123 @@ Input schema:
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
+                },
+                "platform": {
+                  "description": "Defaults to ios, or follows formatId.",
+                  "type": "string",
+                  "enum": [
+                    "ios",
+                    "android"
+                  ]
+                },
+                "device": {
+                  "description": "Defaults to phone, or follows formatId. Use tablet for iPad.",
+                  "type": "string",
+                  "enum": [
+                    "phone",
+                    "tablet",
+                    "desktop"
+                  ]
+                },
+                "formatId": {
+                  "description": "Independent dashboard format. Omit for the main canvas.",
+                  "type": "string",
+                  "enum": [
+                    "ios-6.5",
+                    "ios-6.3",
+                    "ios-6.1",
+                    "ios-duo-inner",
+                    "ios-duo-outer",
+                    "android-play-high",
+                    "android-tablet-play",
+                    "android-desktop-play"
+                  ]
+                },
+                "operations": {
+                  "description": "Unsaved transform_layout operations in target canvas coordinates.",
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "update_node",
+                          "delete_node",
+                          "add_node",
+                          "reorder",
+                          "replace_color",
+                          "bring_to_front",
+                          "send_to_back"
+                        ],
+                        "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+                      },
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "nodeType": {
+                            "type": "string",
+                            "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
+                          },
+                          "nodeId": {
+                            "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "selector": {
+                            "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
+                            "type": "string",
+                            "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
+                          },
+                          "screens": {
+                            "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "const": "all"
+                              },
+                              {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "nodeType"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "changes": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {},
+                        "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+                      },
+                      "platform": {
+                        "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
+                        "type": "string",
+                        "enum": [
+                          "ios",
+                          "android"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "target",
+                      "changes"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
@@ -1363,7 +1516,7 @@ Input schema:
 
 ## compose_screenshot_layout
 
-Build an editable iOS phone draft from gallery art direction and your own captures, copy and optional illustration uploads. Call with {} for directions, direction alone for its panel brief, then direction and panels for a native Layout. No image generation, upload, render, save or export. Preview and save accept the same inputs under {composition: inputs} instead of resending the full layout.
+Create an unsaved dashboard Layout for iOS or Android phone, tablet (iPad), desktop or a specific formatId. Use templateId + sources for a dashboard template, layout for a native draft, or direction + panels for a gallery composition. Optional operations edit the draft before saving. {} lists dashboard templates and gallery directions, direction alone returns the phone reference brief. Supports dashboard artwork and project captures. No rendering, upload, save or export.
 
 Input schema:
 
@@ -1373,29 +1526,9 @@ Input schema:
   "properties": {
     "direction": {
       "type": "string",
-      "enum": [
-        "field-guide",
-        "race-track",
-        "playful-tutor",
-        "object-study",
-        "night-sky",
-        "recipe-book",
-        "observatory",
-        "banknote",
-        "film-strip",
-        "greenhouse",
-        "record-sleeve",
-        "postcard",
-        "clock-face",
-        "drop-label",
-        "coastal",
-        "sticker-book",
-        "mixing-desk",
-        "weather-poster",
-        "training-log",
-        "book-jacket"
-      ],
-      "description": "Use the ID paired with galleryExample in the list returned by {}."
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Use the ID from the gallery directions returned by {}."
     },
     "panels": {
       "minItems": 1,
@@ -1411,7 +1544,7 @@ Input schema:
             "description": "One-based panel number from the direction brief. Array order sets output order."
           },
           "sources": {
-            "description": "Project-relative iOS phone paths in device order, including detached spotlights.",
+            "description": "Project-relative capture paths for this target in device order, including detached spotlights.",
             "maxItems": 2,
             "type": "array",
             "items": {
@@ -1436,15 +1569,71 @@ Input schema:
             "maximum": 1.15
           },
           "artwork": {
-            "description": "Map the brief's named artwork slots to uploaded project illustration paths.",
+            "description": "Map the brief's named artwork slots to project illustration paths, sharedPath, annotationId or curatedElementId from the dashboard.",
             "type": "object",
             "propertyNames": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]*$"
             },
             "additionalProperties": {
-              "type": "string",
-              "maxLength": 1024
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "sharedPath": {
+                      "type": "string",
+                      "maxLength": 1024,
+                      "description": "storagePath from list_illustrations source shared"
+                    },
+                    "primaryColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "sharedPath"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "annotationId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "primaryColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "annotationId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "curatedElementId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "primaryColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    }
+                  },
+                  "required": [
+                    "curatedElementId"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "focus": {
@@ -1504,6 +1693,190 @@ Input schema:
       "type": "string",
       "minLength": 1,
       "maxLength": 120
+    },
+    "platform": {
+      "description": "Defaults to ios, or follows formatId.",
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ]
+    },
+    "device": {
+      "description": "Defaults to phone, or follows formatId. Use tablet for iPad.",
+      "type": "string",
+      "enum": [
+        "phone",
+        "tablet",
+        "desktop"
+      ]
+    },
+    "formatId": {
+      "description": "Independent dashboard format. Omit for the main canvas.",
+      "type": "string",
+      "enum": [
+        "ios-6.5",
+        "ios-6.3",
+        "ios-6.1",
+        "ios-duo-inner",
+        "ios-duo-outer",
+        "android-play-high",
+        "android-tablet-play",
+        "android-desktop-play"
+      ]
+    },
+    "operations": {
+      "description": "Unsaved transform_layout operations in target canvas coordinates.",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_node",
+              "delete_node",
+              "add_node",
+              "reorder",
+              "replace_color",
+              "bring_to_front",
+              "send_to_back"
+            ],
+            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "nodeType": {
+                "type": "string",
+                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
+              },
+              "nodeId": {
+                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
+                "type": "string",
+                "minLength": 1
+              },
+              "selector": {
+                "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
+                "type": "string",
+                "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
+              },
+              "screens": {
+                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "all"
+                  },
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "nodeType"
+            ],
+            "additionalProperties": false
+          },
+          "changes": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+          },
+          "platform": {
+            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "target",
+          "changes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "templateId": {
+      "description": "Dashboard template ID from {}. Supply sources and replace sample copy before saving.",
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "description": "Ordered captures for a dashboard template.",
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 1024
+      }
+    },
+    "layout": {
+      "description": "An existing native draft for unsaved edits. Supply its device. Use formatId only to derive a new format from a main layout.",
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "ios",
+            "android",
+            "both"
+          ]
+        },
+        "canvasWidth": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "canvasHeight": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "backgroundColor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "screens": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        }
+      },
+      "required": [
+        "template",
+        "platform",
+        "canvasWidth",
+        "canvasHeight",
+        "backgroundColor",
+        "screens"
+      ],
+      "additionalProperties": {}
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",

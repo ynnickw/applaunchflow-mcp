@@ -1,4 +1,4 @@
-# Custom App Store screenshots
+# Custom store screenshots
 
 Use this route for an original composition, an illustrated set, a design based
 on the examples, or a brief that gives you art direction. Use the
@@ -16,7 +16,7 @@ to a saved variant and localization. A custom draft does not need a picker.
    condensed type and a single enlarged waveform. Carry one motif, a type
    pairing and a color from the UI through the set. Alternate a bold opening,
    a readable device view, a close detail and a quieter final benefit.
-3. For iOS phone drafts, call `compose_screenshot_layout` with `{}`. Choose
+3. For a gallery draft, call `compose_screenshot_layout` with `{}`. Choose
    by visual fit and available assets. For a named example, match
    `galleryExample` to its direction ID (Rook uses `field-guide`). Call again with
    just `direction` to get a brief for its five panels. Use the brief as a
@@ -24,15 +24,33 @@ to a saved variant and localization. A custom draft does not need a picker.
    Keep real UI prominent, especially on the first screen. If a cover needs
    unavailable art, lead with a device panel or choose another direction.
 
+## Choose the dashboard target and source
+
+- Call `compose_screenshot_layout` with `{}` to see the available templates,
+  directions and formats. Check the exposed schema on older connectors.
+- Set `platform` to `ios` or `android` and `device` to `phone`, `tablet`
+  (including iPad) or `desktop`. Bind captures from the matching `mobile/`,
+  `tablet/` or `desktop/` folder and platform. For an independent canvas
+  use its `formatId`, such as `android-tablet-play` or `android-desktop-play`.
+  Check the target preview separately. Phone brief dimensions are reference
+  coordinates. Recheck copy, device crops and joins on wider canvases.
+- For a dashboard template use `templateId` and ordered `sources`. Replace
+  sample copy and verify the capture order before saving. For a gallery
+  direction use `direction` and `panels`. For an existing draft supply
+  `layout` with `operations` from `transform_layout` to edit its native layers
+  without saving. Omit `formatId` when the layout is already in that format.
+- The dashboard builds the layout. Let its client widget render the preview.
+  Never rebuild the editor or rasterize frames and artwork in a local script.
+
 ## Prepare individual layers
 
-- Reuse relevant project illustrations from `list_assets`. The brief identifies
-  artwork slots, target dimensions, effects and optional `screenshotMotif` IDs.
-  If uploads are in scope, use `upload_asset` with `fileType` set to
-  `illustration` and `source` set to `{"screenshotMotif":"greenhouse-3-ruler"}`
-  for a built-in decoration. Include the same `colors` map inside `source` to
-  recolor it before upload. Reuse the returned project path for repeated motifs
-  with identical colors. Omit optional slots that add clutter.
+- Browse `list_illustrations` with `source: "shared"`. Search, filter by
+  category or style and page with limit and offset. Bind the returned
+  `storagePath` as `{"sharedPath":"…"}`. For a project illustration pass its
+  relative path. For vector elements choose an ID via `browse_editor_catalog`
+  and inspect it with `preview_editor_catalog`. Bind `{"annotationId":"sprig"}`
+  or `{"curatedElementId":"person-phone","primaryColor":"#173f38"}` directly.
+  No upload is needed. Omit optional slots that add clutter.
 - For a custom subject, use the customer's artwork or the host's image tool
   when available and authorized. AppLaunchFlow composes existing images.
   Generate just the subject, with space for the intended crop. Keep UI, type,
@@ -58,7 +76,7 @@ available paths, supported benefits and the customer's brand colors.
   "panels": [
     {"panel": 2, "sources": ["mobile/ios/today.png"], "copy": ["Water on\ntime"]},
     {"panel": 1, "copy": ["Fresh\nherbs", "YOUR KITCHEN GARDEN"], "artwork": {"feature": "illustrations/basil.png"}},
-    {"panel": 3, "sources": ["mobile/ios/growth.png"], "copy": ["See new\nleaves"], "artwork": {"ruler": "illustrations/ruler.png"}}
+    {"panel": 3, "sources": ["mobile/ios/growth.png"], "copy": ["See new\nleaves"], "artwork": {"ruler": {"annotationId":"sprig","primaryColor":"#173f38"}}}
   ]
 }
 ```
@@ -77,14 +95,12 @@ available paths, supported benefits and the customer's brand colors.
   `{"x":0.1,"y":0.4,"width":0.6,"height":0.1}`. Check for clipped controls.
 - For finer placement, edit the returned `data.layout` in memory. Consult the
   layout schema and inspect `browse_editor_catalog` and `preview_editor_catalog`
-  before choosing new devices or elements. Keep layers separate. For Android,
-  tablet, desktop, an older connector without the composer, or a layout beyond
-  these panels, use the [editor workflow](editor.md) and a complete native
-  Layout for that device. Use matching captures and frames.
+  before choosing new devices or elements. Keep layers separate. On an older
+  connector use the [editor workflow](editor.md) with a complete native Layout.
 
 ## Inspect, revise and save
 
-1. Call `preview_layout` with `projectId` and the full draft as `layout`. When
+1. Call `preview_layout` with `projectId`, `platform`, `device` and the full draft as `layout`. When
    working only with composition inputs, you can send `{"composition": inputs}`
    as `layout` instead. Keep all panels in the draft. The client widget renders up to six
    screens per call. Inspect the image in context when available. If the host
@@ -101,7 +117,9 @@ available paths, supported benefits and the customer's brand colors.
    intact. If saving fails, reuse the same empty target after checking state.
 4. Use `save_layout` with `projectId`, explicit `variantId`, source `language`,
    `mobileLayout` and `tabletLayout`. Use the exact reviewed Layout or the
-   same compact wrapper for mobile. After manual edits always send the full
+   same compact gallery wrapper for any matching slot. Use `desktopLayout`
+   for desktop. For `formatLayouts`, preserve the complete existing map and
+   replace just the requested key. Omit the map to keep all overrides. After manual edits always send the full
    reviewed Layout. Only for a **new empty iOS variant with no tablet design**,
    the unused tablet canvas can be
    `{"template":"default","platform":"ios","canvasWidth":2048,"canvasHeight":2732,"backgroundColor":"#ffffff","screens":[]}`.

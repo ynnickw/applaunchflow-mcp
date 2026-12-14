@@ -6,7 +6,8 @@ import {
 } from "../result-review-guidance.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import { compactLayout, composeLayout } from "./screenshot-composition.js";
+import {phoneFormatIds, transformOperationSchema} from "./layout-schema.js";
+import { expandComposition } from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import {
   pickerToolMeta,
@@ -24,127 +25,6 @@ import {
   ok,
   verifyHostedReadReceipt,
 } from "./utils.js";
-
-const phoneFormatIds = [
-  "ios-6.5",
-  "ios-6.3",
-  "ios-6.1",
-  "ios-duo-inner",
-  "ios-duo-outer",
-  "android-play-high",
-  "android-tablet-play",
-  "android-desktop-play",
-] as const;
-
-export const transformOperationSchema = z
-  .strictObject({
-    type: z
-      .enum([
-        "update_node",
-        "delete_node",
-        "add_node",
-        "reorder",
-        "replace_color",
-        "bring_to_front",
-        "send_to_back",
-      ])
-      .describe(
-        "Operation type. update_node merges changes into every matched node (null removes a field). " +
-          "replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. " +
-          "Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). " +
-          "Use screens:'all' to replace across all screens, or screens:[6] for a single screen. " +
-          "For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. " +
-          "bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen).",
-      ),
-    target: z.strictObject({
-      nodeType: z
-        .string()
-        .describe(
-          "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), " +
-            "'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'.",
-        ),
-      nodeId: z
-        .string().trim().min(1)
-        .optional()
-        .describe(
-          "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
-        ),
-      selector: z
-        .string().regex(/^(?:screen[_:]\d+|screenId:\S.*|all[_:](?:texts|headers))$/, "Use screenId:<id> or screens: [index].")
-        .optional()
-        .describe(
-          "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
-        ),
-      screens: z
-        .union([z.literal("all"), z.array(z.number().int().nonnegative()).min(1)])
-        .optional()
-        .describe(
-          "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
-        ),
-    }),
-    changes: z
-      .record(z.string(), z.any())
-      .describe(
-        "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. " +
-          DEVICE_FRAME_GUIDANCE +
-          " Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets.",
-      ),
-    platform: z
-      .enum(["ios", "android"])
-      .optional()
-      .describe(
-        "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
-      ),
-  })
-  .superRefine((operation, ctx) => {
-    // Require nodeType for all operations except replace_color
-    if (!operation.target.nodeType && operation.type !== "replace_color") {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["target", "nodeType"],
-        message: "nodeType is required in target",
-      });
-      return;
-    }
-
-    const payload: Record<string, unknown> =
-      operation.changes?.node &&
-      typeof operation.changes.node === "object" &&
-      !Array.isArray(operation.changes.node)
-        ? operation.changes.node
-        : operation.changes;
-
-    if (operation.type === "add_node") {
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["changes"],
-          message: "add_node requires a node object in changes or changes.node",
-        });
-        return;
-      }
-
-      if (typeof payload.id !== "string" || payload.id.trim().length === 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["changes", "id"],
-          message: "add_node requires a non-empty id field",
-        });
-      }
-
-      if (
-        operation.target.nodeType === "screen" &&
-        ("text" in payload || "screenshotPath" in payload)
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["changes"],
-          message:
-            "When adding a screen, only provide the screen container fields. Add screenshot and text nodes with separate add_node operations targeting that screen index.",
-        });
-      }
-    }
-  });
 
 export function registerLayoutTools(
   server: McpServer,
@@ -297,13 +177,11 @@ export function registerLayoutTools(
           ...metadata.layoutResult,
           ...(selection ? { previewScreens: selection } : {}),
         };
-        const previewTarget = layoutResult && {
+        const previewTarget = hasEditReceipt && {
           generationId,
           language,
           variantId:
-            layoutResult.variantId === "default"
-              ? undefined
-              : layoutResult.variantId,
+            variantId ?? (layoutResult?.variantId === "default" ? undefined : layoutResult?.variantId) ?? layout?.variant_id,
           previewLayout: focus,
           previewScreens: selection,
         };
@@ -388,33 +266,41 @@ export function registerLayoutTools(
           .partialRecord(z.enum(phoneFormatIds), z.record(z.string(), z.any()))
           .optional()
           .describe(
-            "Complete phone-format override map. Keys include ios-duo-inner and ios-duo-outer. Omit to preserve; {} resets all formats to follow main.",
+            "Complete override map of Layouts or {composition: inputs} for the keyed formats. Keys include ios-duo-inner and ios-duo-outer. Omit to preserve; {} resets all formats to follow main.",
           ),
         mobileLayout: z
           .record(z.string(), z.any())
           .describe(
-            "Complete Layout object for the phone canvas (applaunchflow://schema/layout), or {composition: {direction, panels, colors?, titleFont?}} for a custom iOS draft with an explicit variantId.",
+            "Complete phone Layout or {composition: inputs} for a gallery draft. All compact saves require explicit variantId and matching target.",
           ),
         tabletLayout: z
           .record(z.string(), z.any())
           .describe(
-            "Complete Layout object for the tablet canvas. Same shape as mobileLayout, different canvasWidth/canvasHeight.",
+            "Complete Layout object for the tablet canvas. Or {composition: inputs} with tablet captures.",
           ),
         desktopLayout: z
           .record(z.string(), z.any())
           .nullable()
           .optional()
           .describe(
-            "Omit to preserve desktop. Supply the complete desktop layout to replace it, or null to clear it.",
+            "Omit to preserve desktop. Supply the complete desktop layout or {composition: inputs} with desktop captures to replace it, or null to clear it.",
           ),
       }),
     },
     async (args, ctx) => {
       try {
-        if ("composition" in args.mobileLayout) {
+        const expand = async (value: Record<string, any>, device?: "phone" | "tablet" | "desktop", formatId?: typeof phoneFormatIds[number]) => {
+          if (!("composition" in value)) return value;
           if (!args.variantId)
             throw new ToolInputError("INVALID_TOOL_INPUT", "Choose an explicit variantId before saving a composition.");
-          args.mobileLayout = composeLayout(compactLayout.parse(args.mobileLayout).composition);
+          return (await expandComposition(client, value, { device, formatId }, true)).layout;
+        };
+        args.mobileLayout = await expand(args.mobileLayout, "phone");
+        args.tabletLayout = await expand(args.tabletLayout, "tablet");
+        if (args.desktopLayout) args.desktopLayout = await expand(args.desktopLayout, "desktop");
+        for (const id of phoneFormatIds) {
+          const value = args.formatLayouts?.[id];
+          if (value) args.formatLayouts![id] = await expand(value, undefined, id);
         }
         const saved = await client.saveLayout(args);
         layoutReadReceipts.delete(buildReadReceiptKey(args));
@@ -445,7 +331,10 @@ export function registerLayoutTools(
         }
         return {
           ...ok(
-            { ...saved, editorUrl },
+            { ...saved, editorUrl, previewTarget: {
+              generationId: args.generationId, variantId: resolvedVariantId, language: args.language,
+              previewLayout: Object.keys(metadata?.layoutResult.layouts ?? {})[0],
+            } },
             metadata
               ? `Saved layout. ${RESULT_REVIEW_GUIDANCE}`
               : "Saved layout. The preview is unavailable; open the editor without repeating the save.",
@@ -534,6 +423,9 @@ export function registerLayoutTools(
           includeResultPreview: true,
         });
         const { layoutResult, ...transformed } = response;
+        if (args.formatId && layoutResult?.layouts?.mobile && !layoutResult.layouts[args.formatId]) {
+          layoutResult.layouts = { [args.formatId]: layoutResult.layouts.mobile };
+        }
         layoutReadReceipts.delete(receiptKey);
 
         const editorUrl = buildEditorUrl({
@@ -586,6 +478,13 @@ export function registerLayoutTools(
             success: true,
             data: {
               result: transformed,
+              previewTarget: {
+                generationId: args.generationId,
+                variantId: args.variantId ?? transformed.translation?.variant_id ?? layoutResult?.variantId,
+                language: args.language,
+                previewLayout: args.formatId ?? layouts?.[0],
+                previewScreens: focusChanged ? changed.slice(0, 6) : undefined,
+              },
               editorUrl,
               previewUrl,
               nextEditRequiresFreshRead: true,
