@@ -9,11 +9,13 @@
 
 ## Compare unsaved screenshot drafts
 
-When the host exposes `preview_layout`, keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `data.layout.mobile_layout` and change the headline on that copy. Do not send the translation wrapper.
+Prefer `preview_layout_local` in widget hosts. It validates the draft and fetches assets from the dashboard, then draws up to six screens on the client without spending a server preview. Use `preview_layout` for inline server images in hosts without widgets or for a requested high-resolution check.
+
+Keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `data.layout.mobile_layout` and change the headline on that copy. Do not send the translation wrapper.
 
 1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
-2. Request the same zero-based `screens` for each option, up to ten per call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas. Set it to review a store size. Use `maxEdge` up to 1600 for detailed inspection. Check `imageSizes` and `effectiveMaxEdge` for the delivered pixels. The canvas can be larger. A preview watermark is temporary and does not belong to the layout.
-3. Inspect the returned inline images directly. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
+2. Request the same zero-based `screens` for each option, up to six per local call or ten per server call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas. Set it to review a store size. For server images only, use `maxEdge` up to 1600 for detailed inspection. Check `imageSizes` and `effectiveMaxEdge` for the delivered pixels. The canvas can be larger. A preview watermark is temporary and does not belong to the layout.
+3. Inspect the local snapshot via `view_review_snapshot` or review the returned inline images. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
 4. Stop after showing the options for a comparison request. To apply a selected change to an existing design, read its latest state again and make a scoped edit. Never create a temporary variant just to preview.
 
 ## Inspect options before choosing IDs
@@ -52,6 +54,8 @@ Use `browse_editor_catalog` with a section. For long lists keep the same filters
 
 ## Inspect the result
 
-Review the actual rendering before claiming a visual check. When a compatible widget supplies a snapshot ID, use `view_review_snapshot`. Inspect up to six distinct positions per `get_layout` request and use `previewLayout` for a saved size override. If no snapshot arrives, use `preview_screenshots` for changed screens or `render_graphics` in preview mode. Never spend an export to check a draft.
+For a saved design, request `get_layout` with the project’s `generationId`, `variantId`, `language` and `previewOnly:true`. For example, add `"previewLayout":"android-play-high","previewScreens":[0,1]` to inspect the first two Google Play screens. This mode returns no edit receipt. If the chat lost the preview, choose **Refresh preview** or repeat the read once. Never replay an edit to refresh assets. Check approximate typography in the dashboard if a font is missing. Respect `error.recovery.retryAt` on a daily server limit. Do not retry in a loop.
+
+Review the actual rendering before claiming a visual check. When a compatible widget supplies a snapshot ID, use `view_review_snapshot`. Inspect up to six distinct positions per `get_layout` request and use `previewLayout` for a saved size override. If no snapshot arrives and the server allowance is available, use `preview_screenshots` for changed screens or `render_graphics` in preview mode. Never spend an export to check a draft.
 
 Check the story at thumbnail size and inspect the result for clipped copy, unintended overlaps, frame choice, image assignments and platform overrides. Correct the saved design and recheck. Return the actual editor link and identify any sizes or locales left unverified. Label any separate local concept clearly.

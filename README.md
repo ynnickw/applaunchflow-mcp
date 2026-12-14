@@ -32,7 +32,7 @@
 ## What you can do
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
-- **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete screenshot layout. It returns inspection images without creating a variant or using an export credit. Normal preview limits apply.
+- **Compare drafts before saving.** Use `preview_layout_local` with a project ID and one complete layout in a widget host. The dashboard validates the draft and signs its assets. The device renders up to six screens without saving or spending a server preview. For inline server images, use `preview_layout`.
 - **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` with `previewLayout` and `previewScreens` for a focused review, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
 - **Create graphics and videos.** Make social graphics and AI promo videos from your app screenshots, or animate screenshots and recordings in device demos. Preview and continue editing in AppLaunchFlow.
@@ -314,6 +314,19 @@ with the requested variant when supplied.
 
 `get_project` reports totals in `assets.screenshotCounts` and per-device
 breakdowns such as `assets.screenshotCountsByPlatform.mobile.android`.
+
+For local inspection of a saved design, use `get_layout` with `language` and
+`previewOnly:true`. Choose a device or format with `previewLayout` and up to
+six zero-based positions with `previewScreens`. This returns a widget and an
+editor link. Omit `previewOnly` to read the full layout and obtain an editing
+receipt. Local previews need a WebGL-capable widget host and access to assets.
+A substituted font is flagged and disables automatic review.
+
+The daily allowance applies to server rendering. A daily rejection includes
+`preview_daily_limit` with `error.recovery.retryAfterSeconds` and UTC
+`error.recovery.retryAt` when the server supplies a delay. Use local previews
+or the dashboard while waiting. Standard request limits still apply.
+
 `preview_layout` and `preview_screenshots` accept `maxEdge` from 200 to 1600
 pixels. Compare `imageSizes` and `effectiveMaxEdge` with `canvasSize` when
 reviewing small text. Free previews above 256 pixels include a temporary

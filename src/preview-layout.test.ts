@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -136,6 +137,123 @@ test("preview_layout renders the submitted draft inline without a saved variant,
       assert.equal(summary.effectiveMaxEdge, 800);
       assert.equal(summary.watermarked, true);
     }
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("client draft previews return only compressed private widget data and no server images", async (t) => {
+  let calls = 0;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: unknown, init?: RequestInit) => {
+      calls++;
+      assert.equal(
+        new URL(String(input)).pathname,
+        "/api/v1/screenshots/preview",
+      );
+      assert.equal(
+        new Headers(init?.headers).get("X-AppLaunchFlow-Frame-Policy"),
+        "modern",
+      );
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        projectId,
+        layout,
+        screens: [1],
+        clientPreview: true,
+      });
+      return Response.json({
+        projectId,
+        draft: true,
+        variantId: null,
+        platform: "ios",
+        device: "phone",
+        language: "en",
+        screens: [1],
+        clientLayout: layout,
+        images: [],
+      });
+    },
+  );
+  const server = createAppLaunchFlowServer({
+    baseUrl: "https://dashboard.test",
+    token: "synthetic",
+  });
+  const client = new Client({ name: "local-draft", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  try {
+    const preview = (screens: number[]) =>
+      client.callTool({
+        name: "preview_layout_local",
+        arguments: { projectId, layout, screens },
+      });
+    assert.equal((await preview([2])).isError, true);
+    assert.equal((await preview([1, 1])).isError, true);
+    const result = await preview([1]);
+    assert.ok(!result.isError, JSON.stringify(result.content));
+    assert.equal(calls, 1);
+    const payload = JSON.parse(
+      gunzipSync(
+        Buffer.from(
+          (result._meta?.layoutResult as any).payloadGzipBase64,
+          "base64",
+        ),
+      ).toString(),
+    );
+    assert.equal(payload.mode, "draft");
+    assert.deepEqual(payload.previewScreens, [1]);
+    assert.deepEqual(payload.layouts.mobile, layout);
+    assert.doesNotMatch(
+      JSON.stringify([result.content, result.structuredContent]),
+      /dawn.jpg|readReceipt/,
+    );
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("the hosted preview call reports the daily reset and points to local inspection", async (t) => {
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    requests++;
+    return Response.json(
+      {
+        code: "preview_daily_limit",
+        detail: "Daily server preview limit reached.",
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": "23456",
+          "Content-Type": "application/problem+json",
+        },
+      },
+    );
+  });
+  const server = createAppLaunchFlowServer(
+    { baseUrl: "https://dashboard.test", token: "synthetic" },
+    { hosted: true },
+  );
+  const client = new Client({ name: "daily-preview", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  try {
+    const result = await client.callTool({
+      name: "preview_screenshots",
+      arguments: { projectId },
+    });
+    assert.equal(result.isError, true);
+    assert.equal(requests, 1);
+    const recovery = (result.structuredContent as any).error.recovery;
+    assert.equal(recovery.retryAfterSeconds, 23456);
+    assert.match(recovery.retryAt, /Z$/);
+    assert.equal(result.content[0].type, "text");
+    assert.match(result.content[0].text, /preview_layout_local/);
+    assert.doesNotMatch(result.content[0].text, /a minute/);
   } finally {
     await client.close();
     await server.close();

@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -61,6 +62,40 @@ test("focused widget previews preserve complete edit data and reject malformed s
   await client.connect(ct);
   const target = {generationId:project, language:"en"};
   try {
+    const compact = await client.callTool({
+      name: "get_layout",
+      arguments: {
+        ...target,
+        previewOnly: true,
+        previewLayout: "tablet",
+        previewScreens: [8, 7],
+      },
+    });
+    const payload = JSON.parse(
+      gunzipSync(
+        Buffer.from(
+          (compact._meta?.layoutResult as any).payloadGzipBase64,
+          "base64",
+        ),
+      ).toString(),
+    );
+    assert.deepEqual(Object.keys(payload.layouts), ["tablet"]);
+    assert.deepEqual(payload.previewScreens, [7, 8]);
+    assert.deepEqual(
+      Object.keys((compact.structuredContent as any).data).sort(),
+      ["editorUrl", "previewTarget"],
+    );
+    assert.doesNotMatch(JSON.stringify(compact.content), /slide-8|readReceipt/);
+    assert.equal(
+      (
+        await client.callTool({
+          name: "get_layout",
+          arguments: { generationId: project, previewOnly: true },
+        })
+      ).isError,
+      true,
+    );
+    assert.equal(writes.length, 0);
     const read = await client.callTool({name:"get_layout", arguments:{...target,previewLayout:"tablet",previewScreens:[8,7]}});
     const preview = read._meta?.layoutResult as any;
     assert.deepEqual(Object.keys(preview.layouts), ["tablet"]);

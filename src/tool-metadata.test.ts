@@ -24,7 +24,7 @@ test("all registered tools expose submission safety metadata and output schemas"
   await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 91);
+    assert.equal(tools.length, 92);
     const caps = buildCapabilities(
       "https://dashboard.applaunchflow.com",
       undefined,

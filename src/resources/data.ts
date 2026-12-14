@@ -238,8 +238,8 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     },
     {
       name: "Preview unsaved screenshots",
-      preferredSteps: ["get_editing_reference", "preview_layout"],
-      notes: "Pass a single complete draft Layout, projectId and optionally screens. Compare inline images. Drafts do not modify the saved design or issue an edit receipt.",
+      preferredSteps: ["get_editing_reference", "preview_layout_local"],
+      notes: "Pass a single complete draft Layout, projectId and optionally screens. Compare up to six screens locally in widget hosts. Use preview_layout if inline server images are needed and allowance remains. Drafts do not modify the saved design or issue an edit receipt.",
     },
     {
       name: "Edit screenshots",
@@ -249,7 +249,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "transform_layout",
       ],
       notes:
-        "get_layout is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. In widget hosts, get_layout, transform_layout and save_layout render client-side in the preview widget and supply a snapshotId for view_review_snapshot (default, zero server rendering); fall back to preview_screenshots only when no widget snapshot is available.",
+        "Use get_layout with language and previewOnly:true for saved screenshot inspection. A full get_layout read without previewOnly is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. In widget hosts, get_layout, transform_layout and save_layout render client-side in the preview widget and supply a snapshotId for view_review_snapshot (default, zero server rendering); fall back to preview_screenshots only when no widget snapshot is available.",
     },
     {
       name: "New social graphics (picker)",

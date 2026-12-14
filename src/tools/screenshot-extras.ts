@@ -1,3 +1,8 @@
+import { ToolInputError } from "../telemetry.js";
+import { createHash } from "node:crypto";
+import { packCatalogPayload } from "../ui/catalog-payload.js";
+import { LAYOUT_RESULT_URI } from "../ui/layout-result.js";
+import { pickerToolMeta } from "../ui/picker-resource.js";
 import { Buffer } from "node:buffer";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -196,11 +201,97 @@ export function registerScreenshotExtraTools(
   }
 
   server.registerTool(
+    "preview_layout_local",
+    {
+      title: "Preview Draft on Device",
+      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
+      description:
+        "Shows an unsaved screenshot draft in a low-resolution client widget. The dashboard checks project access, validates the draft and signs assets. The host draws up to six screens without a server render, export or save. Requires a widget-capable host.",
+      inputSchema: z.strictObject({
+        projectId: previewOptions.projectId,
+        language: previewOptions.language,
+        platform: draftPreviewSchema.shape.platform,
+        device: previewOptions.device,
+        displaySize: previewOptions.displaySize,
+        layout: draftPreviewSchema.shape.layout,
+        screens: z
+          .array(z.number().int().nonnegative())
+          .min(1)
+          .max(6)
+          .optional()
+          .describe(
+            "Zero-based positions in design order. Defaults to the first six.",
+          ),
+      }),
+    },
+    async (args) => {
+      try {
+        const screens =
+          args.screens ?? args.layout.screens.slice(0, 6).map((_, i) => i);
+        if (
+          new Set(screens).size !== screens.length ||
+          screens.some((i) => i >= args.layout.screens.length)
+        )
+          throw new ToolInputError(
+            "INVALID_TOOL_INPUT",
+            "Choose distinct positions within the draft.",
+          );
+        const result = await client.previewScreenshots({
+          ...args,
+          screens,
+          clientPreview: true,
+        });
+        if (
+          result.draft !== true ||
+          result.variantId !== null ||
+          !result.clientLayout ||
+          result.projectId !== args.projectId ||
+          !result.screens?.length
+        )
+          throw new Error(
+            "The dashboard could not prepare the client preview. Nothing was saved.",
+          );
+        const device = result.device === "phone" ? "mobile" : result.device;
+        const layoutResult = packCatalogPayload({
+          mode: "draft",
+          revision: createHash("sha256")
+            .update(JSON.stringify(result.clientLayout))
+            .digest("hex"),
+          projectId: args.projectId,
+          language: result.language,
+          variantId: "draft",
+          previewScreens: result.screens,
+          layouts: { [device]: result.clientLayout },
+        });
+        const message =
+          "Unsaved draft prepared for local inspection. No server preview used. Inspect the widget snapshot with view_review_snapshot when available. No design was saved.";
+        return {
+          _meta: { layoutResult },
+          content: [{ type: "text" as const, text: message }],
+          structuredContent: {
+            success: true,
+            message,
+            data: {
+              draft: true,
+              screens: result.screens,
+              device: result.device,
+              platform: result.platform,
+              language: result.language,
+            },
+          },
+        };
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  );
+
+  server.registerTool(
     "preview_layout",
     {
       title: "Preview Draft Layout",
       description:
-        "Renders a complete unsaved screenshot layout and returns inline inspection images. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.",
+        "Renders a complete unsaved screenshot layout as inline images using the daily server preview allowance. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.",
       inputSchema: draftPreviewSchema,
     },
     renderPreview,
@@ -211,7 +302,7 @@ export function registerScreenshotExtraTools(
     {
       title: "Preview Rendered Screenshots",
       description:
-        "Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.",
+        "Uses the daily server preview allowance to render selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.",
       inputSchema: z.object({
         ...previewOptions,
         variantId: z
@@ -335,7 +426,7 @@ export function registerScreenshotExtraTools(
         }
         return ok(
           result,
-          `Updated ${result.translationsUpdated ?? 0} translations. Check them with preview_screenshots.`,
+          `Updated ${result.translationsUpdated ?? 0} translations. Inspect each language in the widget with get_layout and previewOnly:true.`,
         );
       } catch (error) {
         return fail(error);

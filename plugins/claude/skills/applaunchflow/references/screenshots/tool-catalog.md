@@ -288,7 +288,7 @@ Input schema:
 
 ## get_layout
 
-Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
+For low-resolution inspection use previewOnly:true with language in widget hosts. This renders locally without using the server preview allowance or granting an edit receipt. Otherwise returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
 
 Input schema:
 
@@ -313,6 +313,10 @@ Input schema:
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     },
     "sign": {
+      "type": "boolean"
+    },
+    "previewOnly": {
+      "description": "Inspect saved screens in the client widget without returning layout JSON or an editing receipt. Requires language.",
       "type": "boolean"
     },
     "previewLayout": {
@@ -883,7 +887,7 @@ Input schema:
 
 ## preview_layout
 
-Renders a complete unsaved screenshot layout and returns inline inspection images. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.
+Renders a complete unsaved screenshot layout as inline images using the daily server preview allowance. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.
 
 Input schema:
 
@@ -1014,7 +1018,7 @@ Input schema:
 
 ## preview_screenshots
 
-Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
+Uses the daily server preview allowance to render selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
 
 Input schema:
 

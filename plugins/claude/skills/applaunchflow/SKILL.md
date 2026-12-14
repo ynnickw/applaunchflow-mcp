@@ -89,6 +89,12 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    and deliver its completed artifact. Retain that key after an uncertain
    response; don't repeat paid jobs or generation to troubleshoot a rejection.
 
+In widget hosts, inspect saved screenshots with `get_layout` using the
+language and `previewOnly:true`. For unsaved options use `preview_layout_local`
+when available. Both draw up to six screens locally. Omit `previewOnly` when
+reading for an edit. If the server preview allowance runs out, switch to
+the widget or dashboard and respect the reported reset time.
+
 Before exporting, check `get_plan_usage`. If `apiExports.eligible` is false,
 the plan lacks API access, or the remaining allowance cannot cover the
 requested jobs, link the exact saved design and ask the user to choose

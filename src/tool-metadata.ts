@@ -67,6 +67,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   list_screenshots: readOnly,
   view_screenshot: readOnly,
   // Renders on the server but never changes a design.
+  preview_layout_local: readOnly,
   preview_layout: { ...readOnly, idempotentHint: false },
   preview_screenshots: { ...readOnly, idempotentHint: false },
   list_fonts: readOnly,

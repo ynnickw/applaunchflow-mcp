@@ -70,6 +70,18 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
     { ...limitRecovery(rate), guidance: undefined },
     { kind: "rate_limit", retryable: true, retryAfterSeconds: 12, guidance: undefined },
   );
+  const daily = apiError(429, {
+    code: "preview_daily_limit",
+    detail: "Daily server preview limit reached.",
+  });
+  assert.doesNotMatch(fail(daily).content[0].text, /a minute|short time/);
+  daily.retryAfter = 53400;
+  const before = Date.now();
+  const limit = limitRecovery(daily)!;
+  assert.equal(limit.retryAfterSeconds, 53400);
+  assert.ok(Date.parse(limit.retryAt!) >= before + 53400000);
+  assert.match(fail(daily).content[0].text, /previewOnly:true/);
+  assert.ok(fail(daily).content[0].text.includes("Retry after "));
   // Ordinary validation and access errors are not limits.
   assert.equal(limitRecovery(apiError(422, { code: "validation_error" })), null);
   assert.equal(limitRecovery(apiError(403, { code: "forbidden" })), null);
