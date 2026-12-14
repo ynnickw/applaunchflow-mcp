@@ -8,7 +8,7 @@ import { registerPickerResource } from "./picker-resource.js";
 import { versionWidgetResourceUri } from "./widget-metadata.js";
 
 export const PROMO_VIDEO_PICKER_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/promo-video-picker-v22.html",
+  "ui://applaunchflow/promo-video-picker-v23.html",
 );
 
 export function createPendingPromoVideoPickerResult(

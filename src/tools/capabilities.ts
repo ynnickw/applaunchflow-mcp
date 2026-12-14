@@ -144,6 +144,8 @@ const AREAS: Area[] = [
       "export_promo_video",
       "get_promo_video_export",
       "translate_promo_video",
+      "review_promo_video",
+      "plan_promo_motion",
       "preview_promo_video",
     ],
     notes: [

@@ -219,8 +219,14 @@ Use `create_device_video` to save a device demo from project screenshots or reco
 `list_source_screenshots` for screenshots, `list_video_recordings` for clips, and
 `generate_promo_video_motion` for prompt-driven keyframes. The tool returns a Video variant
 and an editor link. Use `list_variants(contentType: "promoVideo")` to find migrated mockups,
-then the existing `get_promo_video`, `update_promo_video`, `preview_promo_video`, and
+then use `get_promo_video`, `update_promo_video`, `review_promo_video`, and
 `export_promo_video` tools. The old Mockups tools were retired in 0.9.0.
+
+### Local promo video review
+
+Use `review_promo_video` for browser playback and frame strips. The widget can share a labeled PNG through the snapshot handoff. It needs an unrestricted preview and a host that supports MCP Apps with widget metadata. No frames are sent until the user chooses to share them. The existing `preview_promo_video` tool renders a server still.
+
+Use `plan_promo_motion` to preview proposed changes on a saved variant. It returns an editable configuration. Applying the proposal requires a separate authorized update with a fresh read receipt.
 
 ### Inline screenshot picker
 

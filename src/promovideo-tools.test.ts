@@ -367,8 +367,14 @@ test("over-length video export points to browser export without suggesting desig
   });
   assert.equal(result.isError, true);
   assert.match(result.structuredContent.error.message, /use "On your device"/);
-  assert.doesNotMatch(result.structuredContent.error.message, /update_promo_video/);
-  assert.deepEqual(calls.map(({ name }) => name), ["exportPromoVideo"]);
+  assert.doesNotMatch(
+    result.structuredContent.error.message,
+    /update_promo_video/,
+  );
+  assert.deepEqual(
+    calls.map(({ name }) => name),
+    ["exportPromoVideo"],
+  );
 });
 
 test("translate sends the batch request and generate accepts device type and 1-10 screenshots", async () => {
@@ -421,4 +427,65 @@ test("translate sends the batch request and generate accepts device type and 1-1
     false,
   );
   assert.equal(parse({ projectId, deviceType: "watch" }), false);
+});
+
+test("local review keeps the signed playback data widget-only", async () => {
+  const payload = {
+    mode: "review",
+    projectId,
+    frames: [12, 18],
+    width: 1080,
+    height: 1920,
+    sceneIndex: 0,
+    config: { scenes: [{}] },
+    screenshotUrls: ["https://signed.invalid/token"],
+  };
+  const { call, calls } = setup({ requestJson: payload });
+  const result = await call("review_promo_video", {
+    projectId,
+    frames: [12, 18],
+  });
+  assert.deepEqual(result._meta.promoVideoPicker, payload);
+  assert.deepEqual(result.structuredContent.data.frames, [12, 18]);
+  assert.doesNotMatch(JSON.stringify(result.content), /signed.invalid/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, "requestJson");
+  assert.equal(
+    (calls[0].args[1] as { body: { mode: string } }).body.mode,
+    "client",
+  );
+  assert.equal(
+    (
+      await call("review_promo_video", {
+        projectId,
+        strip: "transition",
+        frames: [0],
+      })
+    ).isError,
+    true,
+  );
+  assert.equal(calls.length, 1);
+});
+
+test("motion plans are proposals, never an update or export", async () => {
+  const config = { version: 3, scenes: [{ motion: { camera: {} } }] };
+  const { call, calls } = setup({
+    requestJson: {
+      mode: "review",
+      projectId,
+      frames: [10],
+      proposal: { order: [0] },
+      config,
+    },
+  });
+  const result = await call("plan_promo_motion", {
+    projectId,
+    plan: { style: "gentle" },
+  });
+  assert.deepEqual(result.structuredContent.data.config, config);
+  assert.deepEqual(
+    calls.map((c) => c.name),
+    ["requestJson"],
+  );
+  assert.ok((await call("update_promo_video", { projectId, config })).isError);
 });

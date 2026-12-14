@@ -102,6 +102,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   clear_promo_video: overwriteOrDelete,
   // Re-translating an existing language overwrites that translation's edits.
   translate_promo_video: overwriteOrDelete,
+  review_promo_video: readOnly,
+  plan_promo_motion: readOnly,
   preview_promo_video: readOnly,
   // Uses one API export; the idempotency key makes retries safe.
   export_promo_video: { ...createOrAppend, idempotentHint: true },

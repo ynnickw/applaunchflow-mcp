@@ -81,8 +81,8 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    document or iframe alone still needs real image pixels. Only fall back to
    server-rendered previews (`preview_screenshots`,
    `render_graphics(mode: "preview")`) when the host has no preview widget or
-   when checking a specific export display size (promo videos use
-   `preview_promo_video`). Do not wait indefinitely for a missing snapshot.
+   when checking a specific export display size. Use `review_promo_video` for local
+   strips. Use `preview_promo_video` only for an explicitly requested server still. Do not wait indefinitely for a missing snapshot.
 5. **Export only for delivery.** A preview is not a store-ready artifact.
    Preserve native format dimensions, opacity, file type and requested video
    quality. Use a stable idempotency key for export jobs, poll the returned job

@@ -31,7 +31,11 @@ Keep the story clear: a hook states the benefit, feature scenes demonstrate it, 
 
 # Check the result
 
-After saving, call `preview_promo_video` for a changed visible scene at its settled middle (sceneIndex with at:0.5). It returns a real PNG image to inspect. Use scale:1 if small type needs scrutiny; preview scale doesn't change export quality. Request another time/frame when checking entrances, closeup focus or transitions. Scene indexes refer to the config, including hidden entries; hidden scenes themselves don't render.
+Use `review_promo_video` to preview a saved video in a compatible host. Request `strip: "scenes"`, a transition with the outgoing `sceneIndex` and `strip: "transition"`, or up to six absolute 30 fps frames. The widget renders in the browser. Wait for the user to send the frames and inspect the PNG via `view_review_snapshot`. Verify automated flags against the image. Describe only the frames inspected. If the widget is unavailable, provide the editor link. Only use `preview_promo_video` when a server still is appropriate.
+
+For editable choreography use `plan_promo_motion` with the saved variant and a plan. Options include gentle or punchy motion, hook-first ordering, beat alignment, format adaptation, camera focus points and path vertices. It returns an unsaved proposal. Check warnings and compare against a fresh `get_promo_video`. Preserve any concurrent edits. Use `update_promo_video` with the fresh receipt only for authorized changes. Inspect the affected transition again after a correction.
+
+Version 3 motion tracks use scene-local frames before speed and delay. Use layer adjustments or portrait, landscape and square overrides for small changes. Leave existing keys intact. Audio clips use absolute video frames.
 
 Check the scene's readable copy, correct screenshot, logo, badge, crop, device pose and overlays. A few stills don't establish continuous animation, audio sync or every frame; use the editor playback for those checks. Tell the user what was changed and observed in plain language, without discussing receipts or waiting for an internal tool.
 
