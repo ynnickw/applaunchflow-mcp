@@ -522,8 +522,6 @@ test("hosted reliability regressions over real HTTP", async (t) => {
               [
                 "view_review_snapshot",
                 "view_screenshot",
-                "preview_layout",
-                "preview_screenshots",
                 "preview_promo_video",
                 "preview_editor_catalog",
               ].includes(tool.name)

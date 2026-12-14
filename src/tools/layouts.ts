@@ -1,4 +1,3 @@
-import { packCatalogPayload } from "../ui/catalog-payload.js";
 import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -228,7 +227,7 @@ export function registerLayoutTools(
       title: "Get Layout",
       _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "For low-resolution inspection use previewOnly:true with language in widget hosts. This renders locally without using the server preview allowance or granting an edit receipt. Otherwise returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.",
+        "Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         language: z
@@ -241,7 +240,6 @@ export function registerLayoutTools(
           ),
         variantId: z.string().uuid().optional(),
         sign: z.boolean().optional(),
-        previewOnly: z.boolean().optional().describe("Inspect saved screens in the client widget without returning layout JSON or an editing receipt. Requires language."),
         previewLayout: z.enum(["mobile", "tablet", "desktop", ...phoneFormatIds]).optional()
           .describe("Focus the widget on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document."),
         previewScreens: z.array(z.number().int().nonnegative()).min(1).max(6)
@@ -249,15 +247,15 @@ export function registerLayoutTools(
           .optional().describe("Preview one to six zero-based screen positions in design order. Use for later screens in long sets. Requires language."),
       }),
     },
-    async ({ generationId, language, variantId, sign, previewOnly, previewLayout, previewScreens }, ctx) => {
+    async ({ generationId, language, variantId, sign, previewLayout, previewScreens }, ctx) => {
       try {
         const focus = previewLayout ?? (previewScreens ? "mobile" : undefined);
-        if ((focus || previewOnly) && !language) throw new ToolInputError("INVALID_TOOL_INPUT", "Provide a language for a focused preview.");
+        if (focus && !language) throw new ToolInputError("INVALID_TOOL_INPUT", "Provide a language for a focused preview.");
         const layout = await client.getLayout({
           generationId,
           language,
           variantId,
-          sign: previewOnly || sign,
+          sign,
         });
         const hasEditReceipt = Boolean(language && layout);
         const formatId = focus && focus !== "mobile" && focus !== "tablet" && focus !== "desktop" ? focus : undefined;
@@ -266,7 +264,7 @@ export function registerLayoutTools(
         let metadata;
         if (hasEditReceipt && hasAnyRenderableScreenshotLayout(layout)) {
           try {
-            const signed = previewOnly || sign
+            const signed = sign
               ? layout
               : await client.getLayout({
                   generationId,
@@ -308,31 +306,6 @@ export function registerLayoutTools(
           previewLayout: focus,
           previewScreens: selection,
         };
-        if (previewOnly) {
-          if (!layoutResult)
-            throw new ToolInputError(
-              "INVALID_TOOL_INPUT",
-              "No saved screens available for this language and variant.",
-            );
-          const message =
-            "Client preview requested. No server preview used. " +
-            CURRENT_LAYOUT_REVIEW_GUIDANCE +
-            " If this host cannot display widgets, open the editor. For edits, read get_layout without previewOnly first.";
-          return {
-            _meta: { layoutResult: packCatalogPayload(layoutResult) },
-            content: [
-              {
-                type: "text" as const,
-                text: message + "\nEditor URL: " + editorUrl,
-              },
-            ],
-            structuredContent: {
-              success: true,
-              data: { editorUrl, previewTarget },
-              message,
-            },
-          };
-        }
         let readReceipt: string | undefined;
         if (language && layout) {
           const receiptKey = buildReadReceiptKey({
@@ -589,7 +562,7 @@ export function registerLayoutTools(
                   ? "Applied layout transform partially; inspect the reported errors."
                   : "Applied layout transform.",
                 layoutResult ? RESULT_REVIEW_GUIDANCE : null,
-                changed && changed.length > 6 ? "Use get_layout with previewOnly:true and previewScreens for the remaining screens. The widget shows at most six at once." : null,
+                changed && changed.length > 6 ? "Use preview_layout with screens for the remaining screens. The widget shows at most six at once." : null,
                 `Editor URL: ${editorUrl}`,
                 previewUrl ? `Preview URL: ${previewUrl}` : null,
                 Array.isArray(transformed.warnings) &&
@@ -597,7 +570,7 @@ export function registerLayoutTools(
                   ? `Warnings: ${transformed.warnings.join(" ")}`
                   : null,
                 "This transform consumed the current read receipt. Call get_layout again before the next direct edit.",
-                "If your host does not render the preview widget or provide a snapshotId, fall back to preview_screenshots scoped to the changed screens.",
+                "For another view use preview_layout with the changed screens. If widgets are unavailable, share the editor link without claiming visual verification.",
               ]
                 .filter(Boolean)
                 .join("\n"),

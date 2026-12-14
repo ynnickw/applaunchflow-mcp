@@ -205,7 +205,7 @@ export function limitRecovery(
         wait,
         "Do not retry in a loop.",
         daily
-          ? "For saved screenshots, use get_layout with language and previewOnly:true in a widget host, or open the dashboard editor. For unsaved drafts use preview_layout_local. These options use no server previews."
+          ? "For screenshots use the client widget with preview_layout. Open saved designs in the dashboard if widgets are unavailable."
           : "",
       ]
         .join(" ")

@@ -8,4 +8,4 @@ export const RESULT_REVIEW_GUIDANCE =
 export const CURRENT_LAYOUT_REVIEW_GUIDANCE =
   "The preview widget renders the current saved design client-side and automatically prepares a visual snapshot. " +
   "When its message supplies a snapshotId, call view_review_snapshot and inspect the returned image before assessing the current design. " +
-  "Prefer this client-side snapshot over server-rendered previews whenever available.";
+  "If this chat cannot display the preview, share the editor link and state that no visual check was possible.";

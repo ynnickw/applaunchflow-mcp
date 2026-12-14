@@ -41,7 +41,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
     );
     assert.equal(widgets.length, 13);
     assert.ok(
-      widgets.some((widget) => widget.uri.endsWith("layout-result-v5.html")),
+      widgets.some((widget) => widget.uri.endsWith("layout-result-v6.html")),
     );
     assert.ok(
       widgets.some((widget) => widget.uri.endsWith("layout-result-v1.html")),
@@ -92,6 +92,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
       `ui://applaunchflow/layout-result-v2-ui-${"e".repeat(16)}.html`,
       "ui://applaunchflow/layout-result-v3.html",
       "ui://applaunchflow/layout-result-v4.html",
+      "ui://applaunchflow/layout-result-v5.html",
     ];
     for (const uri of retainedUris) {
       const result = await client.readResource({ uri });

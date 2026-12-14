@@ -55,7 +55,7 @@ test("transform_layout defaults to the phone layout and surfaces server warnings
   assert.notEqual(result.isError, true);
   assert.deepEqual(bodies[0].layouts, ["mobile"]);
   assert.match(text(result), /Warnings: phoneId has no visible effect/);
-  assert.match(text(result), /preview_screenshots/);
+  assert.match(text(result), /preview_layout/);
   await tools.get_layout.handler(target, {});
   await tools.transform_layout.handler(
     { ...target, layouts: ["mobile", "tablet"], operations },
@@ -68,58 +68,6 @@ test("transform_layout defaults to the phone layout and surfaces server warnings
     {},
   );
   assert.equal("layouts" in bodies[2], false);
-});
-
-test("preview_screenshots returns the rendered images as image content", async () => {
-  const requests: Record<string, unknown>[] = [];
-  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (url: string | URL) => {
-    assert.match(String(url), /^https:\/\/storage\.test\/screen-/);
-    return new Response(png, { headers: { "content-type": "image/jpeg" } });
-  }) as typeof fetch;
-  try {
-    const tools = handlers(registerScreenshotExtraTools, {
-      previewScreenshots: async (body: Record<string, unknown>) => {
-        requests.push(body);
-        return {
-          projectId: project,
-          variantId: variant,
-          language: "en",
-          platform: "ios",
-          device: "phone",
-          size: "6.9",
-          renderedWidth: 1320,
-          renderedHeight: 2868,
-          screenCount: 5,
-          renderMs: 1234,
-          images: [0, 2].map((screenIndex) => ({
-            screenIndex,
-            width: 471,
-            height: 1024,
-            mimeType: "image/jpeg",
-            url: `https://storage.test/screen-${screenIndex}.jpg`,
-            expiresAt: "2026-10-23T12:00:00Z",
-          })),
-        };
-      },
-    });
-    const result = await tools.preview_screenshots.handler(
-      { projectId: project, screens: [0, 2] },
-      ctx,
-    );
-    assert.equal(requests[0].format, "jpeg");
-    assert.deepEqual(requests[0].screens, [0, 2]);
-    const images = result.content.filter((c: { type: string }) => c.type === "image");
-    assert.equal(images.length, 2);
-    assert.equal(images[0].data, png.toString("base64"));
-    assert.equal(images[0].mimeType, "image/jpeg");
-    assert.match(text(result), /Rendered 2 of 5 screens/);
-    assert.equal(result.structuredContent, undefined);
-    assert.doesNotMatch(JSON.stringify(result), /storage\.test/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
 });
 
 test("locale screenshots, layout sync and fonts call the dashboard operations", async () => {
