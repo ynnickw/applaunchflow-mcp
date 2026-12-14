@@ -140,7 +140,7 @@ ${SERVER_INSTRUCTIONS}
 
 export function createAppLaunchFlowServer(
   credentials: McpCredentials,
-  options: { hosted?: boolean } = {},
+  options: { hosted?: boolean; notifyCatalogChange?: boolean } = {},
 ): McpServer {
   const client = new AppLaunchFlowClient(credentials, { framePolicy: "modern" });
   const hosted = options.hosted ?? false;
@@ -155,7 +155,7 @@ export function createAppLaunchFlowServer(
     },
   );
 
-  const agentTools = installToolMetadataPolicy(server, { hosted });
+  const agentTools = installToolMetadataPolicy(server, options);
 
   registerPrompts(server);
   registerResources(server, client);

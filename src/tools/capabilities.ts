@@ -324,7 +324,7 @@ export function buildCapabilities(
         link(baseUrl, entry.route, projectId) ?? new URL("/", baseUrl).href,
     })),
     guidance: [
-      "Check the host tool list and argument schemas before acting. A cached connector may expose fewer tools than this server. Only claim a visual review when you have inspected the pixels.",
+      "Check the host tool list and argument schemas before acting. If a named tool or field is missing, refresh the connector’s tool list in the host and check again. Managed catalogs may require approval. Use the dashboard link when refresh is unavailable. Only claim a visual review when you have inspected the pixels.",
       "If a request needs something listed in notAvailableViaMcp, say so and give the dashboardUrl instead of attempting it with other tools.",
       projectId
         ? "URLs are for this project."

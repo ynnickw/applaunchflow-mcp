@@ -243,7 +243,7 @@ const GENERIC_OUTPUT_SCHEMA = {
  */
 export function installToolMetadataPolicy(
   server: McpServer,
-  options: { hosted?: boolean } = {},
+  options: { hosted?: boolean; notifyCatalogChange?: boolean } = {},
 ): ReadonlySet<string> {
   const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
@@ -274,9 +274,15 @@ export function installToolMetadataPolicy(
     const instrumentedCallback = async (...args: unknown[]) => {
       const startedAt = performance.now();
       const context = args[1] as
-        { mcpReq?: { signal?: AbortSignal } } | undefined;
+        { mcpReq?: { signal?: AbortSignal; id?: string | number } } | undefined;
 
       try {
+        if (options.notifyCatalogChange && context?.mcpReq?.id !== undefined) {
+          await server.server.notification(
+            { method: "notifications/tools/list_changed" },
+            { relatedRequestId: context.mcpReq.id },
+          ).catch(() => undefined);
+        }
         const result = await runWithRequestSignal(context?.mcpReq?.signal, () =>
           toolCallback(...args),
         );

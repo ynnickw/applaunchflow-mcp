@@ -223,6 +223,10 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       try {
         const { tools } = await client.listTools();
         assert.equal(tools.length, 96);
+        const preview = tools.find(tool => tool.name === "preview_layout")!;
+        assert.deepEqual(preview.inputSchema.required, ["projectId"]);
+        assert.ok(!("maxEdge" in preview.inputSchema.properties!));
+        assert.ok("variantId" in preview.inputSchema.properties!);
       } finally {
         await client.close();
       }
@@ -297,7 +301,10 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
       );
       await client.connect(transport);
       try {
-        assert.equal((await client.listTools()).tools.length, 96);
+        const catalog = await client.listTools();
+        assert.equal(catalog.tools.length, 96);
+        assert.equal(catalog.ttlMs, 0);
+        assert.equal(catalog.cacheScope, "private");
         assert.ok(observedProtocolVersions.includes("2026-07-28"));
       } finally {
         await client.close();
@@ -310,5 +317,72 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
     await new Promise<void>((resolve, reject) =>
       introspectionServer.close((error) => (error ? reject(error) : resolve())),
     );
+  }
+});
+
+test("a client with a cached catalog rediscovers the current tools and old previews stay client-side", async () => {
+  const projectId = "00000000-0000-4000-8000-000000000001";
+  const variantId = "00000000-0000-4000-8000-000000000002";
+  const requests: unknown[] = [];
+  const dashboard = createNodeServer(async (req, res) => {
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/auth/mcp/introspect") {
+      res.end(JSON.stringify({ active: true, userId: projectId, clientId: "fixture",
+        scopes: ["projects:read", "projects:write", "assets:write", "generations:write"] }));
+      return;
+    }
+    if (req.url === "/api/v1/screenshots/preview") {
+      let raw = "";
+      for await (const chunk of req) raw += chunk;
+      requests.push(JSON.parse(raw));
+      res.end(JSON.stringify({ projectId, variantId, draft: false, device: "phone", language: "en",
+        platform: "android", size: "play-high", formatId: "android-play-high",
+        clientLayout: { screens: [{ id: "one" }] }, screens: [0] }));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>(resolve => dashboard.listen(0, "127.0.0.1", resolve));
+  const old = process.env.APPLAUNCHFLOW_BASE_URL;
+  process.env.APPLAUNCHFLOW_BASE_URL = `http://127.0.0.1:${(dashboard.address() as AddressInfo).port}`;
+  try {
+    await withServer(async (baseUrl) => {
+      const events: string[] = [];
+      const transport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
+        requestInit: { headers: { authorization: "Bearer cached-catalog-test" } },
+      });
+      const client = new Client({name: "cached", version: "1"}, {
+        listChanged: { tools: { onChanged(error, tools) {
+          if (error) events.push(error.message);
+          else events.push(...(tools ?? []).map(t => t.name));
+        } } },
+      });
+      try {
+        await client.connect(transport);
+        const result = await client.callTool({ name: "preview_screenshots", arguments: {
+          projectId, variantId, platform: "android", screens: [0], maxEdge: 1400,
+        } });
+        assert.ok(!result.isError, JSON.stringify(result.content));
+        assert.ok(result._meta?.layoutResult);
+        assert.deepEqual(requests, [{projectId, variantId, platform: "android", screens: [0], clientPreview: true}]);
+        for (let i = 0; i < 50 && !events.length; i++)
+          await new Promise(resolve => setTimeout(resolve, 25));
+        for (const name of ["compose_screenshot_layout", "review_promo_video", "plan_promo_motion", "preview_layout", "rename_variant"])
+          assert.ok(events.includes(name), name);
+        assert.ok(!events.includes("preview_screenshots"));
+        const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
+        assert.ok(!caps.isError);
+        assert.equal(events.length, 96);
+        assert.equal((await client.callTool({ name: "preview_screenshots",
+          arguments: { projectId, variantId, save: true } })).isError, true);
+        assert.equal(requests.length, 1);
+      } finally {
+        await client.close();
+      }
+    });
+  } finally {
+    if (old === undefined) delete process.env.APPLAUNCHFLOW_BASE_URL;
+    else process.env.APPLAUNCHFLOW_BASE_URL = old;
+    await new Promise<void>(resolve => dashboard.close(() => resolve()));
   }
 });

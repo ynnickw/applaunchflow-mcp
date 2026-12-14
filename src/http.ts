@@ -15,6 +15,7 @@ import {
   type AuthInfo,
 } from "@modelcontextprotocol/server";
 import { toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
+import { createCatalogRefresh, normalizePreviewCall } from "./catalog-refresh.js";
 import { createAppLaunchFlowServer } from "./index.js";
 import {
   runWithRequestTelemetry,
@@ -211,7 +212,13 @@ async function introspectToken(
   };
 }
 
-async function handleMcp(request: IncomingMessage, response: ServerResponse) {
+async function handleMcp(
+  request: IncomingMessage,
+  response: ServerResponse,
+  refreshCatalog: ReturnType<typeof createCatalogRefresh>,
+) {
+  response.setHeader("Cache-Control", "private, no-store");
+  response.setHeader("X-AppLaunchFlow-MCP-Version", SERVICE_VERSION);
   const startedAt = Date.now();
   const requestId =
     (typeof request.headers["x-request-id"] === "string" &&
@@ -327,11 +334,12 @@ async function handleMcp(request: IncomingMessage, response: ServerResponse) {
 
   (request as IncomingMessage & { auth?: AuthInfo }).auth = auth;
 
+  let notifyCatalogChange = false;
   const handler = createMcpHandler(
     () =>
       createAppLaunchFlowServer(
         { baseUrl: dashboardBaseUrl(), token },
-        { hosted: true },
+        { hosted: true, notifyCatalogChange },
       ),
     {
       legacy: "stateless",
@@ -372,7 +380,14 @@ async function handleMcp(request: IncomingMessage, response: ServerResponse) {
         return;
       }
       try {
-        parseJSONRPCMessage(parsedBody);
+        const message = parseJSONRPCMessage(parsedBody);
+        if ("method" in message && "id" in message) {
+          const normalized = normalizePreviewCall(parsedBody);
+          if (typeof protocolVersion !== "string" || protocolVersion < "2026-07-28") {
+            notifyCatalogChange = refreshCatalog(token, message.method, normalized !== parsedBody);
+          }
+          parsedBody = normalized;
+        }
       } catch {
         diagnostics.errorCategory = "invalid_jsonrpc";
       }
@@ -429,6 +444,7 @@ async function handleMcp(request: IncomingMessage, response: ServerResponse) {
 export function createHttpServer() {
   process.env.APPLAUNCHFLOW_MCP_REMOTE = "1";
 
+  const refreshCatalog = createCatalogRefresh();
   return createServer(async (request, response) => {
     const url = new URL(request.url || "/", publicBaseUrl(request));
 
@@ -476,7 +492,7 @@ export function createHttpServer() {
     }
 
     if (url.pathname === "/mcp") {
-      await handleMcp(request, response);
+      await handleMcp(request, response, refreshCatalog);
       return;
     }
 
