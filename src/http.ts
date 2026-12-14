@@ -382,7 +382,16 @@ async function handleMcp(
       try {
         const message = parseJSONRPCMessage(parsedBody);
         if ("method" in message && "id" in message) {
-          const normalized = normalizePreviewCall(parsedBody);
+          // A pinned host can still send the pre-0.13 saved-preview name.
+          // Translate both copies together. Leave conflicting routing headers
+          // untouched so the SDK rejects them against the original body.
+          const nameHeader = request.headers["mcp-name"];
+          const normalized = nameHeader === undefined || nameHeader === message.params?.name
+            ? normalizePreviewCall(parsedBody)
+            : parsedBody;
+          if (normalized !== parsedBody && nameHeader === "preview_screenshots") {
+            request.headers["mcp-name"] = "preview_layout";
+          }
           if (typeof protocolVersion !== "string" || protocolVersion < "2026-07-28") {
             notifyCatalogChange = refreshCatalog(token, message.method, normalized !== parsedBody);
           }
