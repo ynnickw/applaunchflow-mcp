@@ -262,7 +262,7 @@ Input schema:
 
 ## get_graphics_format
 
-Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives and other supported formats. Read-only.
+Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives. With review:true, returns a reference for visual inspection of the client image. Read-only.
 
 Input schema:
 
@@ -314,6 +314,10 @@ Input schema:
         "ad_tablet_landscape"
       ]
     },
+    "review": {
+      "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",
+      "type": "boolean"
+    },
     "projectId": {
       "description": "Alias of generationId (the project id).",
       "type": "string",
@@ -330,7 +334,7 @@ Input schema:
 
 ## save_graphics
 
-Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
+Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
 
 Input schema:
 
@@ -452,7 +456,7 @@ Input schema:
 
 ## save_graphics_format
 
-Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
+Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
 
 Input schema:
 
@@ -658,7 +662,7 @@ Input schema:
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. Phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Watch and TV have dedicated frames. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
           },
           "platform": {
             "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",

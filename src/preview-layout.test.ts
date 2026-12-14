@@ -84,6 +84,31 @@ test("client draft previews return only compressed private widget data and no se
     assert.equal(payload.mode, "draft");
     assert.deepEqual(payload.previewScreens, [1]);
     assert.deepEqual(payload.layouts.mobile, layout);
+    assert.equal(payload.previewReview, undefined);
+    const reviewed = await client.callTool({
+      name: "preview_layout",
+      arguments: { projectId, layout, screens: [1], review: true },
+    });
+    assert.equal(calls, 2);
+    const ref = (reviewed.structuredContent as any).data.review;
+    assert.equal(ref.projectId, projectId);
+    assert.equal(ref.waitForPreview, true);
+    assert.ok(JSON.stringify(reviewed.content).includes(ref.snapshotId));
+    const widget = JSON.parse(
+      gunzipSync(
+        Buffer.from(
+          (reviewed._meta?.layoutResult as any).payloadGzipBase64,
+          "base64",
+        ),
+      ).toString(),
+    );
+    assert.equal(widget.previewReview.snapshotId, ref.snapshotId);
+    assert.ok(widget.previewReview.expiresAt > Date.now());
+    assert.match(JSON.stringify(reviewed.content), /view_review_snapshot/);
+    assert.doesNotMatch(
+      JSON.stringify(reviewed.structuredContent),
+      /dawn.jpg|readReceipt/,
+    );
     assert.doesNotMatch(
       JSON.stringify([result.content, result.structuredContent]),
       /dawn.jpg|readReceipt/,
@@ -141,7 +166,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /layout-result-v8/,
+      /layout-result-v9/,
     );
     assert.ok(
       !tools.some((t) =>

@@ -93,6 +93,17 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    and deliver its completed artifact. Retain that key after an uncertain
    response; don't repeat paid jobs or generation to troubleshoot a rejection.
 
+For new framed phone, tablet and desktop designs, use the dashboard's
+`3d_devices` catalog and `model3D`, including straight-on devices. Inspect
+`spotlights_and_effects` for real UI crops. Preserve saved legacy frames on
+unrelated edits. Use the [editor guide](references/editor.md) for Pexels,
+Unsplash, panoramic backgrounds and visual comparisons.
+
+When the live schema supports `review: true`, request it on `preview_layout`
+or `get_graphics_format` for visual inspection. Provide the returned
+`data.review` object unchanged to `view_review_snapshot`. Inspect the PNG
+before describing a result. A preview reference does not confirm rendering.
+
 Use `preview_layout` for screenshot inspection. Pass `projectId` with a saved
 `variantId` or an unsaved `layout`. Omit both to inspect the active variant.
 The widget renders up to six screens locally. Without widget support, share

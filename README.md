@@ -348,6 +348,16 @@ for the Google Play phone layout. Use `get_layout` before an edit.
 The dashboard validates access and supplies signed assets. A WebGL-capable
 widget draws the images locally. Ordinary API request limits apply. When the
 widget provides a snapshot ID, use `view_review_snapshot` to inspect the image.
+For explicit visual review, set `review: true` on `preview_layout` or
+`get_graphics_format`. On hosts with app tool calls, provide the exact
+`data.review` object to `view_review_snapshot`. The dashboard widget combines
+the selected screens in order and shares one private PNG through the same
+temporary storage used for video review. Retrieval is limited to the uploading
+user for 15 minutes. The MCP does no image rendering. Retry the same reference
+once during slow startup. A reference alone cannot verify what was rendered.
+
+Deploy the dashboard widget before enabling this workflow in the connector.
+Clients with older tool schemas can omit `review`.
 Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
 receive an editor link for saved designs. Drafts remain unsaved.
 

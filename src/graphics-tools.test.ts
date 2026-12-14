@@ -49,9 +49,13 @@ test("graphics reads are language-scoped, flag derived formats and bind the rece
     async (client, calls) => {
       const read = await client.callTool({
         name: "get_graphics_format",
-        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header" },
+        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", review: true },
       });
       assert.equal(read.isError, undefined);
+      const review = (read.structuredContent as any).data.review;
+      assert.equal(review.projectId, projectId);
+      assert.equal(review.waitForPreview, true);
+      assert.equal((read._meta?.layoutResult as any).previewReview.snapshotId, review.snapshotId);
       assert.deepEqual(calls[0].query, { projectId, variantId, format: "app_store_header", language: "de" });
       assert.equal((read.structuredContent as any).data.derived, true);
       assert.match(JSON.stringify(read.content), /never saved on this variant/);

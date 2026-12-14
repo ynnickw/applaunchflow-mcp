@@ -1,3 +1,4 @@
+import { layoutReview, layoutReviewInstructions, layoutReviewOption } from "./review-snapshot.js";
 import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -579,15 +580,16 @@ export function registerGraphicsTools(
       title: "Get One Social Graphics Format",
       _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives and other supported formats. Read-only.",
+        "Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives. With review:true, returns a reference for visual inspection of the client image. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
         language: graphicsLanguageSchema,
         format: z.enum(SOCIAL_FORMATS),
+        review: layoutReviewOption,
       }),
     },
-    async ({ generationId, variantId, language, format }) => {
+    async ({ generationId, variantId, language, format, review }) => {
       try {
         const result = await client.getGraphicsFormat(
           generationId,
@@ -622,11 +624,13 @@ export function registerGraphicsTools(
           "current",
         );
 
+        const handoff = review && metadata ? layoutReview(generationId) : undefined;
         // Mirror edit state and receipt in text for hosts that omit structuredContent.
         return {
           ...ok(
             {
               ...result,
+              ...(handoff ? { review: handoff.review } : {}),
               derived,
               editorUrl,
               readBeforeEditSatisfied: true,
@@ -635,10 +639,10 @@ export function registerGraphicsTools(
             (derived
               ? `${format} was never saved on this variant: this layout was derived from the primary format like the editor does. It is not stored until save_graphics_format saves it. `
               : "Fetched one social graphics format. ") +
-              (metadata ? `${CURRENT_LAYOUT_REVIEW_GUIDANCE} ` : "") +
+              (handoff ? layoutReviewInstructions + " " : metadata ? CURRENT_LAYOUT_REVIEW_GUIDANCE + " " : "") +
               "Pass readReceipt to the matching edit tool; do not display it to the user.",
           ),
-          ...(metadata ? { _meta: metadata } : {}),
+          ...(metadata ? { _meta: { layoutResult: { ...metadata.layoutResult, previewReview: handoff?.widget } } } : {}),
         };
       } catch (error) {
         return fail(error);

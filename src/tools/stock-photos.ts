@@ -40,9 +40,10 @@ function importInput(provider: "pexels" | "unsplash", photo: StockSearchPhoto) {
 }
 
 export const STOCK_PHOTO_USAGE =
-  "Use the returned path and attribution: screenshots/social panorama → transform_layout {nodeType:'panoramaBackground', changes:{imageUrl:<path>, storagePath:<path>, attribution}}; " +
-  "one screen → {nodeType:'screen', screens:[i], changes:{backgroundImage:{url:<path>, storagePath:<path>, attribution}}}; " +
-  "Keep attribution so the editor can credit the photographer.";
+  "Use compose_screenshot_layout for drafts, transform_layout for saved screenshots or transform_graphics for social graphics. " +
+  "Panorama operation: {type:'update_node', target:{nodeType:'panoramaBackground'}, changes:{imageUrl:<path>, storagePath:<path>, attribution}}. " +
+  "Use changes.screenIds for selected screen IDs. Screen images and gradients take priority. " +
+  "Single screen: {type:'update_node', target:{nodeType:'screen',screens:[i]}, changes:{backgroundImage:{url:<path>, storagePath:<path>, attribution}}}. Keep attribution.";
 
 export function registerStockPhotoTools(
   server: McpServer,

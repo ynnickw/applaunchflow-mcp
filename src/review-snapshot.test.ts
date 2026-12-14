@@ -88,6 +88,18 @@ test("review snapshots expose an app-only upload and return image content to the
     });
     assert.equal(requests.at(-1)?.waitForVideo, true);
     assert.deepEqual(videoRead.content, read.content);
+    const sheet = await client.callTool({
+      name: "store_review_snapshot",
+      arguments: { projectId, png: "iVBORw0KGgo=", previewSnapshotId: snapshotId },
+    });
+    assert.equal(sheet.isError, undefined);
+    assert.equal(requests.at(-1)?.previewSnapshotId, snapshotId);
+    const preview = await client.callTool({
+      name: "view_review_snapshot",
+      arguments: { projectId, snapshotId, waitForPreview: true },
+    });
+    assert.equal(requests.at(-1)?.waitForPreview, true);
+    assert.deepEqual(preview.content, read.content);
     denied = true;
     const unavailable = await client.callTool({
       name: "view_review_snapshot",

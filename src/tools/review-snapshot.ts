@@ -1,7 +1,26 @@
+import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { fail, ok } from "./utils.js";
+
+export const layoutReviewOption = z
+  .boolean()
+  .optional()
+  .describe(
+    "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Pass the returned review object to view_review_snapshot.",
+  );
+
+export function layoutReview(projectId: string) {
+  const snapshotId = randomUUID();
+  return {
+    widget: { snapshotId, expiresAt: Date.now() + 120_000 },
+    review: { projectId, snapshotId, waitForPreview: true },
+  };
+}
+
+export const layoutReviewInstructions =
+  "Call view_review_snapshot with the returned review object to inspect this exact client preview. If no PNG arrives, report that visual inspection is unconfirmed. Never repeat a save to retry a preview.";
 
 export function registerReviewSnapshotTools(
   server: McpServer,
@@ -18,6 +37,7 @@ export function registerReviewSnapshotTools(
           projectId: z.string().uuid(),
           png: z.string().max(4_000_000),
           videoSnapshotId: z.string().uuid().optional(),
+          previewSnapshotId: z.string().uuid().optional(),
         })
         .strict(),
       _meta: {
@@ -26,13 +46,21 @@ export function registerReviewSnapshotTools(
         "openai/visibility": "private",
       },
     },
-    async ({ projectId, png, videoSnapshotId }) => {
+    async ({ projectId, png, videoSnapshotId, previewSnapshotId }) => {
+      if (videoSnapshotId && previewSnapshotId)
+        return fail(new Error("Choose one review target."));
       try {
         const data = await client.requestJson<{ snapshotId: string }>(
           "/api/mcp/review-snapshot",
           {
             method: "POST",
-            body: { action: "store", projectId, png, videoSnapshotId },
+            body: {
+              action: "store",
+              projectId,
+              png,
+              videoSnapshotId,
+              previewSnapshotId,
+            },
           },
         );
         return ok(
@@ -49,23 +77,30 @@ export function registerReviewSnapshotTools(
     {
       title: "View Rendered Preview",
       description:
-        "Returns the PNG from an edit or promo video widget. For video, use the returned review object as arguments to wait for the local frames. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.",
+        "Returns the PNG from an edit or promo video widget. Supports waiting for an explicit review of screenshots, social graphics or video frames rendered in the client. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.",
       inputSchema: z
         .object({
           projectId: z.string().uuid(),
           snapshotId: z.string().uuid(),
           waitForVideo: z.boolean().optional(),
+          waitForPreview: z.boolean().optional(),
         })
         .strict(),
     },
-    async ({ projectId, snapshotId, waitForVideo }) => {
+    async ({ projectId, snapshotId, waitForVideo, waitForPreview }) => {
       try {
         const data = await client.requestJson<{
           png: string;
           mimeType: string;
         }>("/api/mcp/review-snapshot", {
           method: "POST",
-          body: { action: "read", projectId, snapshotId, waitForVideo },
+          body: {
+            action: "read",
+            projectId,
+            snapshotId,
+            waitForVideo,
+            waitForPreview,
+          },
         });
         if (
           data.mimeType !== "image/png" ||
@@ -83,9 +118,11 @@ export function registerReviewSnapshotTools(
       } catch {
         return fail(
           new Error(
-            waitForVideo
-              ? "No video frames received. The widget requires project access and app tool calls. Retry the same review reference once if the widget is still loading. Do not claim visual inspection without the PNG."
-              : "Snapshot unavailable or expired. Do not repeat an edit to inspect it.",
+            waitForPreview
+              ? "No preview image received. The host must display the widget and allow app tool calls. Retry this same reference once if still loading. Do not claim inspection or repeat an edit."
+              : waitForVideo
+                ? "No video frames received. The widget requires project access and app tool calls. Retry the same review reference once if the widget is still loading. Do not claim visual inspection without the PNG."
+                : "Snapshot unavailable or expired. Do not repeat an edit to inspect it.",
           ),
         );
       }
