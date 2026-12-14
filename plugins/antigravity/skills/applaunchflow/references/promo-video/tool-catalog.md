@@ -558,7 +558,7 @@ Input schema:
 
 ## plan_promo_motion
 
-Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. Never writes.
+Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.
 
 Input schema:
 
@@ -721,7 +721,7 @@ Input schema:
 
 ## review_promo_video
 
-Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Local rendering only. Requires an interactive widget. The user can send a PNG for visual review. Does not save or export.
+Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Requires a widget host with app tool calls. It automatically stores a private temporary PNG of the selected frames for inspection. No design changes or export.
 
 Input schema:
 

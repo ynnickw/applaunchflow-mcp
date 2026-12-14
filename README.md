@@ -224,7 +224,7 @@ then use `get_promo_video`, `update_promo_video`, `review_promo_video`, and
 
 ### Local promo video review
 
-Use `review_promo_video` for browser playback and frame strips. The widget can share a labeled PNG through the snapshot handoff. It needs an unrestricted preview and a host that supports MCP Apps with widget metadata. No frames are sent until the user chooses to share them. The existing `preview_promo_video` tool renders a server still.
+Use `review_promo_video` for browser playback and frame strips. The widget renders the selected frames locally and automatically stores a private PNG for the requesting user. Pass the returned `review` object directly to `view_review_snapshot` to wait for the PNG. The image expires after 15 minutes. This requires unrestricted preview access, a host that runs MCP Apps and allows app tool calls, and the snapshot permission. No follow-up chat message is sent. A reference alone does not establish that frames were rendered.
 
 Use `plan_promo_motion` to preview proposed changes on a saved variant. It returns an editable configuration. Applying the proposal requires a separate authorized update with a fresh read receipt.
 

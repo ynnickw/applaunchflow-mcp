@@ -12,11 +12,12 @@ export function registerReviewSnapshotTools(
     {
       title: "Send Rendered Preview for Review",
       description:
-        "App-only: temporarily stores a PNG rendered by the edit-result widget for visual review. Does not render on the server or modify a design or library asset.",
+        "App-only: temporarily stores a PNG rendered by the edit-result or promo video widget for visual review. Does not render on the server or modify a design or library asset.",
       inputSchema: z
         .object({
           projectId: z.string().uuid(),
           png: z.string().max(4_000_000),
+          videoSnapshotId: z.string().uuid().optional(),
         })
         .strict(),
       _meta: {
@@ -25,11 +26,14 @@ export function registerReviewSnapshotTools(
         "openai/visibility": "private",
       },
     },
-    async ({ projectId, png }) => {
+    async ({ projectId, png, videoSnapshotId }) => {
       try {
         const data = await client.requestJson<{ snapshotId: string }>(
           "/api/mcp/review-snapshot",
-          { method: "POST", body: { action: "store", projectId, png } },
+          {
+            method: "POST",
+            body: { action: "store", projectId, png, videoSnapshotId },
+          },
         );
         return ok(
           { projectId, snapshotId: z.string().uuid().parse(data.snapshotId) },
@@ -47,21 +51,25 @@ export function registerReviewSnapshotTools(
   server.registerTool(
     "view_review_snapshot",
     {
-      title: "View Rendered Edit",
+      title: "View Rendered Preview",
       description:
-        "Returns actual PNG pixels previously uploaded by the edit-result widget for the specified project and snapshot ID. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.",
+        "Returns the PNG from an edit or promo video widget. For video, use the returned review object as arguments to wait for the local frames. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.",
       inputSchema: z
-        .object({ projectId: z.string().uuid(), snapshotId: z.string().uuid() })
+        .object({
+          projectId: z.string().uuid(),
+          snapshotId: z.string().uuid(),
+          waitForVideo: z.boolean().optional(),
+        })
         .strict(),
     },
-    async ({ projectId, snapshotId }) => {
+    async ({ projectId, snapshotId, waitForVideo }) => {
       try {
         const data = await client.requestJson<{
           png: string;
           mimeType: string;
         }>("/api/mcp/review-snapshot", {
           method: "POST",
-          body: { action: "read", projectId, snapshotId },
+          body: { action: "read", projectId, snapshotId, waitForVideo },
         });
         if (
           data.mimeType !== "image/png" ||
@@ -79,7 +87,9 @@ export function registerReviewSnapshotTools(
       } catch {
         return fail(
           new Error(
-            "Snapshot unavailable or expired. Ask the user to click Review this result again.",
+            waitForVideo
+              ? "No video frames received. The widget requires project access and app tool calls. Retry the same review reference once if the widget is still loading. Do not claim visual inspection without the PNG."
+              : "Snapshot unavailable or expired. Ask the user to click Review this result again.",
           ),
         );
       }

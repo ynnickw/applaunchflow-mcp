@@ -31,7 +31,7 @@ Keep the story clear: a hook states the benefit, feature scenes demonstrate it, 
 
 # Check the result
 
-Use `review_promo_video` to preview a saved video in a compatible host. Request `strip: "scenes"`, a transition with the outgoing `sceneIndex` and `strip: "transition"`, or up to six absolute 30 fps frames. The widget renders in the browser. Wait for the user to send the frames and inspect the PNG via `view_review_snapshot`. Verify automated flags against the image. Describe only the frames inspected. If the widget is unavailable, provide the editor link. Only use `preview_promo_video` when a server still is appropriate.
+Use `review_promo_video` to preview a saved video in a compatible host. Request `strip: "scenes"`, a transition with the outgoing `sceneIndex` and `strip: "transition"`, or up to six absolute 30 fps frames. The widget renders in the browser. For a review or motion proposal, call `view_review_snapshot` immediately with the returned `review` object. The widget supplies the private PNG automatically. No manual send is needed. Describe only the frames inspected. If the widget is unavailable, provide the editor link. Only use `preview_promo_video` when a server still is appropriate.
 
 For editable choreography use `plan_promo_motion` with the saved variant and a plan. Options include gentle or punchy motion, hook-first ordering, beat alignment, format adaptation, camera focus points and path vertices. It returns an unsaved proposal. Check warnings and compare against a fresh `get_promo_video`. Preserve any concurrent edits. Use `update_promo_video` with the fresh receipt only for authorized changes. Inspect the affected transition again after a correction.
 

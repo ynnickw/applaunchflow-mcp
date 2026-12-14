@@ -445,7 +445,20 @@ test("local review keeps the signed playback data widget-only", async () => {
     projectId,
     frames: [12, 18],
   });
-  assert.deepEqual(result._meta.promoVideoPicker, payload);
+  const { videoReview, ...playback } = result._meta.promoVideoPicker;
+  assert.deepEqual(playback, payload);
+  assert.match(videoReview.snapshotId, /^[0-9a-f-]{36}$/);
+  assert.ok(videoReview.expiresAt > Date.now());
+  assert.deepEqual(result.structuredContent.data.review, {
+    projectId,
+    snapshotId: videoReview.snapshotId,
+    waitForVideo: true,
+  });
+  assert.match(result.content[0].text, /view_review_snapshot/);
+  assert.doesNotMatch(
+    result.content[0].text,
+    /Send frames|click|ask the user/i,
+  );
   assert.deepEqual(result.structuredContent.data.frames, [12, 18]);
   assert.doesNotMatch(JSON.stringify(result.content), /signed.invalid/);
   assert.equal(calls.length, 1);
@@ -483,6 +496,10 @@ test("motion plans are proposals, never an update or export", async () => {
     plan: { style: "gentle" },
   });
   assert.deepEqual(result.structuredContent.data.config, config);
+  assert.equal(
+    result.structuredContent.data.review.snapshotId,
+    result._meta.promoVideoPicker.videoReview.snapshotId,
+  );
   assert.deepEqual(
     calls.map((c) => c.name),
     ["requestJson"],

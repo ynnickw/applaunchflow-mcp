@@ -624,8 +624,17 @@ export function registerPromoVideoTools(
         generationId: args.projectId,
         variantId,
       });
+      const videoReview = {
+        snapshotId: randomUUID(),
+        expiresAt: Date.now() + 120_000,
+      };
       const result = ok(
         {
+          review: {
+            projectId: args.projectId,
+            snapshotId: videoReview.snapshotId,
+            waitForVideo: true,
+          },
           frames,
           width,
           height,
@@ -641,9 +650,12 @@ export function registerPromoVideoTools(
         (plan
           ? "Unsaved motion proposal. Review it before applying. Preserve media and use get_promo_video for a fresh receipt before an authorized update_promo_video. "
           : "Saved video review. ") +
-          "Client preview requested. Use Send frames for review in the widget and inspect view_review_snapshot before making visual claims. No export or server render was requested.",
+          "Call view_review_snapshot now with the review object below as its arguments. It waits for the widget to render the requested frames locally. Inspect the PNG for cropping, readability, overlap and abrupt changes. Assess only the sampled frames. If no image arrives, report that limitation. No export or server render was requested.",
       );
-      return { ...result, _meta: { promoVideoPicker: payload } };
+      return {
+        ...result,
+        _meta: { promoVideoPicker: { ...payload, videoReview } },
+      };
     } catch (error) {
       return fail(error);
     }
@@ -653,7 +665,7 @@ export function registerPromoVideoTools(
     {
       title: "Review Promo Video",
       description:
-        "Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Local rendering only. Requires an interactive widget. The user can send a PNG for visual review. Does not save or export.",
+        "Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Requires a widget host with app tool calls. It automatically stores a private temporary PNG of the selected frames for inspection. No design changes or export.",
       inputSchema: reviewInput,
       _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
     },
@@ -664,7 +676,7 @@ export function registerPromoVideoTools(
     {
       title: "Plan Promo Video Motion",
       description:
-        "Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. Never writes.",
+        "Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.",
       inputSchema: reviewInput.extend({ plan: planInput }),
       _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
     },
