@@ -154,7 +154,7 @@ export function registerLayoutTools(
     uri: LAYOUT_RESULT_URI,
     assetFilename: "layout-result.html",
     assetPrefix: "layout-result",
-    description: "Client-rendered saved screenshot or social graphics edit",
+    description: "Client-rendered screenshot drafts, saved screenshots and social graphics",
   });
   // Existing conversations may still request the previous resource identity.
   registerPickerResource(server, client, {
@@ -289,6 +289,23 @@ export function registerLayoutTools(
             throw new ToolInputError("INVALID_TOOL_INPUT", `Check previewScreens and previewLayout. ${focus} has ${selected?.screens.length ?? 0} saved screens.`);
           metadata.layoutResult.layouts = { [focus]: selected };
         }
+        const selection = previewScreens
+          ? [...previewScreens].sort((a, b) => a - b)
+          : undefined;
+        const layoutResult = metadata && {
+          ...metadata.layoutResult,
+          ...(selection ? { previewScreens: selection } : {}),
+        };
+        const previewTarget = layoutResult && {
+          generationId,
+          language,
+          variantId:
+            layoutResult.variantId === "default"
+              ? undefined
+              : layoutResult.variantId,
+          previewLayout: focus,
+          previewScreens: selection,
+        };
         let readReceipt: string | undefined;
         if (language && layout) {
           const receiptKey = buildReadReceiptKey({
@@ -309,6 +326,7 @@ export function registerLayoutTools(
           layout,
           editorUrl,
           previewUrl,
+          previewTarget,
           readBeforeEditSatisfied: hasEditReceipt,
           readReceipt,
           editTarget: hasEditReceipt
@@ -322,10 +340,7 @@ export function registerLayoutTools(
         };
 
         return {
-          ...(metadata ? { _meta: { layoutResult: {
-            ...metadata.layoutResult,
-            ...(previewScreens ? { previewScreens: [...previewScreens].sort((a,b) => a-b) } : {}),
-          } } } : {}),
+          ...(layoutResult ? { _meta: { layoutResult } } : {}),
           content: [
             {
               type: "text" as const,
@@ -547,7 +562,7 @@ export function registerLayoutTools(
                   ? "Applied layout transform partially; inspect the reported errors."
                   : "Applied layout transform.",
                 layoutResult ? RESULT_REVIEW_GUIDANCE : null,
-                changed && changed.length > 6 ? "Use get_layout with previewScreens for the remaining screens. The widget shows at most six at once." : null,
+                changed && changed.length > 6 ? "Use preview_layout with screens for the remaining screens. The widget shows at most six at once." : null,
                 `Editor URL: ${editorUrl}`,
                 previewUrl ? `Preview URL: ${previewUrl}` : null,
                 Array.isArray(transformed.warnings) &&
@@ -555,7 +570,7 @@ export function registerLayoutTools(
                   ? `Warnings: ${transformed.warnings.join(" ")}`
                   : null,
                 "This transform consumed the current read receipt. Call get_layout again before the next direct edit.",
-                "If your host does not render the preview widget or provide a snapshotId, fall back to preview_screenshots scoped to the changed screens.",
+                "For another view use preview_layout with the changed screens. If widgets are unavailable, share the editor link without claiming visual verification.",
               ]
                 .filter(Boolean)
                 .join("\n"),

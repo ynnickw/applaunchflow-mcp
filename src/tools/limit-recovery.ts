@@ -23,6 +23,7 @@ export interface LimitRecovery {
   upgradeUrl?: string;
   dashboardUrl?: string;
   retryAfterSeconds?: number;
+  retryAt?: string;
 }
 
 const GENERIC_CODES = new Set([
@@ -178,14 +179,39 @@ export function limitRecovery(
     code === "rate_limited"
   ) {
     const retryAfterSeconds =
-      typeof error.retryAfter === "number" && Number.isFinite(error.retryAfter)
+      typeof error.retryAfter === "number" &&
+      Number.isSafeInteger(error.retryAfter) &&
+      error.retryAfter > 0 &&
+      error.retryAfter <= 86400
         ? error.retryAfter
         : undefined;
+    const daily = code === "preview_daily_limit";
+    const retryAt =
+      daily && retryAfterSeconds
+        ? new Date(Date.now() + retryAfterSeconds * 1000).toISOString()
+        : undefined;
+    const wait = retryAt
+      ? `Retry after ${retryAt}.`
+      : retryAfterSeconds
+        ? `Wait ${retryAfterSeconds} s before retrying once.`
+        : "The server did not provide a reset time. Try again later.";
     return {
       kind: "rate_limit",
       retryable: true,
-      guidance: `Too many requests in a short time. Wait ${retryAfterSeconds ? `${retryAfterSeconds} s` : "a minute"} before retrying once; do not retry in a loop.`,
+      guidance: [
+        daily
+          ? "Daily server preview limit reached."
+          : "Request limit reached.",
+        wait,
+        "Do not retry in a loop.",
+        daily
+          ? "For screenshots use the client widget with preview_layout. Open saved designs in the dashboard if widgets are unavailable."
+          : "",
+      ]
+        .join(" ")
+        .trim(),
       ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
+      ...(retryAt ? { retryAt } : {}),
     };
   }
   return null;

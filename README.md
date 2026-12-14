@@ -32,7 +32,7 @@
 ## What you can do
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
-- **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete screenshot layout. It returns inspection images without creating a variant or using an export credit. Normal preview limits apply.
+- **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete layout. The widget renders up to six screens on the client without saving or spending export credits.
 - **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` with `previewLayout` and `previewScreens` for a focused review, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
 - **Create graphics and videos.** Make social graphics and AI promo videos from your app screenshots, or animate screenshots and recordings in device demos. Preview and continue editing in AppLaunchFlow.
@@ -320,10 +320,29 @@ with the requested variant when supplied.
 
 `get_project` reports totals in `assets.screenshotCounts` and per-device
 breakdowns such as `assets.screenshotCountsByPlatform.mobile.android`.
-`preview_layout` and `preview_screenshots` accept `maxEdge` from 200 to 1600
-pixels. Compare `imageSizes` and `effectiveMaxEdge` with `canvasSize` when
-reviewing small text. Free previews above 256 pixels include a temporary
-watermark. The saved design and exports remain unchanged.
+
+### Screenshot previews
+
+Use `preview_layout` with `projectId` and one of the following inputs.
+
+- Supply `layout` for a complete unsaved draft with project-relative asset paths.
+- Supply `variantId` for a saved design, or omit both to inspect the active variant.
+
+Choose up to six distinct zero-based `screens` in each request. The default
+is the first six. Include `language`, `device`, `platform` and `displaySize`
+as needed. For example, use `"platform":"android","displaySize":"play-high"`
+for the Google Play phone layout. Use `get_layout` before an edit.
+
+The dashboard validates access and supplies signed assets. A WebGL-capable
+widget draws the images locally. Ordinary API request limits apply. When the
+widget provides a snapshot ID, use `view_review_snapshot` to inspect the image.
+A substituted font disables automatic review. Hosts without widget support
+receive an editor link for saved designs. Drafts remain unsaved.
+
+This replaces the former separate preview tools. Clients that consumed inline
+image bytes must switch to widget snapshots. The screenshot preparation API
+requires `clientPreview: true` and returns a signed layout and selected indices.
+It never launches an export or returns rendered image URLs.
 
 Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
 `keyword_limit`, `competitor_limit`, translation gating, `api_export_quota_exhausted`,
@@ -369,6 +388,10 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**0.14.0** adds local promo video review and motion proposals. Deploy the dashboard with the video snapshot API, widget and v3 Remotion renderer first. Video review requires a host that runs the widget and permits app tool calls.
+
+**0.13.0** requires the dashboard API for client-rendered previews. Deploy the dashboard first. Replace calls to `preview_screenshots` with `preview_layout` and pass a saved `variantId` or omit it for the active variant. Drafts use `layout`. Remove `maxEdge`, `format` and `delivery` from preview requests. Hosts need widget support to show the result.
 
 **Release ordering:** 0.7.0 requires the dashboard v1 API and validating bundler to be enabled before this MCP/SDK release is published or deployed.
 
