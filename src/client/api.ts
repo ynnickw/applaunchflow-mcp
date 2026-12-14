@@ -196,10 +196,10 @@ export class AppLaunchFlowClient {
     }
   }
 
-  listAssets(projectId: string) {
-    return this.requestJson<unknown>(
-      `/api/assets/list?projectId=${encodeURIComponent(projectId)}`,
-    );
+  listAssets(projectId: string, offset?: number) {
+    return this.requestJson<unknown>("/api/assets/list", {
+      query: { projectId, offset },
+    });
   }
 
   async listProjects() {
@@ -568,6 +568,13 @@ export class AppLaunchFlowClient {
     return this.requestJson<any>("/api/variants", {
       method: "POST",
       body,
+    });
+  }
+
+  renameVariant(variantId: string, label: string) {
+    return this.requestJson<{ variant: { id: string; label: string } }>(`/api/variants/${variantId}`, {
+      method: "PATCH",
+      body: { label },
     });
   }
 

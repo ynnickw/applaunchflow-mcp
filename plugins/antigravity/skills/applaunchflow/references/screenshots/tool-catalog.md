@@ -1324,40 +1324,6 @@ Input schema:
 }
 ```
 
-## store_review_snapshot
-
-App-only: temporarily stores a PNG rendered by the edit-result or promo video widget for visual review. Does not render on the server or modify a design or library asset.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-    },
-    "png": {
-      "type": "string",
-      "maxLength": 4000000
-    },
-    "videoSnapshotId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-    }
-  },
-  "required": [
-    "projectId",
-    "png"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false
-}
-```
-
 ## view_review_snapshot
 
 Returns the PNG from an edit or promo video widget. For video, use the returned review object as arguments to wait for the local frames. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.
@@ -1889,5 +1855,73 @@ Input schema:
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false
+}
+```
+
+## list_release_renders
+
+Recover a project's screenshot API exports, newest first. Returns job and variant IDs, statuses and nextCursor. Does not start or charge for an export. Excludes dashboard, graphics and video history.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+## cancel_release_render
+
+Cancel a specific queued screenshot API export before dispatch, only on explicit request. Dispatched jobs cannot be cancelled.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "renderId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "confirm": {
+      "type": "boolean",
+      "const": true,
+      "description": "The user requested cancellation of this exact job."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "description": "Unique to this cancellation. Reuse on retries."
+    }
+  },
+  "required": [
+    "renderId",
+    "confirm",
+    "idempotencyKey"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
 }
 ```

@@ -10,6 +10,7 @@ const contentTypeEnum = z.enum([
   "promoVideo",
   "asoCopy",
   "website",
+  "appIcon",
 ]);
 type ContentType = z.infer<typeof contentTypeEnum>;
 
@@ -80,7 +81,7 @@ export function registerVariantTools(
     {
       title: "List Variants",
       description:
-        "Lists variants for one project content type, newest first, including active, ready and has_content status. Read-only.",
+        "Lists variants for one project content type, newest first, including active status and has_content. The legacy ready flag does not indicate store publication. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         contentType: contentTypeEnum,
@@ -192,6 +193,33 @@ export function registerVariantTools(
         return ok(
           { ...result, ...(editorUrl ? { editorUrl } : {}) },
           "Duplicated variant",
+        );
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "rename_variant",
+    {
+      title: "Rename Variant",
+      description:
+        "Change only a variant label in the specified project and content type. Preserves its content, translations and active selection.",
+      inputSchema: z.object({
+        projectId: projectIdField,
+        contentType: contentTypeEnum,
+        variantId: z.string().uuid(),
+        label: z.string().trim().min(1).max(120),
+      }),
+    },
+    async ({ projectId, contentType, variantId, label }) => {
+      try {
+        const { variant } = await findVariant(client, projectId, contentType, variantId);
+        const result = variant.label === label ? { variant } : await client.renameVariant(variantId, label);
+        return ok(
+          { ...result, editorUrl: variantEditorUrl(client.credentials.baseUrl, contentType, projectId, variantId) },
+          variant.label === label ? "Variant already has this label" : "Renamed variant",
         );
       } catch (error) {
         return fail(error);

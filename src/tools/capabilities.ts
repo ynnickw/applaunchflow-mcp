@@ -1,7 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import { TOOL_ANNOTATIONS } from "../tool-metadata.js";
 import { billingUrl, exportHandoff } from "./limit-recovery.js";
 import { fail, ok } from "./utils.js";
 
@@ -29,11 +28,13 @@ const AREAS: Area[] = [
       "list_variants",
       "create_variant",
       "duplicate_variant",
+      "rename_variant",
       "set_active_variant",
       "delete_variant",
     ],
     notes: [
-      "projectId and generationId are the same project id.",
+      "Start with get_project. Use the app brief, font families, linked stores, source counts and missing items as context. Use hasContent to distinguish an empty variant. Check the hub for each store’s publication status. Legacy ready flags cannot establish it.",
+      "projectId and generationId are the same project id. Each editor has independent variant IDs. Use list_variants for screenshots, socialGraphics, promoVideo, asoCopy, appIcon or website. Rename without switching the active selection.",
       "create_variant makes an EMPTY variant; AI generation tools create their own variants.",
     ],
     editor: "/app/{project}",
@@ -47,7 +48,6 @@ const AREAS: Area[] = [
     tools: [
       "upload_screenshots",
       "upload_asset",
-      "prepare_asset_upload",
       "list_source_screenshots",
       "list_screenshots",
       "list_assets",
@@ -65,7 +65,10 @@ const AREAS: Area[] = [
       "move_assets",
       "set_asset_folder_locale",
     ],
-    notes: ["Uploads store files only; they are applied by editing a design."],
+    notes: [
+      "Inspect list_assets and list_asset_folders before uploading. Follow nextOffset when truncated. Match platform, device and locale. Use list_fonts for exact family names and list_video_recordings for motion sources.",
+      "Uploads store files only. Edit a design to apply them. Replacing an existing asset can affect designs that reference it.",
+    ],
     editor: "/app/{project}?section=assets",
   },
   {
@@ -88,18 +91,19 @@ const AREAS: Area[] = [
       "sync_layout",
       "translate_layouts",
       "list_translations",
-      "store_review_snapshot",
       "view_review_snapshot",
       "list_export_formats",
       "render_screenshots",
+      "list_release_renders",
       "get_release_render",
+      "cancel_release_render",
     ],
     notes: [
       "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 82 calibrated handheld poses (164 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
       "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
       "Use preview_layout for saved variants or complete unsaved drafts. The client widget renders up to six screens. Inspect its snapshot using view_review_snapshot. Without widget support, open a saved design in the dashboard or report that a draft could not be reviewed.",
-      "Read get_editing_reference (feature screenshots) and get_layout before editing. Previewing does not grant an edit receipt.",
-      "render_screenshots exports PNG packages for every store size (Unlimited plan, monthly API allowance).",
+      "Use list_translations, then get_layout with the exact language and variant. Without a language it only lists translations. Read get_editing_reference for screenshots. Previewing does not grant an edit receipt.",
+      "Use list_export_formats before render_screenshots. Recover existing API jobs with list_release_renders, then get_release_render. Cancel only an explicitly requested queued job.",
     ],
     editor: "/editor?projectId={project}",
     dashboardOnly: ["Undo history"],
@@ -111,6 +115,7 @@ const AREAS: Area[] = [
       "get_editing_reference",
       "browse_editor_catalog",
       "preview_editor_catalog",
+      "view_review_snapshot",
       "prepare_social_graphics_styles",
       "browse_social_templates",
       "apply_social_graphics_style",
@@ -125,6 +130,7 @@ const AREAS: Area[] = [
       "render_graphics",
     ],
     notes: [
+      "Use get_graphics for saved formats and languages. Use get_graphics_format for a specific size. A derived layout has not been saved. Read the same variant, format and language again after editing.",
       "Read get_editing_reference (feature socialGraphics) before editing; inspect current state and edits via the client-side preview widget (view_review_snapshot) by default, falling back to render_graphics mode 'preview' only when no widget snapshot is available.",
     ],
     editor: "/graphics?projectId={project}",
@@ -133,6 +139,8 @@ const AREAS: Area[] = [
     id: "promoVideo",
     label: "Promo videos",
     tools: [
+      "get_editing_reference",
+      "view_review_snapshot",
       "create_device_video",
       "list_video_recordings",
       "generate_promo_video_motion",
@@ -151,6 +159,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       "Read get_editing_reference (feature promoVideo) before editing the config.",
+      "Read get_promo_video for the selected language. Use plan_promo_motion for a proposal. Inspect review_promo_video or proposal frames with view_review_snapshot using the returned review. A proposal is unsaved. Verify the saved video after update_promo_video.",
       "Device-only videos and migrated mockups use the same Video variant and editor.",
     ],
     editor: "/promovideo?projectId={project}",
@@ -164,7 +173,10 @@ const AREAS: Area[] = [
       "update_store_listing",
       "translate_store_listing",
     ],
-    notes: ["Text only; publishing it to the stores happens in the dashboard."],
+    notes: [
+      "The variant type is asoCopy. Read get_store_listing before and after editing. Patch only requested fields. Use translate_store_listing for new languages. Listing keywords and tracked keyword ranks are separate.",
+      "Publishing to stores happens in the dashboard.",
+    ],
     editor: "/asocopy?projectId={project}",
   },
   {
@@ -172,6 +184,7 @@ const AREAS: Area[] = [
     label: "Website pages, links and SEO",
     tools: ["get_website", "save_website_pages", "save_website_custom_page"],
     notes: [
+      "The variant type is website. Read get_website before edits. Carry updatedAt into expectedUpdatedAt and re-read the saved draft after changes. Empty strings clear fields.",
       "Works on a website already created in the dashboard and never publishes. Tell the user to reload the studio if it is open.",
     ],
     editor: "/website?projectId={project}",
@@ -191,7 +204,7 @@ const AREAS: Area[] = [
       "remove_keyword_competitors",
     ],
     notes: [
-      "Store and app resolve from the project's linked app (get_project).",
+      "Resolve the linked store app with get_project. Read list_keywords and list_keyword_competitors. Suggestions do not enable tracking. Confirm changes by country and tracked ID. Ranking history does not edit listing copy.",
     ],
     editor: "/app/{project}?section=keywords",
     dashboardOnly: [
@@ -203,7 +216,7 @@ const AREAS: Area[] = [
     id: "account",
     label: "Plan and usage",
     tools: ["get_plan_usage", "get_capabilities"],
-    notes: [],
+    notes: ["Before exporting check get_plan_usage. If ineligible or short of allowance, link the saved design and ask the user to choose Export in the dashboard. Never recreate it locally to bypass limits."],
   },
 ];
 
@@ -211,8 +224,13 @@ const AREAS: Area[] = [
 const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   {
     feature: "Publishing to App Store Connect / Google Play",
-    what: "Uploading screenshots, previews and listing text to the stores (Publish button on the project hub).",
+    what: "Check publication status by store and publish assets and listing text from the project hub.",
     route: "/app/{project}",
+  },
+  {
+    feature: "Project settings",
+    what: "Change project details, brand settings and linked store apps.",
+    route: "/app/{project}?section=settings",
   },
   {
     feature: "Store connections",
@@ -236,7 +254,7 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   },
   {
     feature: "App icon (Icon Composer)",
-    what: "Generating and editing the app icon.",
+    what: "Generating and editing icon artwork. Variant management is available through MCP.",
     route: "/icon-composer?projectId={project}",
   },
   {
@@ -246,7 +264,7 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   },
   {
     feature: "Export history",
-    what: "Past exports and their downloads (History tab of each editor's Export dialog).",
+    what: "Dashboard export history is in each editor’s Export dialog. For screenshot API jobs, use list_release_renders.",
     route: "/promovideo?projectId={project}",
   },
   {
@@ -306,6 +324,7 @@ export function buildCapabilities(
         link(baseUrl, entry.route, projectId) ?? new URL("/", baseUrl).href,
     })),
     guidance: [
+      "Check the host tool list and argument schemas before acting. A cached connector may expose fewer tools than this server. Only claim a visual review when you have inspected the pixels.",
       "If a request needs something listed in notAvailableViaMcp, say so and give the dashboardUrl instead of attempting it with other tools.",
       projectId
         ? "URLs are for this project."
@@ -317,13 +336,15 @@ export function buildCapabilities(
 export function registerCapabilityTools(
   server: McpServer,
   client: AppLaunchFlowClient,
+  agentTools: ReadonlySet<string>,
+  serverVersion: string,
 ): void {
   server.registerTool(
     "get_capabilities",
     {
       title: "Get Capabilities",
       description:
-        "Returns supported MCP feature areas and tools, dashboard/editor links and features available only in the dashboard. An optional project ID supplies project-specific links. Read-only.",
+        "Returns server version, agent-facing tools, feature workflows, dashboard/editor links and features available only in the dashboard. An optional project ID supplies project-specific links. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid().optional(),
       }),
@@ -331,11 +352,10 @@ export function registerCapabilityTools(
     async ({ projectId }) => {
       try {
         return ok(
-          buildCapabilities(
-            client.credentials.baseUrl,
-            projectId,
-            new Set(Object.keys(TOOL_ANNOTATIONS)),
-          ),
+          {
+            serverVersion,
+            ...buildCapabilities(client.credentials.baseUrl, projectId, agentTools),
+          },
           "AppLaunchFlow MCP capabilities",
         );
       } catch (error) {

@@ -134,3 +134,38 @@ test("project counts cover all stored assets, separately from the limited defaul
     qrCodeCount: 0,
   });
 });
+
+test("project context preserves hub missing items, access, brand and content signals without leaking raw data", () => {
+  const base = "https://dashboard.example";
+  const state = toSafeProjectState({
+    access: { role: "collaborator", owner: { name: "private" } },
+    project: { id: "p", metadata: {
+      appDescription: "Learn to breathe",
+      googleFonts: ["Inter"],
+      customFonts: [{ name: "Brand", path: "private" }, { name: "Brand" }],
+    } },
+    content: {
+      website: { isPublished: false, slug: "private", activeVariant: { has_content: true, ready: false } },
+      appIcon: { variants: [{ has_content: false, is_active: true }] },
+    },
+    progress: { missingItems: [
+      { type: "appIcon", label: "App Icon", url: "/icon-composer?projectId=p", internal: "private" },
+      { type: "asoCopy", label: "Store Listing", url: "https://wrong.example/private" },
+      null, "promoVideo",
+    ] },
+  }, base);
+  assert.deepEqual(state.project, { id: "p", role: "collaborator", appDescription: "Learn to breathe", fontFamilies: ["Inter", "Brand"], hubUrl: base + "/app/p" });
+  const progress = state.progress as { note: string; missingItems: unknown[] };
+  assert.match(progress.note, /legacy/);
+  assert.deepEqual(progress.missingItems, [
+    { type: "appIcon", label: "App Icon", url: base + "/icon-composer?projectId=p" },
+    { type: "asoCopy", label: "Store Listing" },
+    "promoVideo",
+  ]);
+  const content = state.content as Record<string, any>;
+  assert.equal(content.website.isPublished, false);
+  assert.equal(content.website.activeVariant.hasContent, true);
+  assert.equal(content.website.activeVariant.ready, false);
+  assert.equal(content.appIcon.variants[0].hasContent, false);
+  assert.doesNotMatch(JSON.stringify(state), /private/);
+});

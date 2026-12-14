@@ -89,11 +89,11 @@ export function dashboardUrl(
   try {
     const base = new URL(baseUrl);
     const url = new URL(value, base);
-    if (url.origin === base.origin) return url.href;
+    if (url.origin === base.origin && !url.username && !url.password) return url.href;
   } catch {
     return undefined;
   }
-  return safeHttpsUrl(value);
+  return undefined;
 }
 
 type StoreProvider = "app_store" | "google_play";
@@ -249,6 +249,10 @@ function toVariantSummary(value: unknown): Record<string, unknown> {
           (entry): entry is string => typeof entry === "string",
         )
       : undefined,
+    hasContent:
+      typeof variant.has_content === "boolean"
+        ? variant.has_content
+        : typeof variant.hasContent === "boolean" ? variant.hasContent : undefined,
     ready: typeof variant.ready === "boolean" ? variant.ready : undefined,
   });
 }
@@ -277,6 +281,7 @@ function toContentSummary(
     isReady: typeof content.isReady === "boolean" ? content.isReady : undefined,
     hasContent:
       typeof content.hasContent === "boolean" ? content.hasContent : undefined,
+    isPublished: typeof content.isPublished === "boolean" ? content.isPublished : undefined,
     screenshotTemplateId:
       typeof content.screenshotTemplateId === "string"
         ? content.screenshotTemplateId
@@ -344,16 +349,28 @@ export function toSafeProjectState(
       .map((key) => [key, toContentSummary(content[key], baseUrl)]),
   );
   const project = toProjectSummary(state.project);
+  const metadata = isRecord(state.project?.metadata) ? state.project.metadata : {};
+  const role = state.access?.role;
+  const fontFamilies = [...new Set([
+    ...asArray(metadata.googleFonts),
+    ...asArray(metadata.customFonts).map((font) => font?.name),
+  ].filter((name): name is string => typeof name === "string" && !!name.trim()))];
+  const missingItems = asArray(progress.missingItems).flatMap<string | Record<string, unknown>>((item) => {
+    if (typeof item === "string") return [item];
+    if (!isRecord(item) || typeof item.type !== "string" || typeof item.label !== "string") return [];
+    return [stripUndefined({ type: item.type, label: item.label, url: dashboardUrl(item.url, baseUrl) })];
+  });
 
   return {
-    project:
-      baseUrl && typeof project.id === "string"
-        ? {
-            ...project,
-            hubUrl: new URL(`/app/${encodeURIComponent(project.id)}`, baseUrl)
-              .href,
-          }
-        : project,
+    project: stripUndefined({
+      ...project,
+      role: role === "owner" || role === "collaborator" ? role : undefined,
+      appDescription: typeof metadata.appDescription === "string" && metadata.appDescription.trim()
+        ? metadata.appDescription : undefined,
+      fontFamilies: fontFamilies.length ? fontFamilies : undefined,
+      hubUrl: baseUrl && typeof project.id === "string"
+        ? new URL(`/app/${encodeURIComponent(project.id)}`, baseUrl).href : undefined,
+    }),
     assets: {
       ...screenshotSummary(assets),
       hasLogo: typeof assets.logo === "string" && assets.logo.length > 0,
@@ -361,6 +378,7 @@ export function toSafeProjectState(
     },
     content: safeContent,
     progress: stripUndefined({
+      note: "Missing items describe active project content. The ready, isReady, completedItems and percentage fields are legacy values. Check the hub for current per-store publication status.",
       totalItems:
         typeof progress.totalItems === "number"
           ? progress.totalItems
@@ -373,11 +391,7 @@ export function toSafeProjectState(
         typeof progress.percentage === "number"
           ? progress.percentage
           : undefined,
-      missingItems: Array.isArray(progress.missingItems)
-        ? progress.missingItems.filter(
-            (entry): entry is string => typeof entry === "string",
-          )
-        : undefined,
+      missingItems: Array.isArray(progress.missingItems) ? missingItems : undefined,
     }),
   };
 }
@@ -431,7 +445,7 @@ export function registerProjectTools(
     {
       title: "Get Project",
       description:
-        "Returns a project's app metadata, linked store-app identifiers, source screenshot totals by device with iOS and Android counts, content-type variants, active variants and dashboard/editor links. projectId and generationId identify the same project. Read-only.",
+        "Start here for project context. Returns the app brief, project fonts, access role, linked stores, iOS and Android capture counts by device, active and empty variants, languages, website publication state, missing deliverables and editor links. Read the specific variant with its feature tool before editing. projectId and generationId identify the same project. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
       }),

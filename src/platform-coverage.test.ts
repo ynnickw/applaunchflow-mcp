@@ -103,7 +103,7 @@ test("project state exposes linked store ids and absolute dashboard URLs", () =>
   );
   // Relative URLs never leave the dashboard origin.
   assert.equal(dashboardUrl("//evil.example/x", BASE), undefined);
-  assert.equal(dashboardUrl("https://evil.example/x", BASE), "https://evil.example/x");
+  assert.equal(dashboardUrl("https://evil.example/x", BASE), undefined);
   assert.equal(dashboardUrl("http://evil.example/x", BASE), undefined);
 
   const state = toSafeProjectState(
@@ -711,4 +711,52 @@ test("usage distinguishes plan eligibility from quota and directs rejected expor
       },
     );
   }
+});
+
+test("icon variant labels are scoped to the project and change without activation", async () => {
+  await withDashboard(
+    ({ method, path, query, body }) => {
+      if (method === "GET" && path === "/api/v1/variants" && query.get("generationId") === PROJECT && query.get("contentType") === "appIcon")
+        return { body: variantList };
+      if (method === "PATCH" && path === `/api/v1/variants/${VARIANT}`)
+        return { body: { variant: { id: VARIANT, ...body } } };
+    },
+    async (client, calls, base) => {
+      const rename = (variantId: string, label: string) => client.callTool({
+        name: "rename_variant", arguments: { projectId: PROJECT, contentType: "appIcon", variantId, label },
+      });
+      assert.equal((await rename(PROJECT, "Invalid target")).isError, true);
+      assert.equal((await rename(VARIANT, "v1")).isError, undefined);
+      assert.ok(calls.every((call) => call.method === "GET"));
+      const result = data(await rename(VARIANT, "  Winter  "));
+      assert.equal(result.editorUrl, `${base}/icon-composer?projectId=${PROJECT}&variantId=${VARIANT}`);
+      assert.equal(result.variant.label, "Winter");
+      assert.deepEqual(calls.filter((call) => call.method === "PATCH").map((call) => call.body), [{ label: "Winter" }]);
+    },
+  );
+});
+
+test("recover screenshot jobs without dispatch and require confirmation to cancel a queued job", async () => {
+  await withDashboard(
+    ({ method, path }) => {
+      if (method === "GET" && path === "/api/v1/renders")
+        return { body: { items: [{ id: VARIANT, projectId: PROJECT, status: "queued" }], nextCursor: "next" } };
+      if (method === "POST" && path === `/api/v1/renders/${VARIANT}/cancel`)
+        return { body: { id: VARIANT, status: "cancelled" } };
+    },
+    async (client, calls) => {
+      const args = { projectId: PROJECT, limit: 10, cursor: "cursor+/=" };
+      const page = data(await client.callTool({ name: "list_release_renders", arguments: args }));
+      assert.equal(page.items[0].id, VARIANT);
+      assert.equal(page.nextCursor, "next");
+      assert.deepEqual(Object.fromEntries(calls[0].query), { ...args, limit: "10" });
+      const cancel = (confirm: boolean) => client.callTool({
+        name: "cancel_release_render", arguments: { renderId: VARIANT, idempotencyKey: "cancel-exact-job", confirm },
+      });
+      assert.equal((await cancel(false)).isError, true);
+      assert.equal(calls.length, 1);
+      assert.equal(data(await cancel(true)).status, "cancelled");
+      assert.deepEqual(calls.map((call) => call.path), ["/api/v1/renders", `/api/v1/renders/${VARIANT}/cancel`]);
+    },
+  );
 });

@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## list_assets
 
-Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each folder is limited to its newest 100 files and reports truncation.
+Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each page covers up to 100 entries per storage folder. When truncated, supply nextOffset as offset to continue.
 
 Input schema:
 
@@ -18,80 +18,15 @@ Input schema:
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
     }
   },
   "required": [
     "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
-}
-```
-
-## prepare_asset_upload
-
-App-only: authorizes one explicitly selected file upload to the project and returns its upload permission as private widget metadata. Does not transfer file bytes, replace files, apply a design or change the project icon.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-    },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "screenshots",
-        "appIcon",
-        "recordings",
-        "illustrations",
-        "backgrounds",
-        "panoramas",
-        "fonts",
-        "promoMedia"
-      ]
-    },
-    "filename": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 180
-    },
-    "sizeBytes": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 26214400
-    },
-    "contentType": {
-      "type": "string",
-      "minLength": 1
-    },
-    "deviceType": {
-      "type": "string",
-      "enum": [
-        "mobile",
-        "tablet",
-        "desktop",
-        "watch"
-      ]
-    },
-    "platform": {
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    }
-  },
-  "required": [
-    "projectId",
-    "kind",
-    "filename",
-    "sizeBytes",
-    "contentType"
   ],
   "$schema": "https://json-schema.org/draft/2020-12/schema"
 }

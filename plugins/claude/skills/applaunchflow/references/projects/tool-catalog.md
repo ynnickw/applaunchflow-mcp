@@ -49,7 +49,7 @@ Input schema:
 
 ## get_project
 
-Returns a project's app metadata, linked store-app identifiers, source screenshot totals by device with iOS and Android counts, content-type variants, active variants and dashboard/editor links. projectId and generationId identify the same project. Read-only.
+Start here for project context. Returns the app brief, project fonts, access role, linked stores, iOS and Android capture counts by device, active and empty variants, languages, website publication state, missing deliverables and editor links. Read the specific variant with its feature tool before editing. projectId and generationId identify the same project. Read-only.
 
 Input schema:
 
@@ -168,7 +168,7 @@ Input schema:
 
 ## list_variants
 
-Lists variants for one project content type, newest first, including active, ready and has_content status. Read-only.
+Lists variants for one project content type, newest first, including active status and has_content. The legacy ready flag does not indicate store publication. Read-only.
 
 Input schema:
 
@@ -189,7 +189,8 @@ Input schema:
         "socialGraphics",
         "promoVideo",
         "asoCopy",
-        "website"
+        "website",
+        "appIcon"
       ]
     },
     "projectId": {
@@ -229,7 +230,8 @@ Input schema:
         "socialGraphics",
         "promoVideo",
         "asoCopy",
-        "website"
+        "website",
+        "appIcon"
       ]
     },
     "label": {
@@ -299,7 +301,8 @@ Input schema:
         "socialGraphics",
         "promoVideo",
         "asoCopy",
-        "website"
+        "website",
+        "appIcon"
       ]
     },
     "variantId": {
@@ -340,7 +343,8 @@ Input schema:
         "socialGraphics",
         "promoVideo",
         "asoCopy",
-        "website"
+        "website",
+        "appIcon"
       ]
     },
     "variantId": {
@@ -366,7 +370,7 @@ Input schema:
 
 ## get_capabilities
 
-Returns supported MCP feature areas and tools, dashboard/editor links and features available only in the dashboard. An optional project ID supplies project-specific links. Read-only.
+Returns server version, agent-facing tools, feature workflows, dashboard/editor links and features available only in the dashboard. An optional project ID supplies project-specific links. Read-only.
 
 Input schema:
 
@@ -400,6 +404,54 @@ Input schema:
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     }
   },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+## rename_variant
+
+Change only a variant label in the specified project and content type. Preserves its content, translations and active selection.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "description": "Project id (list_projects/get_project); design tools call it generationId."
+    },
+    "contentType": {
+      "type": "string",
+      "enum": [
+        "screenshots",
+        "socialGraphics",
+        "promoVideo",
+        "asoCopy",
+        "website",
+        "appIcon"
+      ]
+    },
+    "variantId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "projectId",
+    "contentType",
+    "variantId",
+    "label"
+  ],
   "$schema": "https://json-schema.org/draft/2020-12/schema"
 }
 ```

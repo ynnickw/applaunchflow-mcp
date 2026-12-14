@@ -168,6 +168,12 @@ export class AppLaunchFlow extends AppLaunchFlowClient {
       headers: { "Idempotency-Key": idempotencyKey },
     });
   }
+  listRenders(query: { projectId: string; cursor?: string; limit?: number }) {
+    return this.requestJson<{ items: Render[]; nextCursor: string | null }>(
+      "/api/v1/renders",
+      { query },
+    );
+  }
   getRender(id: string, options: RequestOptions = {}) {
     return this.requestJson<Render>(
       `/api/v1/renders/${encodeURIComponent(id)}`,

@@ -71,6 +71,46 @@ export function registerReleaseTools(
     },
   );
   server.registerTool(
+    "list_release_renders",
+    {
+      title: "List Screenshot Export Jobs",
+      description:
+        "Recover a project's screenshot API exports, newest first. Returns job and variant IDs, statuses and nextCursor. Does not start or charge for an export. Excludes dashboard, graphics and video history.",
+      inputSchema: z.object({
+        projectId: z.string().uuid(),
+        limit: z.number().int().min(1).max(100).optional(),
+        cursor: z.string().min(1).optional(),
+      }),
+    },
+    async (input) => {
+      try {
+        return ok(await client.listRenders(input), "Screenshot API export jobs");
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+  server.registerTool(
+    "cancel_release_render",
+    {
+      title: "Cancel Queued Screenshot Export",
+      description:
+        "Cancel a specific queued screenshot API export before dispatch, only on explicit request. Dispatched jobs cannot be cancelled.",
+      inputSchema: z.object({
+        renderId: z.string().uuid(),
+        confirm: z.literal(true).describe("The user requested cancellation of this exact job."),
+        idempotencyKey: z.string().min(8).max(128).describe("Unique to this cancellation. Reuse on retries."),
+      }),
+    },
+    async ({ renderId, idempotencyKey }) => {
+      try {
+        return ok(await client.cancelRender(renderId, idempotencyKey), "Screenshot export cancellation status");
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+  server.registerTool(
     "get_release_render",
     {
       title: "Get Release Render",

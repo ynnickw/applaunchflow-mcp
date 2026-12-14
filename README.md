@@ -166,11 +166,11 @@ Once connected, ask your assistant to work with a project you choose.
 
 > Create a device demo using my screen recording and open it in the video editor.
 
-## Pro allowance and Automation
+## Export allowance and Automation
 
-API and MCP exports require an active Pro subscription. Pro includes **5 export jobs per month**, shared across all API keys, projects and MCP clients. One job includes its requested languages and device formats. Annual Pro also receives a monthly allowance. Editor exports keep their existing limits.
+API and MCP exports require an active Unlimited subscription. Unlimited includes **5 export jobs per month**, shared across all API keys, projects and MCP clients. One job includes its requested languages and device formats. Annual Pro also receives a monthly allowance. Editor exports keep their existing limits.
 
-Add **Automation for €19/month on top of Pro** for unlimited API exports. Rate limits, job-size limits and AI generation credits still apply.
+Add **Automation for €19/month on top of Unlimited** for unlimited API exports. Rate limits, job-size limits and AI generation credits still apply.
 
 Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without Pro. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
 
@@ -311,8 +311,8 @@ The screenshot result includes phone, tablet, and desktop. The social result inc
 
 `get_capabilities` lists, per area, the tools this server exposes and the
 editor URL, plus everything that only the dashboard can do (store publishing,
-store connections, custom product pages, A/B tests, reviews, app icon, website design
-and publishing, export history, collaborators, QR codes, API keys, billing) with a deep link for
+store connections, custom product pages, A/B tests, reviews, icon artwork, website design
+and publishing, dashboard export history, collaborators, QR codes, API keys, billing) with a deep link for
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
 Check `apiExports.eligible` before exporting. Accounts without API export
@@ -321,8 +321,17 @@ cannot cover the requested jobs, direct the user to **Export** on the saved
 design in the dashboard. Export rejections include `error.recovery.dashboardUrl`
 with the requested variant when supplied.
 
-`get_project` reports totals in `assets.screenshotCounts` and per-device
-breakdowns such as `assets.screenshotCountsByPlatform.mobile.android`.
+`get_project` returns the brief, font families, access role, linked stores,
+missing deliverables, variant status, website publication state and device
+counts such as `assets.screenshotCountsByPlatform.mobile.android`. Each editor
+has its own variants. Use `rename_variant` to relabel one without switching it.
+For an existing website draft, pass the inspected `updatedAt` as
+`expectedUpdatedAt` when saving pages. Review and publish in Website Studio.
+
+Recover screenshot API jobs with `list_release_renders`. Use `get_release_render`
+for the selected job's validation and download. Only `cancel_release_render`
+can cancel a queued API job, with explicit confirmation before dispatch.
+See the [agent workflow audit](docs/agent-workflows.md) for coverage and limitations.
 
 ### Screenshot previews
 
