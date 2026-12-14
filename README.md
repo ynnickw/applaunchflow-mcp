@@ -383,6 +383,8 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
+**0.13.0** requires the dashboard API for client-rendered previews. Deploy the dashboard first. Replace calls to `preview_screenshots` with `preview_layout` and pass a saved `variantId` or omit it for the active variant. Drafts use `layout`. Remove `maxEdge`, `format` and `delivery` from preview requests. Hosts need widget support to show the result.
+
 **Release ordering:** 0.7.0 requires the dashboard v1 API and validating bundler to be enabled before this MCP/SDK release is published or deployed.
 
 **Release ordering:** 0.8.0 requires dashboard PR #282 (new v1 routes for previews, exports, translation and validation) and the Remotion site redeployed from that commit before this release is published or deployed.

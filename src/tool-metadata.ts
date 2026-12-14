@@ -66,7 +66,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   list_source_screenshots: readOnly,
   list_screenshots: readOnly,
   view_screenshot: readOnly,
-  // Renders on the server but never changes a design.
+  // The client widget renders the signed layout.
   preview_layout: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
