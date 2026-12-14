@@ -301,6 +301,35 @@ test("upload_asset supports image/media/font categories and rejects wrong media 
   }
 });
 
+test("list_assets follows storage offsets even when a page contains filtered entries", async (t) => {
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    assert.equal(url.searchParams.get("projectId"), projectId);
+    const offset = url.searchParams.get("offset");
+    assert.ok(offset === null || offset === "100");
+    return Response.json({
+      projectId, truncated: offset === null,
+      assets: offset === null ? [] : [{
+        path: "illustrations/older.svg", name: "older.svg", kind: "illustrations", mediaType: "image",
+      }],
+    });
+  });
+  const { client, close } = await connect("token");
+  try {
+    const page = async (offset?: number) => {
+      const result = await client.callTool({ name: "list_assets", arguments: { projectId, offset } });
+      return (result.structuredContent as { data: { nextOffset: number | null; assets: {path: string}[] } }).data;
+    };
+    const first = await page();
+    assert.equal(first.nextOffset, 100);
+    const last = await page(first.nextOffset);
+    assert.equal(last.assets[0].path, "illustrations/older.svg");
+    assert.equal(last.nextOffset, null);
+  } finally {
+    await close();
+  }
+});
+
 test("list_assets does not display forbidden or wrong-project results", async (t) => {
   let response = Response.json({ error: "Forbidden" }, { status: 403 });
   t.mock.method(globalThis, "fetch", async () => response.clone());

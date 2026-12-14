@@ -269,3 +269,25 @@ test("device and transform resources match the editor contracts", () => {
   assert.ok(TRANSFORM_SCHEMA_RESOURCE.nodeTypes.includes("layout"));
   assert.ok(TRANSFORM_SCHEMA_RESOURCE.operations.includes("bring_to_front"));
 });
+
+test("an Android format edit identifies the saved preview even when private metadata is missing", async () => {
+  const target = { generationId: project, variantId: variant, language: "en" };
+  const formatId = "android-play-high";
+  const layout = { screens: [{ id: "one" }] };
+  for (const include of [true, false]) {
+    const tools = handlers(registerLayoutTools, {
+      getLayout: async () => ({ mobile_layout: layout }),
+      transformLayout: async () => ({
+        success: true, updatedScreens: [0],
+        ...(include ? { layoutResult: { revision: "1", layouts: { mobile: layout } } } : {}),
+      }),
+    });
+    await tools.get_layout.handler(target, {});
+    const edit = await tools.transform_layout.handler({ ...target, formatId, operations: [
+      { type: "update_node", target: {nodeType: "screenshot"}, changes: {"model3D.finish": "pixel-obsidian"} },
+    ] }, {});
+    assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: undefined });
+    if (include) assert.deepEqual(edit._meta.layoutResult.layouts, { [formatId]:layout });
+    else assert.equal(edit._meta, undefined);
+  }
+});

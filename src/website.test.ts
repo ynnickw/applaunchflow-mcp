@@ -34,6 +34,30 @@ test("empty strings clear a page or link on purpose", () => {
   assert.equal(merged.links.websiteUrl, "");
 });
 
+test("website reads distinguish a published site from its unpublished draft changes", async () => {
+  let read: ((input: unknown) => Promise<any>) | undefined;
+  const server = {
+    registerTool(name: string, _config: unknown, handler: typeof read) {
+      if (name === "get_website") read = handler;
+    },
+  };
+  const client = {
+    credentials: { baseUrl: "https://example.com" },
+    getWebsite: async () => ({ project: {
+      document, is_published: true, published_at: "2026-10-01T12:00:00Z",
+      updated_at: "2026-10-02T12:00:00Z", has_unpublished_changes: true,
+      owner_id: "private",
+    } }),
+  };
+  registerWebsiteTools(server as unknown as McpServer, client as unknown as AppLaunchFlowClient);
+  assert.ok(read);
+  const result = (await read({ projectId: "p", variantId: "v" })).structuredContent.data;
+  assert.equal(result.isPublished, true);
+  assert.equal(result.hasUnpublishedChanges, true);
+  assert.equal(result.publishedAt, "2026-10-01T12:00:00Z");
+  assert.equal(result.owner_id, undefined);
+});
+
 test("saving a legal page cannot replace a concurrently added custom page", async () => {
   const originalRevision = "2026-11-29T18:00:00.123456+00:00";
   const newRevision = "2026-11-29T18:00:00.234567+00:00";
@@ -75,7 +99,12 @@ test("saving a legal page cannot replace a concurrently added custom page", asyn
   assert.match(JSON.stringify(await savePages(args)), /website draft changed/);
   assert.deepEqual(savedDocument, newerDocument);
 
-  await savePages(args);
+  const stale = await savePages({ ...args, expectedUpdatedAt: originalRevision });
+  assert.match(JSON.stringify(stale), /website draft changed/);
+  assert.deepEqual(savedDocument, newerDocument);
+
+  const saved = await savePages({ ...args, expectedUpdatedAt: newRevision });
+  assert.match(JSON.stringify(saved), /updatedAt/);
   assert.deepEqual(savedDocument.customPages, [page]);
   assert.equal(savedDocument.legal.support, "Updated support");
 });

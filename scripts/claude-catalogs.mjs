@@ -37,11 +37,15 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
   try {
     await Promise.all([server.connect(a), client.connect(b)]);
     const tools = new Map(
-      (await client.listTools()).tools.map((tool) => [tool.name, tool]),
+      (await client.listTools()).tools
+        .filter((tool) => tool._meta?.["openai/visibility"] !== "private" &&
+          (tool._meta?.ui?.visibility?.includes("model") ?? true))
+        .map((tool) => [tool.name, tool]),
     );
     let count = 0;
     for (const plugin of ["claude", "antigravity"]) {
       const references = skillReferences(plugin);
+      const documented = new Set();
       for (const entry of await fs.readdir(references, {
         withFileTypes: true,
       })) {
@@ -54,7 +58,8 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
         assert.ok(names.length, `Missing tool owners in ${file}`);
         const sections = names.map((name) => {
           const tool = tools.get(name);
-          assert.ok(tool, `Unknown documented tool ${name}`);
+          assert.ok(tool, `Unknown or private documented tool ${name}`);
+          documented.add(name);
           return `## ${name}\n\n${catalogProse(tool.description || tool.title)}\n\nInput schema:\n\n\`\`\`json\n${JSON.stringify(documentedSchema(tool.inputSchema), null, 2)}\n\`\`\`\n`;
         });
         const header = source
@@ -74,6 +79,11 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
         else await fs.writeFile(file, expected);
         count += names.length;
       }
+      assert.deepEqual(
+        [...documented].sort(),
+        [...tools.keys()].sort(),
+        `${plugin} catalogs must cover all agent-facing tools`,
+      );
     }
     return count;
   } finally {

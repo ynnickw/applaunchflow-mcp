@@ -24,17 +24,16 @@ test("all registered tools expose submission safety metadata and output schemas"
   await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 93);
-    const caps = buildCapabilities(
-      "https://dashboard.applaunchflow.com",
-      undefined,
-      new Set(Object.keys(TOOL_ANNOTATIONS)),
-    );
+    assert.equal(tools.length, 96);
+    const visible = tools.filter((tool) => tool._meta?.["openai/visibility"] !== "private");
+    const response = await client.callTool({ name: "get_capabilities", arguments: {} });
+    const caps = (response.structuredContent as {data: unknown}).data as ReturnType<typeof buildCapabilities> & {serverVersion: string};
+    assert.equal(caps.serverVersion, createRequire(import.meta.url)("../package.json").version);
     const listedInCapabilities = new Set(caps.areas.flatMap((a) => a.tools));
     assert.deepEqual(
       [...listedInCapabilities].sort(),
-      Object.keys(TOOL_ANNOTATIONS).sort(),
-      "get_capabilities must list every registered tool",
+      visible.map((tool) => tool.name).sort(),
+      "get_capabilities must list all and only model-facing tools",
     );
     assert.equal(
       tools.find((tool) => tool.name === "replace_asset")?.annotations

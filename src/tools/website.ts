@@ -108,7 +108,7 @@ export function registerWebsiteTools(
     {
       title: "Get Website",
       description:
-        "Read a website draft, its custom Markdown pages and its updatedAt revision. Website design, domains and publishing stay in the dashboard.",
+        "Read a website draft, its custom Markdown pages, publication status, pending changes and updatedAt revision. Website design, domains and publishing stay in the dashboard.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid(),
@@ -121,6 +121,9 @@ export function registerWebsiteTools(
           {
             document: websiteDocumentOrThrow(result),
             updatedAt: result.project.updated_at,
+            isPublished: result.project.is_published,
+            publishedAt: result.project.published_at,
+            hasUnpublishedChanges: result.project.has_unpublished_changes,
             editorUrl: editorUrl(projectId, variantId),
           },
           "Fetched website",
@@ -136,31 +139,33 @@ export function registerWebsiteTools(
     {
       title: "Save Website Pages",
       description:
-        "Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio.",
+        "Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Supply the inspected draft revision as expectedUpdatedAt to reject intervening changes. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid(),
+        expectedUpdatedAt: websiteRevisionSchema.optional(),
         pages: websitePagesSchema,
       }),
     },
-    async ({ projectId, variantId, pages }) => {
+    async ({ projectId, variantId, expectedUpdatedAt, pages }) => {
       try {
         const current = await client.getWebsite(projectId, variantId);
         const document = mergeWebsitePages(
           websiteDocumentOrThrow(current),
           pages,
         );
-        await client.updateWebsite({
+        const result = await client.updateWebsite({
           generationId: projectId,
           variantId,
           document,
-          expectedUpdatedAt: websiteRevisionSchema.parse(
+          expectedUpdatedAt: expectedUpdatedAt ?? websiteRevisionSchema.parse(
             current.project.updated_at,
           ),
         });
         return ok(
           {
             savedFields: Object.keys(pages),
+            updatedAt: result.project?.updated_at,
             editorUrl: editorUrl(projectId, variantId),
           },
           "Saved the website pages to the draft. Review and publish in Website Studio.",

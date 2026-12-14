@@ -42,6 +42,9 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   preview_editor_catalog: readOnly,
   list_export_formats: readOnly,
   render_screenshots: { ...createOrAppend, idempotentHint: true },
+  list_release_renders: readOnly,
+  cancel_release_render: { ...overwriteOrDelete, idempotentHint: true },
+  rename_variant: { ...overwriteOrDelete, idempotentHint: true },
   get_release_render: readOnly,
   list_projects: readOnly,
   get_project: readOnly,
@@ -240,8 +243,9 @@ const GENERIC_OUTPUT_SCHEMA = {
  */
 export function installToolMetadataPolicy(
   server: McpServer,
-  options: { hosted?: boolean } = {},
-): void {
+  options: { hosted?: boolean; notifyCatalogChange?: boolean } = {},
+): ReadonlySet<string> {
+  const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
 
   server.registerTool = ((
@@ -255,6 +259,10 @@ export function installToolMetadataPolicy(
     }
 
     const existingMeta = (config._meta || {}) as Record<string, unknown>;
+    const visibility = (existingMeta.ui as { visibility?: string[] } | undefined)?.visibility;
+    if (existingMeta["openai/visibility"] !== "private" && (!visibility || visibility.includes("model"))) {
+      agentTools.add(name);
+    }
     const alias = withProjectIdAlias(config.inputSchema);
     const originalCallback = callback as (
       ...args: unknown[]
@@ -266,9 +274,15 @@ export function installToolMetadataPolicy(
     const instrumentedCallback = async (...args: unknown[]) => {
       const startedAt = performance.now();
       const context = args[1] as
-        { mcpReq?: { signal?: AbortSignal } } | undefined;
+        { mcpReq?: { signal?: AbortSignal; id?: string | number } } | undefined;
 
       try {
+        if (options.notifyCatalogChange && context?.mcpReq?.id !== undefined) {
+          await server.server.notification(
+            { method: "notifications/tools/list_changed" },
+            { relatedRequestId: context.mcpReq.id },
+          ).catch(() => undefined);
+        }
         const result = await runWithRequestSignal(context?.mcpReq?.signal, () =>
           toolCallback(...args),
         );
@@ -341,4 +355,5 @@ export function installToolMetadataPolicy(
       instrumentedCallback as never,
     );
   }) as typeof server.registerTool;
+  return agentTools;
 }

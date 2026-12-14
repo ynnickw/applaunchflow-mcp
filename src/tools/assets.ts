@@ -13,7 +13,6 @@ import { upstreamSignal } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
 import { fail, ok, safeFail } from "./utils.js";
 import { assetSummary } from "./asset-summary.js";
-import { colorMap, motifId, motifUpload } from "./screenshot-motifs.js";
 import { mediaDurationSeconds } from "../media-duration.js";
 
 import {
@@ -330,13 +329,6 @@ export function registerAssetTools(
   const exposedUploadSourceSchema = options.hosted
     ? hostedUploadSourceSchema
     : uploadSourceSchema;
-  const assetSource = z.strictObject({
-    ...exposedUploadSourceSchema.shape,
-    screenshotMotif: motifId.optional().describe("Built-in motif ID from a screenshot direction brief. Illustration uploads only, without other file fields."),
-    colors: colorMap.optional().describe("Optional hex replacements for a built-in motif. Supply the same colors as the composition."),
-  }).refine(({ screenshotMotif, colors, ...file }) =>
-    screenshotMotif ? Object.keys(file).length === 0 : !colors && exposedUploadSourceSchema.safeParse(file).success,
-    "Supply one file source or a screenshotMotif with optional colors.");
   registerPickerResource(server, client, {
     name: "asset-list",
     bundle: "asset-list",
@@ -348,16 +340,19 @@ export function registerAssetTools(
     {
       title: "List Assets",
       description:
-        "Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each folder is limited to its newest 100 files and reports truncation.",
-      inputSchema: z.object({ projectId: z.string().uuid() }),
+        "Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each page covers up to 100 entries per storage folder. When truncated, supply nextOffset as offset to continue.",
+      inputSchema: z.object({
+        projectId: z.string().uuid(),
+        offset: z.number().int().min(0).max(100000).optional(),
+      }),
       _meta: {
         ...pickerToolMeta(ASSET_LIST_URI),
         "openai/widgetAccessible": true,
       },
     },
-    async ({ projectId }) => {
+    async ({ projectId, offset }) => {
       try {
-        const data = assetListSchema.parse(await client.listAssets(projectId));
+        const data = assetListSchema.parse(await client.listAssets(projectId, offset));
         if (data.projectId !== projectId)
           throw new Error("Asset project mismatch");
         return {
@@ -365,6 +360,8 @@ export function registerAssetTools(
             {
               projectId,
               truncated: data.truncated,
+              offset: offset ?? 0,
+              nextOffset: data.truncated && (offset ?? 0) + 100 <= 100000 ? (offset ?? 0) + 100 : null,
               assets: assetSummary(data.assets),
             },
             "Fetched project assets",
@@ -658,7 +655,7 @@ export function registerAssetTools(
     {
       title: "List Illustrations",
       description:
-        "Lists shared-library illustrations or illustrations uploaded to a specified project. Read-only.",
+        "Browse dashboard illustrations by search, category, style and page, or list project uploads. Bind shared storagePath via {sharedPath: storagePath} in composition artwork. Read-only.",
       inputSchema: z.object({
         source: z
           .enum(["shared", "project"])
@@ -680,9 +677,13 @@ export function registerAssetTools(
           .string()
           .optional()
           .describe("Search term to filter by name."),
+        style: z.enum(["comic", "abstract", "realistic", "other"]).optional(),
+        librarySource: z.enum(["admin", "ai-generated"]).optional().describe("Shared catalog or your own generated artwork."),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).max(10000).optional(),
       }),
     },
-    async ({ source, projectId, category, search }) => {
+    async ({ source, projectId, category, search, style, librarySource, limit, offset }) => {
       try {
         if (source === "project") {
           if (!projectId) {
@@ -695,7 +696,7 @@ export function registerAssetTools(
           };
         }
         return ok(
-          await client.listSharedIllustrations({ category, search, limit: 50 }),
+          await client.listSharedIllustrations({ category, search, style, source: librarySource, limit: limit ?? 50, offset }),
           "Fetched shared illustrations",
         );
       } catch (error) {
@@ -709,7 +710,7 @@ export function registerAssetTools(
     {
       title: "Upload Asset",
       description:
-        "Uploads one illustration (including built-in screenshot motifs), logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.",
+        "Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         fileType: z
@@ -726,8 +727,8 @@ export function registerAssetTools(
           .describe(
             "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or an image category. Use list_video_recordings with includeMetadata to check a recording for cloud rendering.",
           ),
-        source: assetSource.describe(
-          "Use an HTTPS URL, base64 with a filename, a local file path for npm/stdio, or a built-in screenshotMotif for illustrations.",
+        source: exposedUploadSourceSchema.describe(
+          "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio.",
         ),
         registerFont: z
           .boolean()
@@ -748,11 +749,7 @@ export function registerAssetTools(
     },
     async ({ projectId, fileType, source, registerFont, fontFamily }) => {
       try {
-        if (source.screenshotMotif && fileType !== "illustration")
-          throw new ToolInputError("INVALID_UPLOAD_INPUT", "A screenshot motif requires fileType illustration.");
-        const payload = source.screenshotMotif
-          ? await motifUpload(source.screenshotMotif, source.colors)
-          : (await resolveUploadPayload(source))[0];
+        const payload = (await resolveUploadPayload(source))[0];
         if (payload.buffer.byteLength > MAX_UPLOAD_BYTES)
           throw new ToolInputError(
             "INVALID_UPLOAD_INPUT",

@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## list_assets
 
-Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each folder is limited to its newest 100 files and reports truncation.
+Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each page covers up to 100 entries per storage folder. When truncated, supply nextOffset as offset to continue.
 
 Input schema:
 
@@ -18,80 +18,15 @@ Input schema:
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
     }
   },
   "required": [
     "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
-}
-```
-
-## prepare_asset_upload
-
-App-only: authorizes one explicitly selected file upload to the project and returns its upload permission as private widget metadata. Does not transfer file bytes, replace files, apply a design or change the project icon.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-    },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "screenshots",
-        "appIcon",
-        "recordings",
-        "illustrations",
-        "backgrounds",
-        "panoramas",
-        "fonts",
-        "promoMedia"
-      ]
-    },
-    "filename": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 180
-    },
-    "sizeBytes": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 26214400
-    },
-    "contentType": {
-      "type": "string",
-      "minLength": 1
-    },
-    "deviceType": {
-      "type": "string",
-      "enum": [
-        "mobile",
-        "tablet",
-        "desktop",
-        "watch"
-      ]
-    },
-    "platform": {
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    }
-  },
-  "required": [
-    "projectId",
-    "kind",
-    "filename",
-    "sizeBytes",
-    "contentType"
   ],
   "$schema": "https://json-schema.org/draft/2020-12/schema"
 }
@@ -174,7 +109,7 @@ Input schema:
 
 ## upload_asset
 
-Uploads one illustration (including built-in screenshot motifs), logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
+Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
 
 Input schema:
 
@@ -213,27 +148,9 @@ Input schema:
         },
         "filename": {
           "type": "string"
-        },
-        "screenshotMotif": {
-          "description": "Built-in motif ID from a screenshot direction brief. Illustration uploads only, without other file fields.",
-          "type": "string",
-          "maxLength": 100
-        },
-        "colors": {
-          "description": "Optional hex replacements for a built-in motif. Supply the same colors as the composition.",
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "pattern": "^#[0-9a-fA-F]{6}$"
-          },
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "^#[0-9a-fA-F]{6}$"
-          }
         }
       },
-      "additionalProperties": false,
-      "description": "Use an HTTPS URL, base64 with a filename, a local file path for npm/stdio, or a built-in screenshotMotif for illustrations."
+      "description": "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio."
     },
     "registerFont": {
       "description": "Font uploads only (default true): add the file to the project's custom fonts (metadata.customFonts) like the editor's font upload. Family, weight and style come from the filename (e.g. Inter-BoldItalic.ttf).",
@@ -319,7 +236,7 @@ Input schema:
 
 ## list_illustrations
 
-Lists shared-library illustrations or illustrations uploaded to a specified project. Read-only.
+Browse dashboard illustrations by search, category, style and page, or list project uploads. Bind shared storagePath via {sharedPath: storagePath} in composition artwork. Read-only.
 
 Input schema:
 
@@ -348,6 +265,33 @@ Input schema:
     "search": {
       "description": "Search term to filter by name.",
       "type": "string"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "comic",
+        "abstract",
+        "realistic",
+        "other"
+      ]
+    },
+    "librarySource": {
+      "description": "Shared catalog or your own generated artwork.",
+      "type": "string",
+      "enum": [
+        "admin",
+        "ai-generated"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
     }
   },
   "required": [

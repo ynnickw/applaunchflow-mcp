@@ -1,5 +1,7 @@
 Check that the workflow's named tools are exposed by this host. If one is absent, use the matching AppLaunchFlow editor link and explain the specific step that needs the dashboard; don't claim the step completed.
 
+If `list_assets` returns a truncated page, pass `nextOffset` as `offset` before concluding an asset is missing. The offset applies to each storage folder.
+
 # Find before uploading
 
 Use `list_assets` and `list_source_screenshots` to find reusable sources; `list_screenshots`/`view_screenshot` inspect uploaded screenshots, not the rendered marketing layout. `list_illustrations` lists illustration assets. Keep returned relative paths for edits; never invent storage paths or treat signed display URLs as durable references.

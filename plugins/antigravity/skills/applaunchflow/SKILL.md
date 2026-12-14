@@ -1,6 +1,6 @@
 ---
 name: applaunchflow
-description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
+description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy, website drafts and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
 ---
 
 # AppLaunchFlow
@@ -18,6 +18,8 @@ needed for the hosted workflow. If disconnected, ask the user to authenticate
 AppLaunchFlow from Antigravity's MCP settings. Use a project-list read to
 verify the connection and keep credentials out of chat.
 
+Read the project brief, font families, linked stores, capture counts and missing
+items before planning. Check store publication status in the hub. Legacy ready flags can be stale.
 Resolve the project with `list_projects` and `get_project`. Use returned IDs,
 not guessed IDs or names. For existing work, inspect `list_variants` for its
 content type and keep the explicit variant ID through reads, edits and previews.
@@ -47,6 +49,7 @@ Each includes supported editing instructions and a complete tool-input catalog.
 | Upload, find, bind, organize, replace or remove screenshots, illustrations, fonts, backgrounds and audio | [Assets](references/assets.md) |
 | Draft, correct or translate stored App Store / Google Play listing text | [Store copy](references/store-copy.md) |
 | Discover or track keywords, competitors and rank history | [Keywords](references/keywords.md) |
+| Edit a saved website’s legal pages, support, links, SEO or Markdown pages | [Website drafts](references/website.md) |
 | Project/variant setup, mixed requests or account recovery | [Projects and variants](references/projects.md) |
 
 An App Store header is a graphics format. Use the Videos workflow for AI concepts, device-only demos, and migrated mockups.
@@ -108,7 +111,7 @@ recreate the design locally, or deliver previews as final files.
 ### Design an original or illustrated screenshot set
 
 Use [custom screenshots](references/custom-screenshots.md) to adapt examples or
-art-direct a set. For iOS phone drafts, `compose_screenshot_layout` binds
+art-direct a set. For iOS and Android phones, tablets and desktops, `compose_screenshot_layout` binds
 the user's copy, real UI and artwork to editable layers. Inspect and refine
 with `preview_layout` before saving. Skip the picker for this route.
 

@@ -14,7 +14,7 @@ export function registerScreenshotTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
-  registerScreenshotComposition(server);
+  registerScreenshotComposition(server, client);
   registerScreenshotExtraTools(server, client);
   registerStockPhotoTools(server, client);
   server.registerTool(
