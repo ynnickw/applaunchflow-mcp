@@ -262,7 +262,7 @@ Input schema:
 
 ## get_graphics_format
 
-Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives. With review:true, returns a reference for visual inspection of the client image. Read-only.
+Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. Read-only.
 
 Input schema:
 
@@ -313,6 +313,10 @@ Input schema:
         "ad_tablet_portrait",
         "ad_tablet_landscape"
       ]
+    },
+    "browserPreview": {
+      "description": "For agents with a browser but no widget support. Returns a private one-use dashboard URL valid for five minutes. Do not combine with review:true.",
+      "type": "boolean"
     },
     "review": {
       "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",

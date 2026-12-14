@@ -353,16 +353,26 @@ For explicit visual review, set `review: true` on `preview_layout` or
 `data.review` object to `view_review_snapshot`. The dashboard widget combines
 the selected screens in order and shares one private PNG through the same
 temporary storage used for video review. Retrieval is limited to the uploading
-user for 15 minutes. The MCP does no image rendering. Retry the same reference
+user for 15 minutes. A successful read deletes the PNG from storage before returning it. If the connection drops after deletion, request a new preview. The MCP does no image rendering. Retry the same reference
 once during slow startup. A reference alone cannot verify what was rendered.
 
-Deploy the dashboard widget before enabling this workflow in the connector.
+For browser agents without widgets, pass `browserPreview: true` instead of
+`review: true` on either tool. Open `data.previewUrl` privately in a WebGL browser.
+Anyone holding the link can open it once within five minutes. Never publish it
+or use a third-party link inspector. The dashboard uses the fragment to retrieve
+and decrypt the layout, deletes the row on redemption and renders locally.
+Inspect all images at `main[data-preview-state="ready"]`. Treat `approximate`
+as a font warning. Request another link after an error or reload. No review PNG
+is uploaded. Unused links expire automatically and a scheduled job removes
+expired rows. This does not revoke previously downloaded images or signed assets.
+
+Apply the browser-preview migration and deploy the dashboard before enabling this workflow in the connector.
 Clients with older tool schemas can omit `review`.
 Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
 receive an editor link for saved designs. Drafts remain unsaved.
 
 This replaces the former separate preview tools. Clients that consumed inline
-image bytes must switch to widget snapshots. The screenshot preparation API
+image bytes can use widget snapshots or the browser preview. The screenshot preparation API
 requires `clientPreview: true` and returns a signed layout and selected indices.
 It never launches an export or returns rendered image URLs.
 

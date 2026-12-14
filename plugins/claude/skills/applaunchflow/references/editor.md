@@ -24,7 +24,11 @@ Keep each candidate in memory. Start with a complete Layout from the editing ref
   `"review":true` to `preview_layout` or a single `get_graphics_format`.
   Immediately call `view_review_snapshot` with exactly the returned `data.review`.
   The widget shares one temporary PNG. Only the uploading user can retrieve
-  it for 15 minutes. No review button or new chat message is needed.
+  it once within 15 minutes. Retrieval deletes the PNG immediately.
+- With browser access but no widget, use `browserPreview:true` instead of
+  `review`. Open the private `data.previewUrl` once within five minutes.
+  Inspect every image on the page. The browser renders locally without
+  uploading a PNG. Never include a bearer link in the final answer.
 - If rendering is still in progress, retry the same reference once. If the
   host only supports direct image context, inspect those pixels. Report
   missing pixels or substituted fonts explicitly. Never replay a save.
@@ -92,6 +96,6 @@ Use `browse_editor_catalog` with a section. For long lists keep the same filters
 
 For a saved design, call `preview_layout` with `projectId`, `variantId` and `language`. Add `"platform":"android","displaySize":"play-high","screens":[0,1]` for the first two Google Play screens. Use **Refresh preview** if assets expire. Read `get_layout` with `generationId` before editing to obtain a fresh receipt.
 
-Inspect the actual rendering before claiming a visual check. When the widget supplies a snapshot ID, use `view_review_snapshot`. If the widget is unavailable, link the saved design in the dashboard or explain that the unsaved draft could not be inspected. Never repeat a write or export to get a preview. Check typography in the editor if a fallback font appears. Social graphics can still use `render_graphics` in preview mode.
+Inspect the actual rendering before claiming a visual check. When the widget supplies a snapshot ID, use `view_review_snapshot`. If neither widget nor browser preview works, link the saved design in the dashboard or explain that the unsaved draft could not be inspected. Never repeat a write or export to get a preview. Check typography in the editor if a fallback font appears. Social graphics can still use `render_graphics` in preview mode.
 
 Check the story at thumbnail size and inspect the result for clipped copy, unintended overlaps, frame choice, image assignments and platform overrides. Correct the saved design and recheck. Return the actual editor link and identify any sizes or locales left unverified. Label any separate local concept clearly.

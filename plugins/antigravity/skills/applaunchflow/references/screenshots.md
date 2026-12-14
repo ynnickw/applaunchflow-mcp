@@ -35,7 +35,7 @@ Read [layout decisions](screenshots/layout-decisions.md) for coordinates, stylin
 
 By default in widget hosts, `get_layout`, `transform_layout`, and `save_layout` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` to inspect actual PNG pixels (legibility, cropping, frame fill, background continuity, and overlap) at zero server render cost.
 
-When the host cannot display the widget, share the editor link for a saved design and disclose that you could not inspect the image. Leave drafts unsaved.
+Without widgets, use `preview_layout` with `browserPreview:true` to inspect the private link in a browser. When neither client preview is available, share the editor link for a saved design and disclose that you could not inspect the image. Leave drafts unsaved.
 
 For requested store files, check `get_plan_usage` first. If access or quota is insufficient, link the exact saved variant and tell the user to choose **Export** in the dashboard. Otherwise discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. If the plan or quota blocks a render, share `error.recovery.dashboardUrl` and stop.
 

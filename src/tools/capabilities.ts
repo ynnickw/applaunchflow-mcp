@@ -101,7 +101,7 @@ const AREAS: Area[] = [
     notes: [
       "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 82 calibrated handheld poses (164 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
       "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
-      "Use preview_layout for saved variants or complete unsaved drafts. The client widget renders up to six screens. Set review:true and pass the returned review object to view_review_snapshot. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. Without widget support, open a saved design in the dashboard or report that a draft could not be reviewed.",
+      "Use preview_layout for saved variants or complete unsaved drafts. The client widget renders up to six screens. Set review:true and pass the returned review object to view_review_snapshot. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. Without widgets, use browserPreview:true instead. Open previewUrl privately once in a browser within five minutes. Snapshot reads delete the PNG immediately.",
       "Use list_translations, then get_layout with the exact language and variant. Without a language it only lists translations. Read get_editing_reference for screenshots. Previewing does not grant an edit receipt.",
       "Use list_export_formats before render_screenshots. Recover existing API jobs with list_release_renders, then get_release_render. Cancel only an explicitly requested queued job.",
     ],
@@ -131,7 +131,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       "Use get_graphics for saved formats and languages. Use get_graphics_format for a specific size. A derived layout has not been saved. Read the same variant, format and language again after editing.",
-      "For a single format use get_graphics_format with review:true and pass review to view_review_snapshot. Read get_editing_reference (feature socialGraphics) before editing; inspect current state and edits via the client-side preview widget (view_review_snapshot) by default, falling back to render_graphics mode 'preview' only when no widget snapshot is available.",
+      "For a single format use get_graphics_format with review:true and pass review to view_review_snapshot. Read get_editing_reference (feature socialGraphics) before editing; inspect current state and edits via the client-side preview widget (view_review_snapshot) by default, using browserPreview:true instead if a browser is available without widgets. Use render_graphics mode 'preview' only if neither client preview works.",
     ],
     editor: "/graphics?projectId={project}",
   },

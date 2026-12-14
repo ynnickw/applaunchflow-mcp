@@ -118,7 +118,7 @@ available paths, supported benefits and the customer's brand colors.
 1. Call `preview_layout` with `projectId`, `platform`, `device` and the full draft as `layout`. When
    working only with composition inputs, you can send `{"composition": inputs}`
    as `layout` instead. Keep all panels in the draft. The client widget renders up to six
-   screens per call. When supported, set `review:true` and provide `data.review` to `view_review_snapshot`. Inspect the image in context when available. If the host
+   screens per call. When supported, set `review:true` and provide `data.review` to `view_review_snapshot`. Without widgets use `browserPreview:true` instead and inspect the private link in a browser. Inspect the image in context when available. If the host
    supplies a snapshot ID, use `view_review_snapshot`. Never wait for a chat
    prompt, ask the user to click Review, or infer visual quality from JSON.
    Check the first three as a strip, line wraps, contrast, clipping, device

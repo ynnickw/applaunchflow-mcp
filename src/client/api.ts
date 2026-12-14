@@ -329,6 +329,7 @@ export class AppLaunchFlowClient {
       projectId: string;
       variantId: string | null;
       draft: boolean;
+      browserPreview?: { token: string; expiresAt: string };
       clientLayout: { screens: unknown[] };
       screens: number[];
       language: string;
@@ -608,9 +609,16 @@ export class AppLaunchFlowClient {
     format: string,
     variantId?: string,
     language?: string,
+    browserPreview?: boolean,
   ) {
     return this.requestJson<any>("/api/graphics", {
-      query: { projectId, variantId, format, language },
+      query: {
+        projectId,
+        variantId,
+        format,
+        language,
+        browserPreview: browserPreview ? "true" : undefined,
+      },
     });
   }
 

@@ -883,7 +883,7 @@ Input schema:
 
 ## preview_layout
 
-Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. With review:true, returns a reference for visual inspection of the client image. No server rendering, saves or exports.
+Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. No server rendering, saves or exports.
 
 Input schema:
 
@@ -891,6 +891,10 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "browserPreview": {
+      "description": "For agents with a browser but no widget support. Returns a private one-use dashboard URL valid for five minutes. Do not combine with review:true.",
+      "type": "boolean"
+    },
     "review": {
       "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",
       "type": "boolean"
@@ -1330,7 +1334,7 @@ Input schema:
 
 ## view_review_snapshot
 
-Returns the PNG from an edit or promo video widget. Supports waiting for an explicit review of screenshots, social graphics or video frames rendered in the client. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.
+Returns the PNG from an edit or promo video widget. Supports waiting for an explicit review of screenshots, social graphics or video frames rendered in the client. Only the uploading user can retrieve it. The first successful read deletes the PNG immediately. Unread snapshots expire after fifteen minutes. Does not modify a design.
 
 Input schema:
 

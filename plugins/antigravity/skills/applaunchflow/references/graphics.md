@@ -28,7 +28,7 @@ Use `list_graphics_translations` and `translate_graphics` for localization. Re-t
 
 # Review and export
 
-By default in widget hosts, `get_graphics`, `get_graphics_format`, `save_graphics`, `save_graphics_format`, and `transform_graphics` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` and inspect the actual pixels before assessing the current design or reporting an edit. A widget alone isn't proof the model has seen an image. Only fall back to server-rendered `render_graphics(mode: "preview")` (up to six inline) when no widget snapshot is available or when checking a specific derived/export format.
+By default in widget hosts, `get_graphics`, `get_graphics_format`, `save_graphics`, `save_graphics_format`, and `transform_graphics` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` and inspect the actual pixels before assessing the current design or reporting an edit. A widget alone isn't proof the model has seen an image. Without widgets, use `get_graphics_format` with `browserPreview:true` in a private browser. Only fall back to server-rendered `render_graphics(mode: "preview")` (up to six inline) when neither client preview is available or when checking a specific derived/export format.
 
 For delivery, use `render_graphics(mode: "export")`. Native-size/export rules come from the format definition: app_store_header is 3840×1646 and PNG without alpha; app_store_search is 1920×1280 with opaque JPEG rules. Native-only sizes and file-size ceilings must survive export. Use the actual returned files/ZIP promptly because links expire.
 

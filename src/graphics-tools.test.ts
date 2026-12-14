@@ -230,3 +230,54 @@ test("browse_social_templates returns template names and format export rules", a
     },
   );
 });
+
+test("widgetless graphics preview preserves the editing receipt and selected format", async (t) => {
+  const token = "A".repeat(43);
+  await withServer(
+    t,
+    (call) => {
+      assert.equal(call.query.browserPreview, "true");
+      return Response.json({
+        variantId,
+        language: "de",
+        graphics: [{ format: "app_store_header", layout }],
+        browserPreview: {
+          token,
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+        },
+      });
+    },
+    async (client, calls) => {
+      const args = {
+        generationId: projectId,
+        variantId,
+        language: "de",
+        format: "app_store_header",
+        browserPreview: true,
+      };
+      assert.equal(
+        (
+          await client.callTool({
+            name: "get_graphics_format",
+            arguments: { ...args, review: true },
+          })
+        ).isError,
+        true,
+      );
+      assert.equal(calls.length, 0);
+      const result = await client.callTool({
+        name: "get_graphics_format",
+        arguments: args,
+      });
+      const data = (result.structuredContent as any).data;
+      assert.equal(
+        data.previewUrl,
+        "https://dashboard.applaunchflow.com/mcp-assets/layout-result.html#preview=" +
+          token,
+      );
+      assert.equal(data.readBeforeEditSatisfied, true);
+      assert.equal(data.browserPreview, undefined);
+      assert.equal(result._meta?.layoutResult, undefined);
+    },
+  );
+});

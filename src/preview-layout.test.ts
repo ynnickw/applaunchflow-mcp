@@ -166,7 +166,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /layout-result-v9/,
+      /layout-result-v10/,
     );
     assert.ok(
       !tools.some((t) =>
@@ -222,6 +222,60 @@ test("one widget tool handles saved variants and rejects obsolete render options
     legacy = true;
     assert.equal((await preview({ variantId })).isError, true);
     assert.equal(calls.length, 3);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("widgetless preview uses only a one-use link on the configured dashboard", async (t) => {
+  const token = "A".repeat(43);
+  let calls = 0;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: unknown, init?: RequestInit) => {
+      assert.equal(JSON.parse(String(init?.body)).browserPreview, true);
+      return Response.json({
+        projectId,
+        draft: true,
+        variantId: null,
+        clientLayout: layout,
+        device: "phone",
+        screens: [0],
+        browserPreview:
+          ++calls === 1
+            ? { token, expiresAt: new Date(Date.now() + 300000).toISOString() }
+            : undefined,
+      });
+    },
+  );
+  const server = createAppLaunchFlowServer({
+    baseUrl: "https://dashboard.test",
+    token: "synthetic",
+  });
+  const client = new Client({ name: "local-browser", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  try {
+    const call = (review = false) =>
+      client.callTool({
+        name: "preview_layout",
+        arguments: { projectId, layout, browserPreview: true, review },
+      });
+    assert.equal((await call(true)).isError, true);
+    assert.equal(calls, 0);
+    const result = await call();
+    assert.equal(
+      (result.structuredContent as any).data.previewUrl,
+      "https://dashboard.test/mcp-assets/layout-result.html#preview=" + token,
+    );
+    assert.ok(JSON.stringify(result.content).includes(token));
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /dawn.jpg|snapshotId|synthetic|payloadGzipBase64/,
+    );
+    assert.equal((await call()).isError, true);
   } finally {
     await client.close();
     await server.close();
