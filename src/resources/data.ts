@@ -237,6 +237,11 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "Pick 3-7 real screenshots in story order. Prepare once, then immediately display the cached V1/V2 picker with browse_templates using the returned generationId, catalogKey and requested deviceType. No question is needed between these steps. Stop for the user's choice; confirmation creates the variant. Reopen with the same catalogKey rather than generating again. apply_screenshot_style is only for an explicit user/API-supplied choice.",
     },
     {
+      name: "Custom iOS phone screenshots",
+      preferredSteps: ["get_editing_reference", "list_source_screenshots", "view_screenshot", "compose_screenshot_layout", "preview_layout"],
+      notes: "Select a direction, inspect its brief, then supply panels with original copy, real source paths and any uploaded artwork. Bind optional built-in motifs through upload_asset. Inspect full-size details and adjacent panels before saving. For an authorized new design, use create_variant once and save_layout with the explicit variantId, language, reviewed mobileLayout and tabletLayout. Only for a new empty phone-only target use a blank tablet canvas with template default, platform ios, canvasWidth 2048, canvasHeight 2732, backgroundColor #ffffff and screens [].",
+    },
+    {
       name: "Preview unsaved screenshots",
       preferredSteps: ["get_editing_reference", "preview_layout"],
       notes: "Pass a single complete draft Layout, projectId and optionally screens. Compare up to six screens locally in widget hosts. For a saved design supply the variantId instead of a layout. Drafts do not modify the saved design or issue an edit receipt.",

@@ -1,0 +1,114 @@
+# Custom App Store screenshots
+
+Use this route for an original composition, an illustrated set, a design based
+on the examples, or a brief that gives you art direction. Use the
+[screenshot guide](screenshots.md) for personalized template browsing, edits
+to a saved variant and localization. A custom draft does not need a picker.
+
+## Decide what the first three screens should prove
+
+1. Resolve the project, language and devices. Read `get_editing_reference` for
+   `screenshots`. Use `list_source_screenshots` and `view_screenshot` to inspect
+   the real UI. Identify the payoff, the action and the result. Give each
+   capture one job. Keep private content and unverified metrics out of the set.
+2. Pick a visual idea from the product. A bird guide might use field notes,
+   fine rules and a specimen portrait. A recording tool might use time marks,
+   condensed type and a single enlarged waveform. Carry one motif, a type
+   pairing and a color from the UI through the set. Alternate a bold opening,
+   a readable device view, a close detail and a quieter final benefit.
+3. For iOS phone drafts, call `compose_screenshot_layout` with `{}`. Choose
+   by visual fit and available assets. For a named example, match
+   `galleryExample` to its direction ID (Rook uses `field-guide`). Call again with
+   just `direction` to get a brief for its five panels. Use the brief as a
+   starting point. Change the copy, rhythm, colors and emphasis to suit the app.
+   Keep real UI prominent, especially on the first screen. If a cover needs
+   unavailable art, lead with a device panel or choose another direction.
+
+## Prepare individual layers
+
+- Reuse relevant project illustrations from `list_assets`. The brief identifies
+  artwork slots, target dimensions, effects and optional `screenshotMotif` IDs.
+  If uploads are in scope, use `upload_asset` with `fileType` set to
+  `illustration` and `source` set to `{"screenshotMotif":"greenhouse-3-ruler"}`
+  for a built-in decoration. Include the same `colors` map inside `source` to
+  recolor it before upload. Reuse the returned project path for repeated motifs
+  with identical colors. Omit optional slots that add clutter.
+- For a custom subject, use the customer's artwork or the host's image tool
+  when available and authorized. AppLaunchFlow composes existing images.
+  Generate just the subject, with space for the intended crop. Keep UI, type,
+  logos and device frames out of generated art. For a cutout, try “One
+  botanical ink-and-wash study of a basil stem, entire silhouette visible,
+  square, plain white background, no shadow or lettering.” For a circular
+  mask, keep the subject inside the middle two thirds of the square.
+- Inspect the asset, then upload it as an illustration. Hosted transfers use
+  an authorized HTTPS source or base64 with a filename. Local paths require
+  a local transport. Bind the returned `illustrations/` path to the slot.
+  Never pass a signed URL or invent a storage path. For a preview-only request
+  without upload permission, use existing assets and built-in annotations.
+
+## Build a draft
+
+Use this example as the input to `compose_screenshot_layout` after substituting
+available paths, supported benefits and the customer's brand colors.
+
+```json
+{
+  "direction": "greenhouse",
+  "colors": {"#143e2b": "#173f38"},
+  "panels": [
+    {"panel": 2, "sources": ["mobile/ios/today.png"], "copy": ["Water on\ntime"]},
+    {"panel": 1, "copy": ["Fresh\nherbs", "YOUR KITCHEN GARDEN"], "artwork": {"feature": "illustrations/basil.png"}},
+    {"panel": 3, "sources": ["mobile/ios/growth.png"], "copy": ["See new\nleaves"], "artwork": {"ruler": "illustrations/ruler.png"}}
+  ]
+}
+```
+
+- `panel` numbers are one-based. Supply 1–10 panels in story order. Keep
+  linked spreads together. Repeat or omit independent panels as needed.
+  Use one source for each device or isolated UI detail in the brief.
+- Each `copy` entry becomes a separate editable block. Use the roles in the
+  brief to place the headline, labels and captions in order. Use `\n` for intentional line breaks. Follow suggested line lengths and
+  preview the result. Shorten crowded copy first. For a small fit adjustment,
+  use panel `titleScale` (0.7–1.15) and recheck. For a different title family,
+  check `list_fonts` and supply `titleFont`.
+- When the brief calls for `focus`, measure the UI on the actual capture.
+  Divide left and width by image width, top and height by image height.
+  A 600 × 200 row at (100, 800) on a 1000 × 2000 capture gives
+  `{"x":0.1,"y":0.4,"width":0.6,"height":0.1}`. Check for clipped controls.
+- For finer placement, edit the returned `data.layout` in memory. Consult the
+  layout schema and inspect `browse_editor_catalog` and `preview_editor_catalog`
+  before choosing new devices or elements. Keep layers separate. For Android,
+  tablet, desktop, an older connector without the composer, or a layout beyond
+  these panels, use the [editor workflow](editor.md) and a complete native
+  Layout for that device. Use matching captures and frames.
+
+## Inspect, revise and save
+
+1. Call `preview_layout` with `projectId` and the full draft as `layout`. When
+   working only with composition inputs, you can send `{"composition": inputs}`
+   as `layout` instead. Keep all panels in the draft. The client widget renders up to six
+   screens per call. Inspect the image in context when available. If the host
+   supplies a snapshot ID, use `view_review_snapshot`. Never wait for a chat
+   prompt, ask the user to click Review, or infer visual quality from JSON.
+   Check the first three as a strip, line wraps, contrast, clipping, device
+   edges, adjacent seams and whether each claim matches the screen.
+2. Fix issues in memory, re-preview changed zero-based `screens` and any
+   neighbors, then check the full set. For comparison or preview requests,
+   stop here. Report missing visual verification if rendering is unavailable.
+3. When saving a new design is requested, check variant capacity and use
+   `create_variant` with `contentType` set to `screenshots` once. Keep its ID.
+   The first variant becomes active automatically. Leave existing variants
+   intact. If saving fails, reuse the same empty target after checking state.
+4. Use `save_layout` with `projectId`, explicit `variantId`, source `language`,
+   `mobileLayout` and `tabletLayout`. Use the exact reviewed Layout or the
+   same compact wrapper for mobile. After manual edits always send the full
+   reviewed Layout. Only for a **new empty iOS variant with no tablet design**,
+   the unused tablet canvas can be
+   `{"template":"default","platform":"ios","canvasWidth":2048,"canvasHeight":2732,"backgroundColor":"#ffffff","screens":[]}`.
+   For existing designs read `get_layout` first, prefer scoped edits, preserve
+   every untouched layout and omit independent format and desktop overrides.
+5. Use `preview_layout` with the saved variant ID for further inspection.
+   If the host supplies no pixels or snapshot, say so briefly and share the
+   editor link. Never repeat a save just to get an image.
+   For requested exports check `get_plan_usage` and follow the screenshot
+   guide's export limits. Never substitute preview images for store files.

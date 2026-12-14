@@ -38,7 +38,7 @@ export function registerReviewSnapshotTools(
       } catch {
         return fail(
           new Error(
-            "Could not send the rendered preview. Check project access and retry Review.",
+            "Preview context unavailable.",
           ),
         );
       }
@@ -79,7 +79,7 @@ export function registerReviewSnapshotTools(
       } catch {
         return fail(
           new Error(
-            "Snapshot unavailable or expired. Ask the user to click Review this result again.",
+            "Snapshot unavailable or expired. Do not repeat an edit to inspect it.",
           ),
         );
       }

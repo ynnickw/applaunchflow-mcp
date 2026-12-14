@@ -6,6 +6,7 @@ import {
 } from "../result-review-guidance.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
+import { compactLayout, composeLayout } from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import {
   pickerToolMeta,
@@ -392,7 +393,7 @@ export function registerLayoutTools(
         mobileLayout: z
           .record(z.string(), z.any())
           .describe(
-            "Complete Layout object for the phone canvas. Shape documented in applaunchflow://schema/layout.",
+            "Complete Layout object for the phone canvas (applaunchflow://schema/layout), or {composition: {direction, panels, colors?, titleFont?}} for a custom iOS draft with an explicit variantId.",
           ),
         tabletLayout: z
           .record(z.string(), z.any())
@@ -410,6 +411,11 @@ export function registerLayoutTools(
     },
     async (args, ctx) => {
       try {
+        if ("composition" in args.mobileLayout) {
+          if (!args.variantId)
+            throw new ToolInputError("INVALID_TOOL_INPUT", "Choose an explicit variantId before saving a composition.");
+          args.mobileLayout = composeLayout(compactLayout.parse(args.mobileLayout).composition);
+        }
         const saved = await client.saveLayout(args);
         layoutReadReceipts.delete(buildReadReceiptKey(args));
         const resolvedVariantId =
