@@ -1,3 +1,4 @@
+import { compactLayout, composeLayout } from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import { createHash } from "node:crypto";
 import { packCatalogPayload } from "../ui/catalog-payload.js";
@@ -70,9 +71,11 @@ const previewSchema = z.strictObject({
       screens: z.array(z.record(z.string(), z.unknown())).min(1),
     })
     .passthrough()
+    .refine((layout) => !("composition" in layout))
+    .or(compactLayout)
     .optional()
     .describe(
-      "Complete unsaved draft with project-relative assets. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
+      "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for an iOS phone. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
     ),
 });
 
@@ -96,18 +99,28 @@ export function registerScreenshotExtraTools(
             "INVALID_TOOL_INPUT",
             "Supply either a draft layout or a saved variant.",
           );
+        let layout = args.layout;
+        const compact = layout && "composition" in layout;
+        if (compact) {
+          if ((args.device && args.device !== "phone") || (args.platform && args.platform !== "ios"))
+            throw new ToolInputError("INVALID_TOOL_INPUT", "Compositions require iOS phone previews.");
+          layout = composeLayout(compactLayout.parse(layout).composition);
+        }
+        const screenCount = layout && "screens" in layout ? layout.screens.length : 0;
         if (
           args.screens &&
           (new Set(args.screens).size !== args.screens.length ||
             args.screens.some(
-              (i) => args.layout && i >= args.layout.screens.length,
+              (i) => args.layout && i >= screenCount,
             ))
         )
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
             "Choose distinct positions within the layout.",
           );
-        const result = await client.prepareScreenshotPreview(args);
+        const result = await client.prepareScreenshotPreview(
+          compact ? { ...args, layout, platform: "ios", device: "phone" } : args,
+        );
         const draft = !!args.layout;
         const count = result.clientLayout?.screens?.length;
         if (
@@ -172,7 +185,7 @@ export function registerScreenshotExtraTools(
           draft
             ? "Unsaved draft prepared. Nothing was saved."
             : "Saved layout prepared for client preview.",
-          "Inspect the widget image with view_review_snapshot when a snapshotId arrives. If the host cannot show the preview, say that visual inspection is unavailable.",
+          "Inspect the image in context if available. Use view_review_snapshot for a supplied snapshotId. Do not wait for a follow-up or claim an unseen image was reviewed.",
           editorUrl ? "Open the saved design in the editor: " + editorUrl : "",
         ]
           .filter(Boolean)

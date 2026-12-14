@@ -13,6 +13,7 @@ import { upstreamSignal } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
 import { fail, ok, safeFail } from "./utils.js";
 import { assetSummary } from "./asset-summary.js";
+import { colorMap, motifId, motifUpload } from "./screenshot-motifs.js";
 import { mediaDurationSeconds } from "../media-duration.js";
 
 import {
@@ -329,6 +330,13 @@ export function registerAssetTools(
   const exposedUploadSourceSchema = options.hosted
     ? hostedUploadSourceSchema
     : uploadSourceSchema;
+  const assetSource = z.strictObject({
+    ...exposedUploadSourceSchema.shape,
+    screenshotMotif: motifId.optional().describe("Built-in motif ID from a screenshot direction brief. Illustration uploads only, without other file fields."),
+    colors: colorMap.optional().describe("Optional hex replacements for a built-in motif. Supply the same colors as the composition."),
+  }).refine(({ screenshotMotif, colors, ...file }) =>
+    screenshotMotif ? Object.keys(file).length === 0 : !colors && exposedUploadSourceSchema.safeParse(file).success,
+    "Supply one file source or a screenshotMotif with optional colors.");
   registerPickerResource(server, client, {
     name: "asset-list",
     bundle: "asset-list",
@@ -701,7 +709,7 @@ export function registerAssetTools(
     {
       title: "Upload Asset",
       description:
-        "Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.",
+        "Uploads one illustration (including built-in screenshot motifs), logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         fileType: z
@@ -718,8 +726,8 @@ export function registerAssetTools(
           .describe(
             "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or an image category. Use list_video_recordings with includeMetadata to check a recording for cloud rendering.",
           ),
-        source: exposedUploadSourceSchema.describe(
-          "The file source — provide an HTTPS URL or base64 data, or a local file path for npm/stdio, with an appropriate filename.",
+        source: assetSource.describe(
+          "Use an HTTPS URL, base64 with a filename, a local file path for npm/stdio, or a built-in screenshotMotif for illustrations.",
         ),
         registerFont: z
           .boolean()
@@ -740,8 +748,11 @@ export function registerAssetTools(
     },
     async ({ projectId, fileType, source, registerFont, fontFamily }) => {
       try {
-        const payloads = await resolveUploadPayload(source);
-        const payload = payloads[0];
+        if (source.screenshotMotif && fileType !== "illustration")
+          throw new ToolInputError("INVALID_UPLOAD_INPUT", "A screenshot motif requires fileType illustration.");
+        const payload = source.screenshotMotif
+          ? await motifUpload(source.screenshotMotif, source.colors)
+          : (await resolveUploadPayload(source))[0];
         if (payload.buffer.byteLength > MAX_UPLOAD_BYTES)
           throw new ToolInputError(
             "INVALID_UPLOAD_INPUT",
