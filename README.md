@@ -401,6 +401,8 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
+**0.16.1** fixes saved previews for hosts that still call `preview_screenshots` with a matching `Mcp-Name` header. Conflicting tool names are rejected before any dashboard call.
+
 **0.16.0** adds project and variant context, asset pagination, website draft revision checks, screenshot job recovery and catalog refresh for compatible hosted clients. A pre-0.13 preview request is forwarded to the same client-side preview workflow. Legacy image sizing is ignored and the six-screen limit still applies. Clients that pin approved tools may require a tool refresh and approval in their host.
 
 This release requires the dashboard screenshot composition API. Deploy the dashboard first. The MCP forwards draft inputs and edits. The dashboard supplies templates, gallery directions, device conversion, artwork references and native editable layouts. Its existing client widget renders previews. Replace legacy `screenshotMotif` uploads with project artwork, shared library paths or dashboard element IDs. Already uploaded illustrations keep their paths.

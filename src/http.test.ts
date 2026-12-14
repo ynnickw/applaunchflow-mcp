@@ -376,6 +376,35 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);
+
+        // A pinned modern host sends the original name twice. Reject a mismatch
+        // even if the supplied header happens to name the new tool.
+        let mismatch = false;
+        const modern = new Client(
+          { name: "pinned-catalog", version: "1" },
+          { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+        );
+        await modern.connect(new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
+          requestInit: { headers: { authorization: "Bearer cached-catalog-test" } },
+          fetch: async (input, init) => {
+            const request = new Request(input, init);
+            if (mismatch && request.headers.get("mcp-name") === "preview_screenshots")
+              request.headers.set("mcp-name", "preview_layout");
+            return fetch(request);
+          },
+        }));
+        try {
+          const preview = () => modern.callTool({ name: "preview_screenshots", arguments: {
+            projectId, variantId, platform: "ios", screens: [0], maxEdge: 1400,
+          } });
+          assert.ok((await preview())._meta?.layoutResult);
+          assert.deepEqual(requests[1], {projectId, variantId, platform: "ios", screens: [0], clientPreview: true});
+          mismatch = true;
+          await assert.rejects(preview, /headers and body disagree/);
+        } finally {
+          await modern.close();
+        }
+        assert.equal(requests.length, 2);
       } finally {
         await client.close();
       }
