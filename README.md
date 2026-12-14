@@ -222,8 +222,14 @@ Use `create_device_video` to save a device demo from project screenshots or reco
 `list_source_screenshots` for screenshots, `list_video_recordings` for clips, and
 `generate_promo_video_motion` for prompt-driven keyframes. The tool returns a Video variant
 and an editor link. Use `list_variants(contentType: "promoVideo")` to find migrated mockups,
-then the existing `get_promo_video`, `update_promo_video`, `preview_promo_video`, and
+then use `get_promo_video`, `update_promo_video`, `review_promo_video`, and
 `export_promo_video` tools. The old Mockups tools were retired in 0.9.0.
+
+### Local promo video review
+
+Use `review_promo_video` for browser playback and frame strips. The widget renders the selected frames locally and automatically stores a private PNG for the requesting user. Pass the returned `review` object directly to `view_review_snapshot` to wait for the PNG. The image expires after 15 minutes. This requires unrestricted preview access, a host that runs MCP Apps and allows app tool calls, and the snapshot permission. No follow-up chat message is sent. A reference alone does not establish that frames were rendered.
+
+Use `plan_promo_motion` to preview proposed changes on a saved variant. It returns an editable configuration. Applying the proposal requires a separate authorized update with a fresh read receipt.
 
 ### Inline screenshot picker
 
@@ -385,6 +391,8 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**0.15.0** adds local promo video review and motion proposals. Deploy the dashboard with the video snapshot API, widget and v3 Remotion renderer first. Video review requires a host that runs the widget and permits app tool calls.
 
 **0.14.0** uses the quiet layout widget and adds `compose_screenshot_layout` for iPhone drafts. Call it with `{}` to browse directions. Both `preview_layout.layout` and `save_layout.mobileLayout` accept the same `{composition: inputs}` wrapper. Deploy the dashboard widget first.
 

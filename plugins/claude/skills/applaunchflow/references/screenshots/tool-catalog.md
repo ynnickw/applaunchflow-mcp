@@ -1173,7 +1173,7 @@ Input schema:
 
 ## store_review_snapshot
 
-App-only: temporarily stores a PNG rendered by the edit-result widget for visual review. Does not render on the server or modify a design or library asset.
+App-only: temporarily stores a PNG rendered by the edit-result or promo video widget for visual review. Does not render on the server or modify a design or library asset.
 
 Input schema:
 
@@ -1189,6 +1189,11 @@ Input schema:
     "png": {
       "type": "string",
       "maxLength": 4000000
+    },
+    "videoSnapshotId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     }
   },
   "required": [
@@ -1202,7 +1207,7 @@ Input schema:
 
 ## view_review_snapshot
 
-Returns actual PNG pixels previously uploaded by the edit-result widget for the specified project and snapshot ID. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.
+Returns the PNG from an edit or promo video widget. For video, use the returned review object as arguments to wait for the local frames. Only the uploading user can access the snapshot, which expires after fifteen minutes. Does not modify a design.
 
 Input schema:
 
@@ -1219,6 +1224,9 @@ Input schema:
       "type": "string",
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "waitForVideo": {
+      "type": "boolean"
     }
   },
   "required": [
