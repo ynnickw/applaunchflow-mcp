@@ -174,7 +174,7 @@ Input schema:
 
 ## upload_asset
 
-Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
+Uploads one illustration (including built-in screenshot motifs), logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
 
 Input schema:
 
@@ -213,9 +213,27 @@ Input schema:
         },
         "filename": {
           "type": "string"
+        },
+        "screenshotMotif": {
+          "description": "Built-in motif ID from a screenshot direction brief. Illustration uploads only, without other file fields.",
+          "type": "string",
+          "maxLength": 100
+        },
+        "colors": {
+          "description": "Optional hex replacements for a built-in motif. Supply the same colors as the composition.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
         }
       },
-      "description": "The file source — provide an HTTPS URL or base64 data, or a local file path for npm/stdio, with an appropriate filename."
+      "additionalProperties": false,
+      "description": "Use an HTTPS URL, base64 with a filename, a local file path for npm/stdio, or a built-in screenshotMotif for illustrations."
     },
     "registerFont": {
       "description": "Font uploads only (default true): add the file to the project's custom fonts (metadata.customFonts) like the editor's font upload. Family, weight and style come from the filename (e.g. Inter-BoldItalic.ttf).",

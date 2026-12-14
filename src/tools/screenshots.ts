@@ -6,6 +6,7 @@ import { listPublicTemplateIds } from "../catalog.js";
 import { buildTemplateGalleryUrl } from "../template-previews.js";
 import { openUrl, fail, ok, startProgressHeartbeat } from "./utils.js";
 import { upstreamSignal } from "../request-context.js";
+import { registerScreenshotComposition } from "./screenshot-composition.js";
 import { registerScreenshotExtraTools } from "./screenshot-extras.js";
 import { registerStockPhotoTools } from "./stock-photos.js";
 
@@ -13,6 +14,7 @@ export function registerScreenshotTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
+  registerScreenshotComposition(server);
   registerScreenshotExtraTools(server, client);
   registerStockPhotoTools(server, client);
   server.registerTool(

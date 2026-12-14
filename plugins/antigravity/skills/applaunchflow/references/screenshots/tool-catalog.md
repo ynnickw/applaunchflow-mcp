@@ -408,7 +408,7 @@ Input schema:
         "type": "string"
       },
       "additionalProperties": {},
-      "description": "Complete Layout object for the phone canvas. Shape documented in applaunchflow://schema/layout."
+      "description": "Complete Layout object for the phone canvas (applaunchflow://schema/layout), or {composition: {direction, panels, colors?, titleFont?}} for a custom iOS draft with an explicit variantId."
     },
     "tabletLayout": {
       "type": "object",
@@ -954,56 +954,213 @@ Input schema:
       }
     },
     "layout": {
-      "description": "Complete unsaved draft with project-relative assets. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
-      "type": "object",
-      "properties": {
-        "template": {
-          "type": "string",
-          "minLength": 1
-        },
-        "platform": {
-          "type": "string",
-          "enum": [
-            "ios",
-            "android",
-            "both"
-          ]
-        },
-        "canvasWidth": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "canvasHeight": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "backgroundColor": {
-          "type": "string",
-          "minLength": 1
-        },
-        "screens": {
-          "minItems": 1,
-          "type": "array",
-          "items": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
+      "description": "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for an iOS phone. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "template": {
+              "type": "string",
+              "minLength": 1
             },
-            "additionalProperties": {}
-          }
+            "platform": {
+              "type": "string",
+              "enum": [
+                "ios",
+                "android",
+                "both"
+              ]
+            },
+            "canvasWidth": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "canvasHeight": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "backgroundColor": {
+              "type": "string",
+              "minLength": 1
+            },
+            "screens": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            }
+          },
+          "required": [
+            "template",
+            "platform",
+            "canvasWidth",
+            "canvasHeight",
+            "backgroundColor",
+            "screens"
+          ],
+          "additionalProperties": {}
+        },
+        {
+          "type": "object",
+          "properties": {
+            "composition": {
+              "type": "object",
+              "properties": {
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "field-guide",
+                    "race-track",
+                    "playful-tutor",
+                    "object-study",
+                    "night-sky",
+                    "recipe-book",
+                    "observatory",
+                    "banknote",
+                    "film-strip",
+                    "greenhouse",
+                    "record-sleeve",
+                    "postcard",
+                    "clock-face",
+                    "drop-label",
+                    "coastal",
+                    "sticker-book",
+                    "mixing-desk",
+                    "weather-poster",
+                    "training-log",
+                    "book-jacket"
+                  ],
+                  "description": "Use the ID paired with galleryExample in the list returned by {}."
+                },
+                "panels": {
+                  "minItems": 1,
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "panel": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5,
+                        "description": "One-based panel number from the direction brief. Array order sets output order."
+                      },
+                      "sources": {
+                        "description": "Project-relative iOS phone paths in device order, including detached spotlights.",
+                        "maxItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 1024
+                        }
+                      },
+                      "copy": {
+                        "description": "One string per text block, in brief order. Use newline characters for deliberate line breaks.",
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "titleScale": {
+                        "description": "Scale this panel's title text after checking fit, e.g. 0.9 for 10% smaller. Defaults to 1.",
+                        "type": "number",
+                        "minimum": 0.7,
+                        "maximum": 1.15
+                      },
+                      "artwork": {
+                        "description": "Map the brief's named artwork slots to uploaded project illustration paths.",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]*$"
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 1024
+                        }
+                      },
+                      "focus": {
+                        "description": "For spotlight panels only. Normalized top-left x,y and width,height measured on the source capture.",
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 1
+                          },
+                          "y": {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 1
+                          },
+                          "width": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1
+                          },
+                          "height": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "panel"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "colors": {
+                  "description": "Replace colors from the brief's palette across all panels, e.g. {\"#153f30\":\"#153168\"}.",
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "titleFont": {
+                  "description": "Optional title font family from list_fonts. Check weights and re-preview.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "direction",
+                "panels"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "composition"
+          ],
+          "additionalProperties": false
         }
-      },
-      "required": [
-        "template",
-        "platform",
-        "canvasWidth",
-        "canvasHeight",
-        "backgroundColor",
-        "screens"
-      ],
-      "additionalProperties": {}
+      ]
     }
   },
   "required": [
@@ -1209,5 +1366,155 @@ Input schema:
     "renderId"
   ],
   "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+## compose_screenshot_layout
+
+Build an editable iOS phone draft from gallery art direction and your own captures, copy and optional illustration uploads. Call with {} for directions, direction alone for its panel brief, then direction and panels for a native Layout. No image generation, upload, render, save or export. Preview and save accept the same inputs under {composition: inputs} instead of resending the full layout.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "direction": {
+      "type": "string",
+      "enum": [
+        "field-guide",
+        "race-track",
+        "playful-tutor",
+        "object-study",
+        "night-sky",
+        "recipe-book",
+        "observatory",
+        "banknote",
+        "film-strip",
+        "greenhouse",
+        "record-sleeve",
+        "postcard",
+        "clock-face",
+        "drop-label",
+        "coastal",
+        "sticker-book",
+        "mixing-desk",
+        "weather-poster",
+        "training-log",
+        "book-jacket"
+      ],
+      "description": "Use the ID paired with galleryExample in the list returned by {}."
+    },
+    "panels": {
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "panel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "One-based panel number from the direction brief. Array order sets output order."
+          },
+          "sources": {
+            "description": "Project-relative iOS phone paths in device order, including detached spotlights.",
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          "copy": {
+            "description": "One string per text block, in brief order. Use newline characters for deliberate line breaks.",
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "titleScale": {
+            "description": "Scale this panel's title text after checking fit, e.g. 0.9 for 10% smaller. Defaults to 1.",
+            "type": "number",
+            "minimum": 0.7,
+            "maximum": 1.15
+          },
+          "artwork": {
+            "description": "Map the brief's named artwork slots to uploaded project illustration paths.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          "focus": {
+            "description": "For spotlight panels only. Normalized top-left x,y and width,height measured on the source capture.",
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 1
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "panel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "colors": {
+      "description": "Replace colors from the brief's palette across all panels, e.g. {\"#153f30\":\"#153168\"}.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      }
+    },
+    "titleFont": {
+      "description": "Optional title font family from list_fonts. Check weights and re-preview.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false
 }
 ```

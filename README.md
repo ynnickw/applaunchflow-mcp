@@ -32,6 +32,7 @@
 ## What you can do
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
+- **Art-direct a custom iPhone set.** `compose_screenshot_layout` adapts 20 gallery designs to your own captures, copy, brand colors and artwork. The [custom design guide](plugins/claude/skills/applaunchflow/references/custom-screenshots.md) includes a working draft, image preparation and an editable save workflow.
 - **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete layout. The widget renders up to six screens on the client without saving or spending export credits.
 - **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` with `previewLayout` and `previewScreens` for a focused review, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
@@ -156,6 +157,8 @@ the AppLaunchFlow OAuth flow when authentication is required.
 ## Try it
 
 Once connected, ask your assistant to work with a project you choose.
+
+> Design a five-screen iPhone set from my existing captures. Choose an art direction for my audience, use a recurring accent and highlight one real UI detail. Preview the set and fix any problems before showing it to me. Leave it unsaved.
 
 > Show my AppLaunchFlow projects, then use my existing screenshots to prepare App Store screenshot styles for the project I pick.
 
@@ -336,7 +339,7 @@ for the Google Play phone layout. Use `get_layout` before an edit.
 The dashboard validates access and supplies signed assets. A WebGL-capable
 widget draws the images locally. Ordinary API request limits apply. When the
 widget provides a snapshot ID, use `view_review_snapshot` to inspect the image.
-A substituted font disables automatic review. Hosts without widget support
+Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
 receive an editor link for saved designs. Drafts remain unsaved.
 
 This replaces the former separate preview tools. Clients that consumed inline
@@ -389,7 +392,9 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
-**0.14.0** adds local promo video review and motion proposals. Deploy the dashboard with the video snapshot API, widget and v3 Remotion renderer first. Video review requires a host that runs the widget and permits app tool calls.
+**0.15.0** adds local promo video review and motion proposals. Deploy the dashboard with the video snapshot API, widget and v3 Remotion renderer first. Video review requires a host that runs the widget and permits app tool calls.
+
+**0.14.0** uses the quiet layout widget and adds `compose_screenshot_layout` for iPhone drafts. Call it with `{}` to browse directions. Both `preview_layout.layout` and `save_layout.mobileLayout` accept the same `{composition: inputs}` wrapper. Deploy the dashboard widget first.
 
 **0.13.0** requires the dashboard API for client-rendered previews. Deploy the dashboard first. Replace calls to `preview_screenshots` with `preview_layout` and pass a saved `variantId` or omit it for the active variant. Drafts use `layout`. Remove `maxEdge`, `format` and `delivery` from preview requests. Hosts need widget support to show the result.
 

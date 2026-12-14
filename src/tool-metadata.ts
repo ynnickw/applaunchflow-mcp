@@ -61,6 +61,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   set_asset_folder_locale: overwriteOrDelete,
   upload_asset: openWorldCreate,
   prepare_asset_upload: createOrAppend,
+  compose_screenshot_layout: readOnly,
   prepare_screenshot_styles: createOrAppend,
   apply_screenshot_style: createOrAppend,
   list_source_screenshots: readOnly,

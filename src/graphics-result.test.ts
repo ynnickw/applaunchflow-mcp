@@ -92,7 +92,7 @@ test("social saves attach saved signed layouts privately, with failure isolated 
     assert.equal(single.isError, undefined);
     assert.match(
       JSON.stringify(single.content),
-      /inspect the returned image before giving a visual assessment/,
+      /Inspect the rendered image in context.*widget does not send follow-ups/,
     );
     assert.doesNotMatch(
       JSON.stringify(single.content),

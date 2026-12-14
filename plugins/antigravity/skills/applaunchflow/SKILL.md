@@ -1,6 +1,6 @@
 ---
 name: applaunchflow
-description: Create and edit AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
+description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
 ---
 
 # AppLaunchFlow
@@ -58,7 +58,7 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    returned project-relative storage paths for edits. A hosted MCP cannot read
    a local filesystem path; use a supported transfer or the asset widget.
    Uploading alone does not bind an asset into a design.
-2. **Let the user choose.** New screenshot and graphics styles, and the three
+2. **Let the user choose.** Personalized screenshot and graphics catalogs and the three
    promo concepts, use a picker or a browser URL. For screenshots/social, prepare
    once, then immediately display the returned catalog with `browse_templates`
    or `browse_social_templates`; no extra question is needed between those steps.
@@ -105,7 +105,14 @@ recreate the design locally, or deliver previews as final files.
 
 ## Common request patterns
 
-### Create a screenshot set from existing captures
+### Design an original or illustrated screenshot set
+
+Use [custom screenshots](references/custom-screenshots.md) to adapt examples or
+art-direct a set. For iOS phone drafts, `compose_screenshot_layout` binds
+the user's copy, real UI and artwork to editable layers. Inspect and refine
+with `preview_layout` before saving. Skip the picker for this route.
+
+### Compare personalized screenshot templates
 
 Resolve the project, find its sources and choose 3–7 appropriate captures in
 story order. Read [the screenshot guide](references/screenshots.md), then call

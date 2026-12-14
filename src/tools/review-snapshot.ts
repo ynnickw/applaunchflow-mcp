@@ -40,11 +40,7 @@ export function registerReviewSnapshotTools(
           "Rendered preview ready for image review",
         );
       } catch {
-        return fail(
-          new Error(
-            "Could not send the rendered preview. Check project access and retry Review.",
-          ),
-        );
+        return fail(new Error("Preview context unavailable."));
       }
     },
   );
@@ -89,7 +85,7 @@ export function registerReviewSnapshotTools(
           new Error(
             waitForVideo
               ? "No video frames received. The widget requires project access and app tool calls. Retry the same review reference once if the widget is still loading. Do not claim visual inspection without the PNG."
-              : "Snapshot unavailable or expired. Ask the user to click Review this result again.",
+              : "Snapshot unavailable or expired. Do not repeat an edit to inspect it.",
           ),
         );
       }
