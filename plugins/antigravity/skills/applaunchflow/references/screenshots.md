@@ -8,7 +8,7 @@ Call `prepare_screenshot_styles` with 3–7 selected project-relative paths and 
 
 # Edit an existing design
 
-Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews. Use `preview_layout` for unsaved screenshot drafts and `preview_screenshots` for saved variants when a widget snapshot is unavailable.
+Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews. Use `preview_layout` with a full unsaved `layout` or a saved `variantId` for client-side previews.
 
 Use `model3D` for new devices and frame changes. Choose a catalog model and finish, with all three rotations set to zero for a straight-on view. Phones can also use a calibrated `handheld-<id>` pose. Use `variant3D: "none"` for frameless UI. Keep existing Classic 2D frames on unrelated edits. Never add one by clearing `model3D`, using `flat`, or supplying a device ID alone.
 
@@ -31,7 +31,7 @@ Read [layout decisions](screenshots/layout-decisions.md) for coordinates, stylin
 
 By default in widget hosts, `get_layout`, `transform_layout`, and `save_layout` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` to inspect actual PNG pixels (legibility, cropping, frame fill, background continuity, and overlap) at zero server render cost.
 
-Only fall back to server-rendered `preview_screenshots` (scoped to the changed `screens`, normally at 1024px long edge or up to 1600px for small typography) in hosts without widget snapshots or when verifying a specific export display size. Report an unavailable preview honestly; don't claim inspection from layout JSON.
+When the host cannot display the widget, share the editor link for a saved design and disclose that you could not inspect the image. Leave drafts unsaved.
 
 For requested store files, check `get_plan_usage` first. If access or quota is insufficient, link the exact saved variant and tell the user to choose **Export** in the dashboard. Otherwise discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. If the plan or quota blocks a render, share `error.recovery.dashboardUrl` and stop.
 

@@ -314,35 +314,22 @@ export class AppLaunchFlowClient {
     return this.writeLayout("/api/mcp/transform", body);
   }
 
-  /** Render a saved screenshot variant or a complete unsaved draft. */
-  previewScreenshots(body: Record<string, unknown>) {
+  prepareScreenshotPreview(body: Record<string, unknown>) {
     return this.requestJson<{
       projectId: string;
       variantId: string | null;
-      draft?: true;
-      effectiveMaxEdge?: number;
-      watermarked?: boolean;
+      draft: boolean;
+      clientLayout: { screens: unknown[] };
+      screens: number[];
       language: string;
       platform: string;
       device: string;
       size: string;
-      renderedWidth: number;
-      renderedHeight: number;
-      screenCount: number;
-      renderMs: number;
-      images: Array<{
-        screenIndex: number;
-        width: number;
-        height: number;
-        mimeType: string;
-        url: string;
-        expiresAt: string;
-      }>;
+      formatId: string | null;
     }>("/api/v1/screenshots/preview", {
       method: "POST",
       headers: body.layout ? this.framePolicyHeaders() : undefined,
-      body,
-      timeoutMs: 290_000,
+      body: { ...body, clientPreview: true },
     });
   }
 

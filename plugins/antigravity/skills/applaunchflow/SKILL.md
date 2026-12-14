@@ -78,16 +78,20 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    preview widget on supported hosts. When a `snapshotId` arrives, call
    `view_review_snapshot` with that `snapshotId` and inspect the returned PNG
    pixels before assessing the current design or reporting an edit. A saved
-   document or iframe alone still needs real image pixels. Only fall back to
-   server-rendered previews (`preview_screenshots`,
-   `render_graphics(mode: "preview")`) when the host has no preview widget or
-   when checking a specific export display size (promo videos use
-   `preview_promo_video`). Do not wait indefinitely for a missing snapshot.
+   document or iframe alone still needs real image pixels. For social graphics, use
+   `render_graphics(mode: "preview")` when no widget snapshot is available or
+   when checking an export size. Promo videos use `preview_promo_video`.
 5. **Export only for delivery.** A preview is not a store-ready artifact.
    Preserve native format dimensions, opacity, file type and requested video
    quality. Use a stable idempotency key for export jobs, poll the returned job
    and deliver its completed artifact. Retain that key after an uncertain
    response; don't repeat paid jobs or generation to troubleshoot a rejection.
+
+Use `preview_layout` for screenshot inspection. Pass `projectId` with a saved
+`variantId` or an unsaved `layout`. Omit both to inspect the active variant.
+The widget renders up to six screens locally. Without widget support, share
+the editor link for saved designs or explain that the draft could not be
+reviewed. Never export or save a design to get a preview.
 
 Before exporting, check `get_plan_usage`. If `apiExports.eligible` is false,
 the plan lacks API access, or the remaining allowance cannot cover the

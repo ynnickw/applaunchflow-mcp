@@ -883,7 +883,7 @@ Input schema:
 
 ## preview_layout
 
-Renders a complete unsaved screenshot layout and returns inline inspection images. Requires project access for assets and fonts. Uses the authored canvas unless a display size is specified. No variant, translation, save or export credit is required. Temporary preview images and normal preview limits apply.
+Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. Returns no inline server images, saves or exports.
 
 Input schema:
 
@@ -896,9 +896,25 @@ Input schema:
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
     },
+    "variantId": {
+      "description": "Saved screenshot variant. Omit for the active variant or when supplying a draft.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
     "language": {
-      "description": "Translation language; defaults to the project's source language.",
-      "type": "string"
+      "description": "Defaults to the project's source language.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "platform": {
+      "description": "For saved designs, choose the store platform to inspect its primary size. Omit for the authored canvas.",
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ]
     },
     "device": {
       "type": "string",
@@ -908,15 +924,8 @@ Input schema:
         "desktop"
       ]
     },
-    "platform": {
-      "description": "Store platform. Defaults to the platform in the draft.",
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    },
     "displaySize": {
+      "description": "Optional store size override. Drafts otherwise keep their own canvas.",
       "type": "string",
       "enum": [
         "11",
@@ -934,9 +943,9 @@ Input schema:
       ]
     },
     "screens": {
-      "description": "Screen indexes (0-based). Defaults to every screen.",
+      "description": "Distinct zero-based positions in design order. Defaults to the first six.",
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 6,
       "type": "array",
       "items": {
         "type": "integer",
@@ -944,13 +953,8 @@ Input schema:
         "maximum": 9007199254740991
       }
     },
-    "maxEdge": {
-      "description": "Maximum image edge in pixels (200–1600, default 1024). Smaller canvases retain their size. Free previews above 256px have a watermark.",
-      "type": "integer",
-      "minimum": 200,
-      "maximum": 1600
-    },
     "layout": {
+      "description": "Complete unsaved draft with project-relative assets. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
       "type": "object",
       "properties": {
         "template": {
@@ -999,99 +1003,14 @@ Input schema:
         "backgroundColor",
         "screens"
       ],
-      "additionalProperties": {},
-      "description": "Complete screenshot Layout for one device. Preserve all screens for overflow and panoramas. Use project-relative asset paths, modern 3D or calibrated handheld devices, or frameless UI."
-    }
-  },
-  "required": [
-    "projectId",
-    "layout"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false
-}
-```
-
-## preview_screenshots
-
-Server-renders selected screens of a saved screenshot variant as inspection images using the export renderer. Intended as a fallback for hosts without client preview widgets or when verifying specific store display sizes. Supports one platform, device, size and language per request, including independent phone formats. At most ten screens. Images can be downscaled and are not store-delivery exports. Does not change saved designs.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-    },
-    "language": {
-      "description": "Translation language; defaults to the project's source language.",
-      "type": "string"
-    },
-    "device": {
-      "type": "string",
-      "enum": [
-        "phone",
-        "tablet",
-        "desktop"
-      ]
-    },
-    "platform": {
-      "description": "Store look (device frame, Android size); defaults to the project platform.",
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    },
-    "displaySize": {
-      "type": "string",
-      "enum": [
-        "11",
-        "13",
-        "6.9",
-        "6.5",
-        "6.3",
-        "6.1",
-        "duo-inner",
-        "duo-outer",
-        "12.9",
-        "10.5",
-        "play-high",
-        "preview"
-      ]
-    },
-    "screens": {
-      "description": "Screen indexes (0-based). Defaults to every screen.",
-      "minItems": 1,
-      "maxItems": 10,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 9007199254740991
-      }
-    },
-    "maxEdge": {
-      "description": "Maximum image edge in pixels (200–1600, default 1024). Smaller canvases retain their size. Free previews above 256px have a watermark.",
-      "type": "integer",
-      "minimum": 200,
-      "maximum": 1600
-    },
-    "variantId": {
-      "description": "Screenshot variant; defaults to the active one.",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "additionalProperties": {}
     }
   },
   "required": [
     "projectId"
   ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false
 }
 ```
 

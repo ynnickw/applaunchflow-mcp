@@ -66,9 +66,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   list_source_screenshots: readOnly,
   list_screenshots: readOnly,
   view_screenshot: readOnly,
-  // Renders on the server but never changes a design.
-  preview_layout: { ...readOnly, idempotentHint: false },
-  preview_screenshots: { ...readOnly, idempotentHint: false },
+  // The client widget renders the signed layout.
+  preview_layout: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
   sync_layout: overwriteOrDelete,
@@ -206,8 +205,6 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 const IMAGE_RESULT_TOOLS = new Set([
   "view_review_snapshot",
   "view_screenshot",
-  "preview_layout",
-  "preview_screenshots",
   "preview_promo_video",
   "preview_editor_catalog",
 ]);
