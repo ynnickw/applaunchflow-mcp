@@ -284,9 +284,10 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "get_editing_reference",
         "get_promo_video",
         "update_promo_video",
+        "review_promo_video",
       ],
       notes:
-        "generate_promo_video shows three candidates in a picker; stop and let the user choose (no variant exists until then). Edit by reading the full config with get_promo_video, changing it in memory and sending the whole config to update_promo_video. clear_promo_video wipes a variant only on explicit request. There is no template gallery.",
+        "generate_promo_video shows three candidates in a picker; stop and let the user choose (no variant exists until then). Edit by reading the full config with get_promo_video, changing it in memory and sending the whole config to update_promo_video. clear_promo_video wipes a variant only on explicit request. Use plan_promo_motion for an optional editable proposal before saving.",
     },
     {
       name: "Device-only video",
@@ -295,7 +296,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "list_video_recordings",
         "create_device_video",
         "get_promo_video",
-        "preview_promo_video",
+        "review_promo_video",
       ],
       notes:
         "Choose project screenshots or recordings and a matching device. Use generate_promo_video_motion only for custom keyframes. The result is a standard Video variant. Edit with a fresh read receipt and use the promo-video export flow.",

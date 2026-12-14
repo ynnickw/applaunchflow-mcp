@@ -81,7 +81,10 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    document or visible iframe alone doesn't mean Claude has seen the pixels.
    For social graphics, use
    `render_graphics(mode: "preview")` when no widget snapshot is available or
-   when checking an export size. Promo videos use `preview_promo_video`.
+   when checking an export size. Use `review_promo_video` for local video previews.
+   For a video review or motion proposal, call `view_review_snapshot` immediately
+   with the returned `review` object. The widget supplies the frames automatically.
+   Only use `preview_promo_video` for an explicitly requested server still.
 5. **Export only for delivery.** A preview is not a store-ready artifact.
    Preserve native format dimensions, opacity, file type and requested video
    quality. Use a stable idempotency key for export jobs, poll the returned job

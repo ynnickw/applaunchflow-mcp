@@ -101,7 +101,10 @@ export function resolvePromoExportOptions(
       `size "${size}" is not valid for category "${category}". Use one of: ${PROMO_EXPORT_SIZES[category].join(", ")}.`,
     );
   }
-  if (category !== "social" && (args.format === "webm" || args.quality === "720p")) {
+  if (
+    category !== "social" &&
+    (args.format === "webm" || args.quality === "720p")
+  ) {
     throw new ToolInputError(
       "INVALID_TOOL_INPUT",
       "App Store and iPad exports use MP4 at 1080p. Use a social format for WebM or 720p.",
@@ -429,7 +432,7 @@ export function registerPromoVideoTools(
                   ? [`Filled editor defaults: ${filled.join(", ")}`]
                   : []),
                 ...(derived.length ? [`Derived: ${derived.join(", ")}`] : []),
-                "Use preview_promo_video to look at the result. This update consumed the current read receipt. Call get_promo_video again before the next direct edit.",
+                "Use review_promo_video for a local frame strip. This update consumed the current read receipt. Call get_promo_video again before the next direct edit.",
               ].join("\n"),
             },
           ],
@@ -518,6 +521,166 @@ export function registerPromoVideoTools(
         stopHeartbeat();
       }
     },
+  );
+
+  const coordinate = z.number().min(0).max(100);
+  const sceneIndex = z.number().int().min(0).max(99);
+  const reviewInput = z.object({
+    projectId: z.string().uuid(),
+    variantId: z.string().uuid().optional(),
+    language: languageField.optional(),
+    sceneIndex: sceneIndex
+      .optional()
+      .describe("Zero-based scene index, outgoing scene for a transition."),
+    frames: z
+      .array(z.number().int().nonnegative())
+      .min(1)
+      .max(6)
+      .optional()
+      .describe("Absolute 30 fps frames, instead of a strip."),
+    strip: z.enum(["transition", "scenes"]).optional(),
+    format: z
+      .string()
+      .optional()
+      .describe("For example social:9:16, social:16:9 or social:1:1."),
+  });
+  const planInput = z.object({
+    style: z.enum(["gentle", "punchy"]).optional(),
+    story: z.enum(["preserve", "hook-first"]).optional(),
+    syncBeats: z.boolean().optional(),
+    adaptFormats: z.boolean().optional(),
+    focus: z
+      .array(z.object({ sceneIndex, x: coordinate, y: coordinate }))
+      .max(100)
+      .optional(),
+    paths: z
+      .array(
+        z.object({
+          sceneIndex,
+          points: z
+            .array(z.tuple([coordinate, coordinate]))
+            .min(2)
+            .max(120),
+          stroke: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        }),
+      )
+      .max(12)
+      .optional(),
+  });
+  async function review(
+    args: z.infer<typeof reviewInput>,
+    plan?: z.infer<typeof planInput>,
+  ) {
+    try {
+      if (args.strip && args.frames)
+        throw new ToolInputError(
+          "INVALID_TOOL_INPUT",
+          "Choose frames or a strip.",
+        );
+      const payload = await client.requestJson<{
+        mode: string;
+        projectId: string;
+        variantId: string;
+        language: string;
+        frames: number[];
+        width: number;
+        height: number;
+        sceneIndex: number;
+        durationInFrames: number;
+        config: unknown;
+        proposal?: unknown;
+      }>("/api/promovideo/preview", {
+        method: "POST",
+        body: {
+          ...args,
+          mode: "client",
+          strip:
+            args.strip ??
+            (args.frames || args.sceneIndex !== undefined
+              ? undefined
+              : "scenes"),
+          plan,
+        },
+      });
+      if (
+        payload.mode !== "review" ||
+        payload.projectId !== args.projectId ||
+        !Array.isArray(payload.frames) ||
+        !payload.frames.length ||
+        !payload.config ||
+        (plan && !payload.proposal)
+      )
+        throw new Error("No client preview was prepared.");
+      const {
+        frames,
+        width,
+        height,
+        sceneIndex,
+        durationInFrames,
+        variantId,
+        language,
+      } = payload;
+      const editorUrl = buildPromoVideoDashboardUrl(client, {
+        generationId: args.projectId,
+        variantId,
+      });
+      const videoReview = {
+        snapshotId: randomUUID(),
+        expiresAt: Date.now() + 120_000,
+      };
+      const result = ok(
+        {
+          review: {
+            projectId: args.projectId,
+            snapshotId: videoReview.snapshotId,
+            waitForVideo: true,
+          },
+          frames,
+          width,
+          height,
+          sceneIndex,
+          durationInFrames,
+          variantId,
+          language,
+          editorUrl,
+          ...(plan
+            ? { proposal: payload.proposal, config: payload.config }
+            : {}),
+        },
+        (plan
+          ? "Unsaved motion proposal. Review it before applying. Preserve media and use get_promo_video for a fresh receipt before an authorized update_promo_video. "
+          : "Saved video review. ") +
+          "Call view_review_snapshot now with the review object below as its arguments. It waits for the widget to render the requested frames locally. Inspect the PNG for cropping, readability, overlap and abrupt changes. Assess only the sampled frames. If no image arrives, report that limitation. No export or server render was requested.",
+      );
+      return {
+        ...result,
+        _meta: { promoVideoPicker: { ...payload, videoReview } },
+      };
+    } catch (error) {
+      return fail(error);
+    }
+  }
+  server.registerTool(
+    "review_promo_video",
+    {
+      title: "Review Promo Video",
+      description:
+        "Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Requires a widget host with app tool calls. It automatically stores a private temporary PNG of the selected frames for inspection. No design changes or export.",
+      inputSchema: reviewInput,
+      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
+    },
+    async (args) => review(args),
+  );
+  server.registerTool(
+    "plan_promo_motion",
+    {
+      title: "Plan Promo Video Motion",
+      description:
+        "Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.",
+      inputSchema: reviewInput.extend({ plan: planInput }),
+      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
+    },
+    async ({ plan, ...args }) => review(args, plan),
   );
 
   server.registerTool(
@@ -625,7 +788,10 @@ export function registerPromoVideoTools(
         }
         const options = resolvePromoExportOptions(choice, previewFormat);
         if (transparentBackground && options.format !== "webm") {
-          throw new ToolInputError("INVALID_TOOL_INPUT", "Transparent exports use social WebM.");
+          throw new ToolInputError(
+            "INVALID_TOOL_INPUT",
+            "Transparent exports use social WebM.",
+          );
         }
         const result = await client.exportPromoVideo(
           {

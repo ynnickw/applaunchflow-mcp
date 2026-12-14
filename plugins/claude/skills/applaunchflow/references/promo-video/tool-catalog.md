@@ -556,6 +556,231 @@ Input schema:
 }
 ```
 
+## plan_promo_motion
+
+Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "variantId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 16,
+      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+    },
+    "sceneIndex": {
+      "description": "Zero-based scene index, outgoing scene for a transition.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
+    },
+    "frames": {
+      "description": "Absolute 30 fps frames, instead of a strip.",
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "strip": {
+      "type": "string",
+      "enum": [
+        "transition",
+        "scenes"
+      ]
+    },
+    "format": {
+      "description": "For example social:9:16, social:16:9 or social:1:1.",
+      "type": "string"
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "gentle",
+            "punchy"
+          ]
+        },
+        "story": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "hook-first"
+          ]
+        },
+        "syncBeats": {
+          "type": "boolean"
+        },
+        "adaptFormats": {
+          "type": "boolean"
+        },
+        "focus": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sceneIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "sceneIndex",
+              "x",
+              "y"
+            ]
+          }
+        },
+        "paths": {
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sceneIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "points": {
+                "minItems": 2,
+                "maxItems": 120,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "stroke": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            },
+            "required": [
+              "sceneIndex",
+              "points",
+              "stroke"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "projectId",
+    "plan"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
+## review_promo_video
+
+Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Requires a widget host with app tool calls. It automatically stores a private temporary PNG of the selected frames for inspection. No design changes or export.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "variantId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 16,
+      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+    },
+    "sceneIndex": {
+      "description": "Zero-based scene index, outgoing scene for a transition.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
+    },
+    "frames": {
+      "description": "Absolute 30 fps frames, instead of a strip.",
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "strip": {
+      "type": "string",
+      "enum": [
+        "transition",
+        "scenes"
+      ]
+    },
+    "format": {
+      "description": "For example social:9:16, social:16:9 or social:1:1.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "projectId"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
+```
+
 ## preview_promo_video
 
 Renders one frame of a saved promo video as PNG for inspection. Selection supports a visible scene index plus relative position, or an absolute 30-fps frame. Defaults to the video's preview format. Unsaved changes are not included. Does not consume export allowance or modify the design.

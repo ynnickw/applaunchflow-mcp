@@ -32,6 +32,7 @@ const sources = [
   ['promoVideo', 'src/features/promovideo/lib/remotion/choreography/types.ts'],
   ['promoVideo', 'src/features/promovideo/lib/configSchema.ts'],
   ['promoVideo', 'src/features/promovideo/lib/remotion/utils/dimensions.ts'],
+  ['promoVideo', 'src/features/promovideo/lib/soundEffects.ts'],
   ['promoVideo', 'src/features/promovideo/lib/transitions.ts'],
   ['promoVideo', 'src/features/promovideo/lib/remotion/config/transitionNaming.ts'],
   ['promoVideo', 'src/features/promovideo/lib/remotion/motion3d/promoMotionIds.ts'],

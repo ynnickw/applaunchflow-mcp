@@ -508,6 +508,15 @@
     },
     {
       "group": "promoVideo",
+      "path": "src/features/promovideo/lib/soundEffects.ts",
+      "sha256": "b0dfc4c662061688df8832fe72a7b61b2686fdff342400b47f6d7d2151be9be2",
+      "declarations": {
+        "PROMO_SFX_PATHS": "export const PROMO_SFX_PATHS = {\n  \"closeup-pan-left\": \"promovideo/audio/sfx/closeup-pan-left.mp3\",\n  \"closeup-pan-right\": \"promovideo/audio/sfx/closeup-pan-right.mp3\",\n  \"closeup-zoom-in\": \"promovideo/audio/sfx/closeup-zoom-in.mp3\",\n  \"closeup-zoom-out\": \"promovideo/audio/sfx/closeup-zoom-out.mp3\",\n  \"cta-resolve\": \"promovideo/audio/sfx/cta-resolve.mp3\",\n  \"cta-store-confirm\": \"promovideo/audio/sfx/cta-store-confirm.mp3\",\n  \"feature-pop\": \"promovideo/audio/sfx/feature-pop.mp3\",\n  \"feature-rotate-in\": \"promovideo/audio/sfx/feature-rotate-in.mp3\",\n  \"feature-zoom-through\": \"promovideo/audio/sfx/feature-zoom-through.mp3\",\n  \"hook-brand-bloom\": \"promovideo/audio/sfx/hook-brand-bloom.mp3\",\n  \"hook-drop-bounce\": \"promovideo/audio/sfx/hook-drop-bounce.mp3\",\n  \"hook-soft-impact\": \"promovideo/audio/sfx/hook-soft-impact.mp3\",\n  \"model-drifting-tilt\": \"promovideo/audio/sfx/model-drifting-tilt.mp3\",\n  \"model-hero-launch\": \"promovideo/audio/sfx/model-hero-launch.mp3\",\n  \"model-pivot-showcase\": \"promovideo/audio/sfx/model-pivot-showcase.mp3\",\n  \"model-slow-rotate\": \"promovideo/audio/sfx/model-slow-rotate.mp3\",\n  \"multi-cascade-left\": \"promovideo/audio/sfx/multi-cascade-left.mp3\",\n  \"multi-cascade-right\": \"promovideo/audio/sfx/multi-cascade-right.mp3\",\n  \"multi-fan-out\": \"promovideo/audio/sfx/multi-fan-out.mp3\",\n  \"multi-side-settle\": \"promovideo/audio/sfx/multi-side-settle.mp3\",\n  \"text-scale-pop\": \"promovideo/audio/sfx/text-scale-pop.mp3\",\n  \"text-typewriter-ticks\": \"promovideo/audio/sfx/text-typewriter-ticks.mp3\",\n  \"text-word-shimmer\": \"promovideo/audio/sfx/text-word-shimmer.mp3\",\n  \"transition-airy-swipe\": \"promovideo/audio/sfx/transition-airy-swipe.mp3\",\n  \"transition-crossfade\": \"promovideo/audio/sfx/transition-crossfade.mp3\",\n  \"transition-push-down\": \"promovideo/audio/sfx/transition-push-down.mp3\",\n  \"transition-push-up\": \"promovideo/audio/sfx/transition-push-up.mp3\",\n  \"transition-slide-left\": \"promovideo/audio/sfx/transition-slide-left.mp3\",\n  \"transition-slide-right\": \"promovideo/audio/sfx/transition-slide-right.mp3\",\n  \"transition-wipe-right\": \"promovideo/audio/sfx/transition-wipe-right.mp3\",\n} as const;",
+        "PromoSoundEffectId": "export type PromoSoundEffectId = keyof typeof PROMO_SFX_PATHS;"
+      }
+    },
+    {
+      "group": "promoVideo",
       "path": "src/features/promovideo/lib/transitions.ts",
       "sha256": "3a9af5207ab1fed5d3b1827668b197d6bc02df53031d24a914d2d67e7dd07064",
       "declarations": {
