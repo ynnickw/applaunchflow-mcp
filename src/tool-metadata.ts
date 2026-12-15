@@ -78,7 +78,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   search_stock_photos: { ...readOnly, openWorldHint: true },
   import_stock_photo: openWorldCreate,
   store_review_snapshot: createOrAppend,
-  view_review_snapshot: readOnly,
+  // Retrieval consumes the temporary PNG. The saved design stays intact.
+  view_review_snapshot: overwriteOrDelete,
   get_layout: readOnly,
   save_layout: overwriteOrDelete,
   transform_layout: overwriteOrDelete,
