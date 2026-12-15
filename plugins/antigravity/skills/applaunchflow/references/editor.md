@@ -18,6 +18,46 @@ Keep each candidate in memory. Start with a complete Layout from the editing ref
 3. Inspect the rendered image in model context, or use `view_review_snapshot` if a snapshot ID is available. The widget does not send follow-up messages. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
 4. Stop after showing the options for a comparison request. To apply a selected change to an existing design, read its latest state again and make a scoped edit. Never create a temporary variant just to preview.
 
+## Review the exact selection
+
+- Check the live schema first. On a widget host with app tool calls, add
+  `"review":true` to `preview_layout` or a single `get_graphics_format`.
+  Immediately call `view_review_snapshot` with exactly the returned `data.review`.
+  The widget shares one temporary PNG. Only the uploading user can retrieve
+  it once within 15 minutes. Retrieval deletes the PNG immediately.
+- With browser access but no widget, use `browserPreview:true` instead of
+  `review`. Open the private `data.previewUrl` once within five minutes.
+  Inspect every image on the page. The browser renders locally without
+  uploading a PNG. Never include a bearer link in the final answer.
+- If rendering is still in progress, retry the same reference once. If the
+  host only supports direct image context, inspect those pixels. Report
+  missing pixels or substituted fonts explicitly. Never replay a save.
+- For creative exploration, compare two distinct drafts with the same real
+  captures, target, locale and screen indices. Change composition, hierarchy
+  or imagery before fine-tuning color. Examine the first three as a strip and
+  recheck problem screens individually. Keep the selected editable layout.
+- Align headline baselines, device scale and gutters where the design repeats.
+  Use intentional crops. Keep frame edges clear of accidental tangents and
+  check each UI spotlight for duplicate text underneath it.
+
+## Choose photography and panoramas
+
+Search `search_stock_photos` with a concrete subject and lighting. Compare
+Pexels and Unsplash, using `landscape` for a strip or `portrait` for a single
+screen. Inspect thumbnails when available. Choose a photo with space for
+copy and a focal point away from screen seams. A matching caption alone is
+insufficient. Use existing project assets for a read-only exploration.
+
+When project imports are in scope, provide the exact provider and
+`importInput` to `import_stock_photo`. Retain the returned path and attribution.
+For a draft, use a `panoramaBackground` update operation on
+`compose_screenshot_layout`. For saved work use `transform_layout` for
+screenshots or `transform_graphics` for social formats after reading the target.
+Set `imageUrl` and `storagePath` to the returned project path. Choose actual
+`screenIds` from this layout, or omit them for all screens. Check the affected
+screens for existing background images or gradients that hide the panorama.
+Inspect fit, vertical offset, contrast and seams across adjacent screens.
+
 ## Inspect options before choosing IDs
 
 Use `browse_editor_catalog` with a section. For long lists keep the same filters and send the returned `nextOffset` as `offset` until null. Inspect a relevant visual sheet via `preview_editor_catalog`, for example `{"sheet":"devices-3d-poses"}`. Use exact IDs and compatible finishes from the returned catalog.
@@ -56,6 +96,6 @@ Use `browse_editor_catalog` with a section. For long lists keep the same filters
 
 For a saved design, call `preview_layout` with `projectId`, `variantId` and `language`. Add `"platform":"android","displaySize":"play-high","screens":[0,1]` for the first two Google Play screens. Use **Refresh preview** if assets expire. Read `get_layout` with `generationId` before editing to obtain a fresh receipt.
 
-Inspect the actual rendering before claiming a visual check. When the widget supplies a snapshot ID, use `view_review_snapshot`. If the widget is unavailable, link the saved design in the dashboard or explain that the unsaved draft could not be inspected. Never repeat a write or export to get a preview. Check typography in the editor if a fallback font appears. Social graphics can still use `render_graphics` in preview mode.
+Inspect the actual rendering before claiming a visual check. When the widget supplies a snapshot ID, use `view_review_snapshot`. If neither widget nor browser preview works, link the saved design in the dashboard or explain that the unsaved draft could not be inspected. Never repeat a write or export to get a preview. Check typography in the editor if a fallback font appears. Social graphics can still use `render_graphics` in preview mode.
 
 Check the story at thumbnail size and inspect the result for clipped copy, unintended overlaps, frame choice, image assignments and platform overrides. Correct the saved design and recheck. Return the actual editor link and identify any sizes or locales left unverified. Label any separate local concept clearly.

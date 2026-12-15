@@ -64,6 +64,21 @@ to a saved variant and localization. A custom draft does not need a picker.
   Never pass a signed URL or invent a storage path. For a preview-only request
   without upload permission, use existing assets and built-in annotations.
 
+## Choose the frame and detail
+
+Start with a device model and matching finish from `3d_devices`. For a front
+view use zero XYZ rotations. Use calibrated handhelds or frameless crops only
+when appropriate. Do not create Classic frames via `flat`, left or right
+presets. For a copied layout, check conversion warnings and inspect every
+changed pose. Keep the original saved variant untouched during exploration.
+
+Use `spotlights_and_effects` to highlight one meaningful UI detail. Measure
+the source rectangle on the real capture in normalized coordinates. Link
+the magnifier to that device, give it a higher z-index and check the crop
+against the surrounding UI. A flat spotlight can sit above a 3D phone.
+For multiple creative directions, follow the [editor guide](editor.md)
+to review each contact sheet before choosing a layout.
+
 ## Build a draft
 
 Use this example as the input to `compose_screenshot_layout` after substituting
@@ -103,7 +118,7 @@ available paths, supported benefits and the customer's brand colors.
 1. Call `preview_layout` with `projectId`, `platform`, `device` and the full draft as `layout`. When
    working only with composition inputs, you can send `{"composition": inputs}`
    as `layout` instead. Keep all panels in the draft. The client widget renders up to six
-   screens per call. Inspect the image in context when available. If the host
+   screens per call. When supported, set `review:true` and provide `data.review` to `view_review_snapshot`. Without widgets use `browserPreview:true` instead and inspect the private link in a browser. Inspect the image in context when available. If the host
    supplies a snapshot ID, use `view_review_snapshot`. Never wait for a chat
    prompt, ask the user to click Review, or infer visual quality from JSON.
    Check the first three as a strip, line wraps, contrast, clipping, device

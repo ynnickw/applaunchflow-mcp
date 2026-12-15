@@ -84,6 +84,31 @@ test("client draft previews return only compressed private widget data and no se
     assert.equal(payload.mode, "draft");
     assert.deepEqual(payload.previewScreens, [1]);
     assert.deepEqual(payload.layouts.mobile, layout);
+    assert.equal(payload.previewReview, undefined);
+    const reviewed = await client.callTool({
+      name: "preview_layout",
+      arguments: { projectId, layout, screens: [1], review: true },
+    });
+    assert.equal(calls, 2);
+    const ref = (reviewed.structuredContent as any).data.review;
+    assert.equal(ref.projectId, projectId);
+    assert.equal(ref.waitForPreview, true);
+    assert.ok(JSON.stringify(reviewed.content).includes(ref.snapshotId));
+    const widget = JSON.parse(
+      gunzipSync(
+        Buffer.from(
+          (reviewed._meta?.layoutResult as any).payloadGzipBase64,
+          "base64",
+        ),
+      ).toString(),
+    );
+    assert.equal(widget.previewReview.snapshotId, ref.snapshotId);
+    assert.ok(widget.previewReview.expiresAt > Date.now());
+    assert.match(JSON.stringify(reviewed.content), /view_review_snapshot/);
+    assert.doesNotMatch(
+      JSON.stringify(reviewed.structuredContent),
+      /dawn.jpg|readReceipt/,
+    );
     assert.doesNotMatch(
       JSON.stringify([result.content, result.structuredContent]),
       /dawn.jpg|readReceipt/,
@@ -141,7 +166,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /layout-result-v8/,
+      /layout-result-v10/,
     );
     assert.ok(
       !tools.some((t) =>
@@ -197,6 +222,60 @@ test("one widget tool handles saved variants and rejects obsolete render options
     legacy = true;
     assert.equal((await preview({ variantId })).isError, true);
     assert.equal(calls.length, 3);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("widgetless preview uses only a one-use link on the configured dashboard", async (t) => {
+  const token = "A".repeat(43);
+  let calls = 0;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: unknown, init?: RequestInit) => {
+      assert.equal(JSON.parse(String(init?.body)).browserPreview, true);
+      return Response.json({
+        projectId,
+        draft: true,
+        variantId: null,
+        clientLayout: layout,
+        device: "phone",
+        screens: [0],
+        browserPreview:
+          ++calls === 1
+            ? { token, expiresAt: new Date(Date.now() + 300000).toISOString() }
+            : undefined,
+      });
+    },
+  );
+  const server = createAppLaunchFlowServer({
+    baseUrl: "https://dashboard.test",
+    token: "synthetic",
+  });
+  const client = new Client({ name: "local-browser", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  try {
+    const call = (review = false) =>
+      client.callTool({
+        name: "preview_layout",
+        arguments: { projectId, layout, browserPreview: true, review },
+      });
+    assert.equal((await call(true)).isError, true);
+    assert.equal(calls, 0);
+    const result = await call();
+    assert.equal(
+      (result.structuredContent as any).data.previewUrl,
+      "https://dashboard.test/mcp-assets/layout-result.html#preview=" + token,
+    );
+    assert.ok(JSON.stringify(result.content).includes(token));
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /dawn.jpg|snapshotId|synthetic|payloadGzipBase64/,
+    );
+    assert.equal((await call()).isError, true);
   } finally {
     await client.close();
     await server.close();

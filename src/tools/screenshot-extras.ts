@@ -1,3 +1,11 @@
+import {
+  browserPreviewInstructions,
+  browserPreviewLink,
+  browserPreviewOption,
+  layoutReview,
+  layoutReviewInstructions,
+  layoutReviewOption,
+} from "./review-snapshot.js";
 import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import { createHash } from "node:crypto";
@@ -25,6 +33,8 @@ export const PREVIEW_DISPLAY_SIZES = [
 ] as const;
 
 const previewSchema = z.strictObject({
+  browserPreview: browserPreviewOption,
+  review: layoutReviewOption,
   projectId: z.string().uuid(),
   variantId: z
     .string()
@@ -80,35 +90,50 @@ export function registerScreenshotExtraTools(
       title: "Preview Screenshots",
       _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. Returns no inline server images, saves or exports.",
+        "Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. No server rendering, saves or exports.",
       inputSchema: previewSchema,
     },
-    async (args) => {
+    async ({ review, ...args }) => {
       try {
+        if (review && args.browserPreview)
+          throw new ToolInputError(
+            "INVALID_TOOL_INPUT",
+            "Choose either browserPreview or review.",
+          );
         if (args.layout && args.variantId)
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
             "Supply either a draft layout or a saved variant.",
           );
         let layout = args.layout;
-        const draftResult = layout && "composition" in layout
-          ? await expandComposition(client, layout, {device: args.device, platform: args.platform})
-          : undefined;
+        const draftResult =
+          layout && "composition" in layout
+            ? await expandComposition(client, layout, {
+                device: args.device,
+                platform: args.platform,
+              })
+            : undefined;
         if (draftResult) layout = draftResult.layout;
-        const screenCount = layout && "screens" in layout ? layout.screens.length : 0;
+        const screenCount =
+          layout && "screens" in layout ? layout.screens.length : 0;
         if (
           args.screens &&
           (new Set(args.screens).size !== args.screens.length ||
-            args.screens.some(
-              (i) => args.layout && i >= screenCount,
-            ))
+            args.screens.some((i) => args.layout && i >= screenCount))
         )
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
             "Choose distinct positions within the layout.",
           );
         const result = await client.prepareScreenshotPreview(
-          draftResult ? { ...args, layout, platform: draftResult.platform, device: draftResult.device } : args,
+          draftResult
+            ? {
+                ...args,
+                layout,
+                platform: draftResult.platform,
+                device: draftResult.device,
+              }
+            : args,
         );
         const draft = !!args.layout;
         const count = result.clientLayout?.screens?.length;
@@ -133,6 +158,21 @@ export function registerScreenshotExtraTools(
           throw new Error(
             "The dashboard did not return the requested client layout. No design was changed.",
           );
+        if (args.browserPreview) {
+          return ok(
+            {
+              ...browserPreviewLink(client, result.browserPreview),
+              draft,
+              screens: result.screens,
+              screenCount: count,
+              device: result.device,
+              platform: result.platform,
+              language: result.language,
+              size: result.size,
+            },
+            browserPreviewInstructions,
+          );
+        }
         const key =
           result.formatId ??
           (result.device === "phone" ? "mobile" : result.device);
@@ -158,7 +198,9 @@ export function registerScreenshotExtraTools(
                 ? { platform: result.platform, displaySize: result.size }
                 : {}),
             };
+        const handoff = review ? layoutReview(args.projectId) : undefined;
         const layoutResult = packCatalogPayload({
+          previewReview: handoff?.widget,
           mode: draft ? "draft" : "current",
           revision: createHash("sha256")
             .update(JSON.stringify(result.clientLayout))
@@ -174,19 +216,29 @@ export function registerScreenshotExtraTools(
           draft
             ? "Unsaved draft prepared. Nothing was saved."
             : "Saved layout prepared for client preview.",
-          "Inspect the image in context if available. Use view_review_snapshot for a supplied snapshotId. Do not wait for a follow-up or claim an unseen image was reviewed.",
+          handoff
+            ? layoutReviewInstructions
+            : "Inspect the image in context if available. Use view_review_snapshot for a supplied snapshotId. Do not wait for a follow-up or claim an unseen image was reviewed.",
           editorUrl ? "Open the saved design in the editor: " + editorUrl : "",
         ]
           .filter(Boolean)
           .join(" ");
         return {
           _meta: { layoutResult },
-          content: [{ type: "text" as const, text: message }],
+          content: [
+            {
+              type: "text" as const,
+              text: handoff
+                ? message + "\n\n" + JSON.stringify({ review: handoff.review })
+                : message,
+            },
+          ],
           structuredContent: {
             success: true,
             message,
             data: {
               draft,
+              ...(handoff ? { review: handoff.review } : {}),
               editorUrl,
               previewTarget,
               screens: result.screens,

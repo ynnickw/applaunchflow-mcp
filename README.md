@@ -348,11 +348,31 @@ for the Google Play phone layout. Use `get_layout` before an edit.
 The dashboard validates access and supplies signed assets. A WebGL-capable
 widget draws the images locally. Ordinary API request limits apply. When the
 widget provides a snapshot ID, use `view_review_snapshot` to inspect the image.
+For explicit visual review, set `review: true` on `preview_layout` or
+`get_graphics_format`. On hosts with app tool calls, provide the exact
+`data.review` object to `view_review_snapshot`. The dashboard widget combines
+the selected screens in order and shares one private PNG through the same
+temporary storage used for video review. Retrieval is limited to the uploading
+user for 15 minutes. A successful read deletes the PNG from storage before returning it. If the connection drops after deletion, request a new preview. The MCP does no image rendering. Retry the same reference
+once during slow startup. A reference alone cannot verify what was rendered.
+
+For browser agents without widgets, pass `browserPreview: true` instead of
+`review: true` on either tool. Open `data.previewUrl` privately in a WebGL browser.
+Anyone holding the link can open it once within five minutes. Never publish it
+or use a third-party link inspector. The dashboard uses the fragment to retrieve
+and decrypt the layout, deletes the row on redemption and renders locally.
+Inspect all images at `main[data-preview-state="ready"]`. Treat `approximate`
+as a font warning. Request another link after an error or reload. No review PNG
+is uploaded. Unused links expire automatically and a scheduled job removes
+expired rows. This does not revoke previously downloaded images or signed assets.
+
+Apply the browser-preview migration and deploy the dashboard before enabling this workflow in the connector.
+Clients with older tool schemas can omit `review`.
 Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
 receive an editor link for saved designs. Drafts remain unsaved.
 
 This replaces the former separate preview tools. Clients that consumed inline
-image bytes must switch to widget snapshots. The screenshot preparation API
+image bytes can use widget snapshots or the browser preview. The screenshot preparation API
 requires `clientPreview: true` and returns a signed layout and selected indices.
 It never launches an export or returns rendered image URLs.
 
@@ -400,6 +420,8 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**0.17.0** adds optional widget review and single-use browser previews for screenshots and social graphics. Apply the dashboard migration for browser previews before deployment. Review PNGs are deleted on first retrieval.
 
 **0.16.1** fixes saved previews for hosts that still call `preview_screenshots` with a matching `Mcp-Name` header. Conflicting tool names are rejected before any dashboard call.
 

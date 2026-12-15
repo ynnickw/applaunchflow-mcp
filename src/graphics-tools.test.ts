@@ -49,9 +49,13 @@ test("graphics reads are language-scoped, flag derived formats and bind the rece
     async (client, calls) => {
       const read = await client.callTool({
         name: "get_graphics_format",
-        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header" },
+        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", review: true },
       });
       assert.equal(read.isError, undefined);
+      const review = (read.structuredContent as any).data.review;
+      assert.equal(review.projectId, projectId);
+      assert.equal(review.waitForPreview, true);
+      assert.equal((read._meta?.layoutResult as any).previewReview.snapshotId, review.snapshotId);
       assert.deepEqual(calls[0].query, { projectId, variantId, format: "app_store_header", language: "de" });
       assert.equal((read.structuredContent as any).data.derived, true);
       assert.match(JSON.stringify(read.content), /never saved on this variant/);
@@ -223,6 +227,57 @@ test("browse_social_templates returns template names and format export rules", a
       assert.deepEqual(data.templates, [{ id: "social-clean", name: "Clean", description: "Minimal" }]);
       assert.equal(data.formats[0].opaqueExport, "png");
       assert.match(JSON.stringify(result.content), /app_store_header 3840x1646 PNG only, no alpha/);
+    },
+  );
+});
+
+test("widgetless graphics preview preserves the editing receipt and selected format", async (t) => {
+  const token = "A".repeat(43);
+  await withServer(
+    t,
+    (call) => {
+      assert.equal(call.query.browserPreview, "true");
+      return Response.json({
+        variantId,
+        language: "de",
+        graphics: [{ format: "app_store_header", layout }],
+        browserPreview: {
+          token,
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+        },
+      });
+    },
+    async (client, calls) => {
+      const args = {
+        generationId: projectId,
+        variantId,
+        language: "de",
+        format: "app_store_header",
+        browserPreview: true,
+      };
+      assert.equal(
+        (
+          await client.callTool({
+            name: "get_graphics_format",
+            arguments: { ...args, review: true },
+          })
+        ).isError,
+        true,
+      );
+      assert.equal(calls.length, 0);
+      const result = await client.callTool({
+        name: "get_graphics_format",
+        arguments: args,
+      });
+      const data = (result.structuredContent as any).data;
+      assert.equal(
+        data.previewUrl,
+        "https://dashboard.applaunchflow.com/mcp-assets/layout-result.html#preview=" +
+          token,
+      );
+      assert.equal(data.readBeforeEditSatisfied, true);
+      assert.equal(data.browserPreview, undefined);
+      assert.equal(result._meta?.layoutResult, undefined);
     },
   );
 });
