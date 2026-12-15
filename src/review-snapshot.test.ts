@@ -45,15 +45,12 @@ test("review snapshots expose an app-only upload and return image content to the
       (upload._meta?.ui as { visibility: string[] }).visibility,
       ["app"],
     );
-    assert.equal(
-      tools.find((tool) => tool.name === "view_review_snapshot")?.annotations
-        ?.readOnlyHint,
-      true,
-    );
-    assert.equal(
-      tools.find((tool) => tool.name === "view_review_snapshot")?.outputSchema,
-      undefined,
-    );
+    const reader = tools.find((tool) => tool.name === "view_review_snapshot")!;
+    assert.equal(reader.annotations?.readOnlyHint, false);
+    assert.equal(reader.annotations?.destructiveHint, true);
+    assert.equal(reader.annotations?.idempotentHint, false);
+    assert.equal(reader.annotations?.openWorldHint, false);
+    assert.equal(reader.outputSchema, undefined);
     const stored = await client.callTool({
       name: "store_review_snapshot",
       arguments: { projectId, png: "iVBORw0KGgo=" },
