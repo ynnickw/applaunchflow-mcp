@@ -34,4 +34,4 @@ For delivery, use `render_graphics(mode: "export")`. Native-size/export rules co
 
 Preview images serve inspection, not store submission. If details look soft, improve preview resolution where the tool supports it and inspect the exported native file before asserting quality.
 
-See [App Store headers and creative adaptation](graphics/store-creatives.md) for store-specific composition and output rules; [the tool catalog](graphics/tool-catalog.md) covers every input.
+See [App Store headers and creative adaptation](graphics/store-creatives.md) for store-specific composition and output rules; [the tool catalog](graphics/tool-catalog.md) lists required inputs.

@@ -34,4 +34,4 @@ For explicit recapture of screenshots already bound to stable paths, upload_scre
 
 For partial uploads, use per-file results and recovery fields (sourceIndex/fileIndex/pendingUpload/pendingOverwrite/folderAssigned where supplied). Don't replay the whole batch after uncertain success. On a conflict, inspect existing assets/references; on rate limits honor retry guidance; on quota/plan errors stop repeating and explain the account action required. Don't expose signed grants or credentials in ordinary replies.
 
-See [the complete asset tool catalog](assets/tool-catalog.md) for file categories, scope fields and transfer inputs. The related [screenshot recipes](screenshots/edit-recipes.md) explain binding uploaded captures to existing frames.
+See [the asset tool index](assets/tool-catalog.md) for file categories, scope fields and transfer inputs. The related [screenshot recipes](screenshots/edit-recipes.md) explain binding uploaded captures to existing frames.

@@ -37,8 +37,8 @@ By default in widget hosts, `get_layout`, `transform_layout`, and `save_layout` 
 
 Without widgets, use `preview_layout` with `browserPreview:true` to inspect the private link in a browser. When neither client preview is available, share the editor link for a saved design and disclose that you could not inspect the image. Leave drafts unsaved.
 
-For requested store files, check `get_plan_usage` first. If access or quota is insufficient, link the exact saved variant and tell the user to choose **Export** in the dashboard. Otherwise discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. If the plan or quota blocks a render, share `error.recovery.dashboardUrl` and stop.
+For requested store files, check `get_plan_usage` first. If access or quota is insufficient, link the exact saved variant and tell the user to choose **Export** in the dashboard. Otherwise discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact file link. If the plan or quota blocks a render, share `error.recovery.dashboardUrl` and stop.
 
 After an uncertain export response, keep the same key. Failed/indeterminate jobs need diagnosis before a new export. Do not call the package export just to inspect an edit.
 
-See [edit recipes](screenshots/edit-recipes.md) for common requests and [the complete tool catalog](screenshots/tool-catalog.md) for supported inputs.
+See [edit recipes](screenshots/edit-recipes.md) for common requests and [the tool index](screenshots/tool-catalog.md) for supported inputs.

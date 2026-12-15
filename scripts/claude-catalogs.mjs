@@ -60,9 +60,20 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
           const tool = tools.get(name);
           assert.ok(tool, `Unknown or private documented tool ${name}`);
           documented.add(name);
+          // Claude already gets the full schemas from tools/list. Keep the
+          // directory package small and let its live connector own the contract.
+          if (plugin === "claude") {
+            const fields = tool.inputSchema.required ?? [];
+            const inputs = fields.length
+              ? " (" + fields.join(", ") + ")"
+              : "";
+            return "## " + name + "\n\n" + tool.title + inputs + "\n";
+          }
           return `## ${name}\n\n${catalogProse(tool.description || tool.title)}\n\nInput schema:\n\n\`\`\`json\n${JSON.stringify(documentedSchema(tool.inputSchema), null, 2)}\n\`\`\`\n`;
         });
-        const header = source
+        const header = plugin === "claude"
+          ? "# " + entry.name + " tools\n\nRequired fields appear in parentheses. See the live tool for options and conditional inputs."
+          : source
           .slice(0, source.indexOf("\n## "))
           .trimEnd()
           .replace(
