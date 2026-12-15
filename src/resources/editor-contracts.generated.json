@@ -701,7 +701,7 @@
     {
       "group": "shared",
       "path": "src/shared/validation/schemas.ts",
-      "sha256": "0e73e8947db348b06431a3aff2ea41e90da5cd0c63c53772fd00700d7e36b0e9",
+      "sha256": "3e6837d446458ab6aedb09b4c21e1005074d218c786988102feb9b842689f0ef",
       "declarations": {
         "appPlatformSchema": "export const appPlatformSchema = z.enum([\"ios\", \"android\", \"both\"]);",
         "languageCodeSchema": "export const languageCodeSchema = z.enum([\n  \"en\",\n  \"en-GB\",\n  \"en-AU\",\n  \"en-CA\",\n  \"es\",\n  \"es-MX\",\n  \"fr\",\n  \"fr-CA\",\n  \"de\",\n  \"it\",\n  \"pt\",\n  \"pt-BR\",\n  \"ja\",\n  \"ko\",\n  \"zh-CN\",\n  \"zh-TW\",\n  \"nl\",\n  \"ru\",\n  \"ar\",\n  \"tr\",\n  \"pl\",\n  \"sv\",\n  \"no\",\n  \"da\",\n  \"fi\",\n  \"cs\",\n  \"hi\",\n  \"hu\",\n  \"ro\",\n  \"uk\",\n  \"el\",\n  \"he\",\n  \"id\",\n  \"ms\",\n  \"th\",\n  \"vi\",\n  \"fil\",\n  \"hr\",\n  \"sk\",\n  \"ca\",\n  \"bn\",\n  \"gu\",\n  \"kn\",\n  \"ml\",\n  \"mr\",\n  \"or\",\n  \"pa\",\n  \"sl\",\n  \"ta\",\n  \"te\",\n  \"ur\",\n]);"
