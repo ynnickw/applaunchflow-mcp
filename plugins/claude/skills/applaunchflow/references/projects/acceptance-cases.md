@@ -12,7 +12,7 @@ These are workflow examples, not claims of live validation. Resolve real IDs fro
 | Upload a screenshot | Upload to the selected device/platform | Per-file success/path; does not imply an existing frame was changed |
 | Put this upload into screen 2 | Read screen 1's frame ID → bind its path → preview | Existing frame filled with the requested source |
 | Use German captures | Explicit locale folder/sources → assignment preview → scoped apply | Correct language and multi-device mappings, with nulls retained |
-| Export the edited design | Feature-specific export and status flow | Completed output and valid returned download, not just a job ID |
+| Export the edited design | Feature-specific export and status flow | Completed output and valid returned file, not just a job ID |
 | Export times out | Recover using same idempotency key or known job | No duplicate charged jobs; honest terminal state |
 | Quota/plan rejects an operation | Inspect get_plan_usage/recovery | Explain relevant account action; no unchanged retries |
 | Delete old files | Resolve requested paths; inspect references and replacement status | Only the explicitly requested unused files removed; no implied restoration |

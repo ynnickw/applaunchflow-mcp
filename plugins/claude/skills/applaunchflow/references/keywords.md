@@ -18,4 +18,4 @@ Use `remove_keywords` and `remove_keyword_competitors` only for the selected req
 
 The iOS keywords field belongs to [store copy](store-copy.md); adding a tracked keyword does not edit that field or publish metadata. Alerts, competitor gap analysis and CSV export remain dashboard workflows unless the live capability catalog says otherwise.
 
-See [the complete keyword tool catalog](keywords/tool-catalog.md) for scope/filter fields and supported history inputs.
+See [the keyword tool index](keywords/tool-catalog.md) for scope/filter fields and supported history inputs.
