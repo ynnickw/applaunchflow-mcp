@@ -421,6 +421,8 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
+**0.17.1** marks snapshot retrieval as a one-time action because it consumes the temporary PNG. Saved designs and source assets stay intact.
+
 **0.17.0** adds optional widget review and single-use browser previews for screenshots and social graphics. Apply the dashboard migration for browser previews before deployment. Review PNGs are deleted on first retrieval.
 
 **0.16.1** fixes saved previews for hosts that still call `preview_screenshots` with a matching `Mcp-Name` header. Conflicting tool names are rejected before any dashboard call.
