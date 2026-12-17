@@ -213,15 +213,10 @@ test("capabilities only list registered tools and give per-project dashboard lin
   const byFeature = Object.fromEntries(
     caps.notAvailableViaMcp.map((entry) => [entry.feature, entry.dashboardUrl]),
   );
-  assert.equal(byFeature["A/B tests"], `${BASE}/app/${PROJECT}?section=abtests`);
-  assert.equal(
-    byFeature["Publishing to App Store Connect / Google Play"],
-    `${BASE}/app/${PROJECT}`,
-  );
+  assert.equal(byFeature["Store connections"], BASE+"/app/"+PROJECT+"?section=connections");
+  assert.deepEqual(caps.areas.find(area=>area.id==="stores")?.tools, ["inspect_store","prepare_store_change","apply_store_change"]);
   assert.equal(byFeature["Billing and plans"], `${BASE}/`);
   for (const feature of [
-    "Custom product pages and Apple product page assets",
-    "Reviews",
     "App icon (Icon Composer)",
     "Website builder",
     "Export history",

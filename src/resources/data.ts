@@ -352,7 +352,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "get_store_listing",
       ],
       notes:
-        "Use generate_store_listing only for a requested new draft. update_store_listing merges the supplied fields. Verify store-specific character limits. Publishing the text to the stores happens in the dashboard.",
+        "Use generate_store_listing only for a requested new draft. update_store_listing merges the supplied fields. Verify store-specific character limits. Inspect locales, prepare_store_change, confirm with the user and apply_store_change.",
     },
     {
       name: "Website draft",
@@ -388,6 +388,6 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     "Do not regenerate styles or promo candidates just to reopen a picker; reuse the previous galleryUrl/pickerUrl.",
     "Do not invent fresh positions or styling for new screens when the user wants to keep the current design; copy values from neighbouring screens.",
     "Do not report success for composition edits without re-reading the result.",
-    "Do not attempt store publishing, A/B tests, custom product pages, reviews, icon artwork, website design and publishing or billing through other tools; send the dashboard link from get_capabilities.",
+    "Use inspect_store, prepare_store_change and apply_store_change for supported store work. Do not attempt icon artwork, website design and publishing or billing through other tools; send the dashboard link from get_capabilities.",
   ],
 };

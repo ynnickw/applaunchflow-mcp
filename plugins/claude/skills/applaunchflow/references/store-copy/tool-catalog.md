@@ -17,3 +17,15 @@ Update Store Listing Text (projectId)
 ## translate_store_listing
 
 Translate Store Listing Text (projectId, targetLanguages)
+
+## inspect_store
+
+Inspect a linked store (projectId, provider)
+
+## prepare_store_change
+
+Preview a store change (projectId, provider, change)
+
+## apply_store_change
+
+Apply an approved store change (approvalId, token, exportRequired, confirmed)

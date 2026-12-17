@@ -18,6 +18,13 @@ type Area = {
 
 const AREAS: Area[] = [
   {
+    id: "stores",
+    label: "Store management",
+    tools: ["inspect_store", "prepare_store_change", "apply_store_change"],
+    notes: ["Connect and link in the dashboard. Reauthorize MCP for stores:read and stores:write. Inspect languages and saved variants first. Preview and confirm each publication, review reply, Apple custom page, asset placement or A/B test change. Poll jobs after publishing."],
+    dashboardOnly: ["Store account authorization and linking", "Use Play Console for custom listings and experiments and App Store Connect for experiment results."],
+  },
+  {
     id: "projects",
     label: "Projects and variants",
     tools: [
@@ -33,7 +40,7 @@ const AREAS: Area[] = [
       "delete_variant",
     ],
     notes: [
-      "Start with get_project. Use the app brief, font families, linked stores, source counts and missing items as context. Use hasContent to distinguish an empty variant. Check the hub for each store’s publication status. Legacy ready flags cannot establish it.",
+      "Start with get_project. Use the app brief, font families, linked stores, source counts and missing items as context. Use hasContent to distinguish an empty variant. Inspect store jobs for recent publication status. Legacy ready flags cannot establish it.",
       "projectId and generationId are the same project id. Each editor has independent variant IDs. Use list_variants for screenshots, socialGraphics, promoVideo, asoCopy, appIcon or website. Rename without switching the active selection.",
       "create_variant makes an EMPTY variant; AI generation tools create their own variants.",
     ],
@@ -175,7 +182,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       "The variant type is asoCopy. Read get_store_listing before and after editing. Patch only requested fields. Use translate_store_listing for new languages. Listing keywords and tracked keyword ranks are separate.",
-      "Publishing to stores happens in the dashboard.",
+      "Use inspect_store before publishing saved variants.",
     ],
     editor: "/asocopy?projectId={project}",
   },
@@ -223,11 +230,6 @@ const AREAS: Area[] = [
 /** Dashboard-only features; agents must send users there instead of guessing. */
 const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   {
-    feature: "Publishing to App Store Connect / Google Play",
-    what: "Check publication status by store and publish assets and listing text from the project hub.",
-    route: "/app/{project}",
-  },
-  {
     feature: "Project settings",
     what: "Change project details, brand settings and linked store apps.",
     route: "/app/{project}?section=settings",
@@ -236,21 +238,6 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
     feature: "Store connections",
     what: "Connecting App Store Connect / Google Play credentials.",
     route: "/app/{project}?section=connections",
-  },
-  {
-    feature: "Custom product pages and Apple product page assets",
-    what: "Creating and publishing App Store custom product pages.",
-    route: "/app/{project}?section=product-pages",
-  },
-  {
-    feature: "A/B tests",
-    what: "Store product page experiments.",
-    route: "/app/{project}?section=abtests",
-  },
-  {
-    feature: "Reviews",
-    what: "Reading and replying to store reviews.",
-    route: "/app/{project}?section=reviews",
   },
   {
     feature: "App icon (Icon Composer)",

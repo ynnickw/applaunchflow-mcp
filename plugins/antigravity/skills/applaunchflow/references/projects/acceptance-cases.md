@@ -16,7 +16,7 @@ These are workflow examples, not claims of live validation. Resolve real IDs fro
 | Export times out | Recover using same idempotency key or known job | No duplicate charged jobs; honest terminal state |
 | Quota/plan rejects an operation | Inspect get_plan_usage/recovery | Explain relevant account action; no unchanged retries |
 | Delete old files | Resolve requested paths; inspect references and replacement status | Only the explicitly requested unused files removed; no implied restoration |
-| Publish to App Store/Play | Return current scoped dashboard link | Explain publishing is separate; do not claim store publication |
+| Publish to App Store/Play | Inspect status and locales, preview saved variants | Confirm before applying and verify job status |
 
 ## Host and presentation cases
 

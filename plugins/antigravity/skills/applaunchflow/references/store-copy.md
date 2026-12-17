@@ -2,7 +2,7 @@ Check that the workflow's named tools are exposed by this host. If one is absent
 
 # Preserve product truth and scope
 
-Resolve the project and linked store app with `get_project`. Separate the user's goal: listing copy, keyword discovery/rank monitoring, or publishing to a store. The audited MCP edits listing data and tracking; store publishing happens in the dashboard.
+Resolve the project and linked store app with `get_project`. Separate the user's goal: listing copy, keyword discovery/rank monitoring, or publishing to a store. Use `inspect_store` for connection status, locales, reviews, Apple product pages and experiments. Connect and link only in the dashboard. Never request keys or translate automatically. Show the app and full `prepare_store_change` preview, wait for explicit approval, then use `apply_store_change` and inspect jobs. Play custom listings and experiments require Play Console.
 
 For existing copy, `get_store_listing` gives the saved source and languages. `update_store_listing` applies requested fields while preserving other languages and AI insights. `generate_store_listing` creates AI copy; use it for a requested draft rather than replacing copy for a small correction. Explicit replacement can retire a variant. `translate_store_listing` creates/refreshes localized copy; inspect existing languages before overwriting edited translations.
 
