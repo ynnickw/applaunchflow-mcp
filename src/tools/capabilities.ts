@@ -21,7 +21,7 @@ const AREAS: Area[] = [
     id: "stores",
     label: "Store management",
     tools: ["inspect_store", "prepare_store_change", "apply_store_change"],
-    notes: ["Connect and link in the dashboard. Reauthorize MCP for stores:read and stores:write. Inspect languages and saved variants first. Preview and confirm each publication, review reply, Apple custom page, asset placement or A/B test change. Poll jobs after publishing."],
+    notes: ["Connect and link in the dashboard. Reauthorize MCP for stores:read and stores:write. Inspect supported actions, builds, versions and languages first. Upload signed builds, manage drafts, submit versions and control rollouts with the same tools on both stores. Play requires an explicit fraction, with 1 for full rollout. Never automate the browser. Preview and confirm each publication, review reply, Apple custom page, asset placement or A/B test change. Poll jobs after publishing."],
     dashboardOnly: ["Store account authorization and linking", "Use Play Console for custom listings and experiments and App Store Connect for experiment results."],
   },
   {

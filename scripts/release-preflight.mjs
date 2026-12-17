@@ -83,6 +83,10 @@ function preflight() {
     throw new Error(
       "No dashboard checkout found. Set APPLAUNCHFLOW_DASHBOARD_PATH to the dashboard commit being released.",
     );
+  const releaseSchema = "src/shared/store/release-contract.ts";
+  if (readFileSync(resolve(dashboard, releaseSchema), "utf8") !==
+      readFileSync(resolve(root, "src/tools/release-contract.ts"), "utf8"))
+    throw new Error("Store release schema differs from the dashboard. Sync and review the contract before releasing.");
   const check = spawnSync(
     process.execPath,
     [resolve(root, "scripts/sync-editor-reference.mjs"), "--check"],

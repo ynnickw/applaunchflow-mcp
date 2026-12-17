@@ -11,3 +11,6 @@ Keep app capabilities and claims grounded in user/project input. Respect the too
 For keyword research or monitoring, use the separate [keyword tracking skill](keywords.md). Do not confuse changing the stored iOS keywords text field with adding tracked search terms.
 
 See [the store-copy tool catalog](store-copy/tool-catalog.md) for fields and language inputs. Preview exact proposed copy and character counts when a limit is close. Say that copy was saved in AppLaunchFlow, not published to a store.
+
+
+Use `inspect_store` with versions or builds for releases. Preview each change and confirm the app, build, release timing and audience. Play requires an explicit rollout fraction, with 1 for the whole track. Stage signed builds only after approval. Never disclose signed URLs or use browser automation. Inspect Apple experiments for test states and treatments. A completed test alone does not establish a winner.

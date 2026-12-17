@@ -315,6 +315,21 @@ Use `inspect_store` to check status, available locales and editable Apple versio
 
 For publication, review replies, Apple custom pages, asset placement and experiments, show the app and exact `prepare_store_change` selection. Wait for explicit confirmation before passing the unchanged approval to `apply_store_change`. Approvals expire after ten minutes. Retry with the same approval ID. Screenshot publishing consumes an API export. Check jobs for completion. Play custom listings and experiments require Play Console. Check Apple experiment results in App Store Connect.
 
+### Releases with the same three tools
+
+Start with `inspect_store` and the project's provider. The status response lists supported actions. Use `builds` and `versions` to select a target, then prepare and confirm each change separately. No browser automation is used.
+
+| Step | Apple | Google Play |
+| --- | --- | --- |
+| Upload a signed build | `upload-build` with an IPA, version string and build number | `upload-build` with an AAB, track and version code creates a draft |
+| Use an existing build | `create-version`, then `attach-build` after processing | `create-version` with track and version code. The version string names the draft |
+| Submit | `submit-version` with a version ID. Check manual, automatic or scheduled release mode first | `submit-version` with track, version code and explicit fraction. Use 0.1 for 10% or 1 for full rollout |
+| Roll out | `set-rollout` enables, pauses, resumes or completes phased release. Use `release-version` for an approved manual release | `set-rollout` pauses, resumes, increases or completes a staged rollout |
+
+Build uploads require private staging configured on the dashboard. Provide the signed file size (up to 256 MiB) and SHA-256 hex digest. After approval, PUT the exact bytes with the returned headers, then apply the approval. Keep signed URLs and tokens out of chat. Verify store state after submission.
+
+For Apple, inspect `experiments` for test IDs and treatments. Draft edits, submission, start and stop are separate actions. Check conversion results in App Store Connect. Never infer a winning treatment from the test state.
+
 ## Scope, plans and limits
 
 `get_capabilities` lists, per area, the tools this server exposes and the

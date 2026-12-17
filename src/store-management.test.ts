@@ -84,4 +84,38 @@ test("store tools guide setup, scope external changes and retry the same approva
     assert.match(JSON.stringify(result.structuredContent), /rendering/);
   }
   assert.equal(calls.length, 4);
+  for (const [provider, change] of [
+    ["apple", { action: "submit-version", target: { versionId: "v1" } }],
+    [
+      "google_play",
+      {
+        action: "submit-version",
+        target: { track: "production", versionCode: "23" },
+        fraction: 0.1,
+      },
+    ],
+    ["apple", { action: "stop-test", experimentId: "test1" }],
+    [
+      "google_play",
+      {
+        action: "create-version",
+        versionString: "2.0",
+        track: "beta",
+        versionCode: "23",
+      },
+    ],
+  ]) {
+    const result = await call("prepare_store_change", {
+      projectId,
+      provider,
+      change,
+    });
+    assert.equal(result.isError, undefined);
+  }
+  assert.equal(calls.length, 8);
+  await call("prepare_store_change", {
+    ...base,
+    change: { action: "stop-test", experimentId: "test1" },
+  });
+  assert.equal(calls.length, 8);
 });
