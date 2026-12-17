@@ -81,20 +81,16 @@ to review each contact sheet before choosing a layout.
 
 ## Build a draft
 
-Use this example as the input to `compose_screenshot_layout` after substituting
-available paths, supported benefits and the customer's brand colors.
+For a gardening app, try this draft with `compose_screenshot_layout`.
+Use real asset paths and verified benefits. Set `direction` to `greenhouse`
+and use `colors` to map #143e2b to the brand green #173f38.
+Supply these entries in `panels` in story order.
 
-```json
-{
-  "direction": "greenhouse",
-  "colors": {"#143e2b": "#173f38"},
-  "panels": [
-    {"panel": 2, "sources": ["mobile/ios/today.png"], "copy": ["Water on\ntime"]},
-    {"panel": 1, "copy": ["Fresh\nherbs", "YOUR KITCHEN GARDEN"], "artwork": {"feature": "illustrations/basil.png"}},
-    {"panel": 3, "sources": ["mobile/ios/growth.png"], "copy": ["See new\nleaves"], "artwork": {"ruler": {"annotationId":"sprig","primaryColor":"#173f38"}}}
-  ]
-}
-```
+- Panel 2 opens with today's schedule in `sources` and “Water on time” in `copy`.
+- Panel 1 pairs “Fresh herbs” and “YOUR KITCHEN GARDEN” with a basil illustration
+  in the `feature` field of `artwork`.
+- Panel 3 pairs a growth capture with “See new leaves”. In `artwork`, set the
+  `ruler` annotation ID (`annotationId`) to `sprig` and `primaryColor` to #173f38.
 
 - `panel` numbers are one-based. Supply 1–10 panels in story order. Keep
   linked spreads together. Repeat or omit independent panels as needed.
@@ -108,7 +104,7 @@ available paths, supported benefits and the customer's brand colors.
   Divide left and width by image width, top and height by image height.
   A 600 × 200 row at (100, 800) on a 1000 × 2000 capture gives
   `{"x":0.1,"y":0.4,"width":0.6,"height":0.1}`. Check for clipped controls.
-- For finer placement, edit the returned `data.layout` in memory. Consult the
+- For finer placement, edit the returned `layout` in `data` in memory. Consult the
   layout schema and inspect `browse_editor_catalog` and `preview_editor_catalog`
   before choosing new devices or elements. Keep layers separate. On an older
   connector use the [editor workflow](editor.md) with a complete native Layout.
@@ -118,7 +114,7 @@ available paths, supported benefits and the customer's brand colors.
 1. Call `preview_layout` with `projectId`, `platform`, `device` and the full draft as `layout`. When
    working only with composition inputs, you can send `{"composition": inputs}`
    as `layout` instead. Keep all panels in the draft. The client widget renders up to six
-   screens per call. When supported, set `review:true` and provide `data.review` to `view_review_snapshot`. Without widgets use `browserPreview:true` instead and inspect the private link in a browser. Inspect the image in context when available. If the host
+   screens per call. When supported, set `review:true` and provide `review` in `data` to `view_review_snapshot`. Without widgets use `browserPreview:true` instead and inspect the private link in a browser. Inspect the image in context when available. If the host
    supplies a snapshot ID, use `view_review_snapshot`. Never wait for a chat
    prompt, ask the user to click Review, or infer visual quality from JSON.
    Check the first three as a strip, line wraps, contrast, clipping, device
