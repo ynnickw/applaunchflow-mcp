@@ -176,9 +176,31 @@ test("the shipped skill passes dashboard asset bindings unchanged", async (t) =>
     ),
     "utf8",
   );
-  const source = compositionSchema.parse(
-    JSON.parse(guide.split("```json")[1].split("```")[0]),
-  );
+  // The directory guide uses prose. Supply concrete project assets here.
+  const example = guide.split(/^## /m).find((section) => section.startsWith("Build a draft"));
+  assert.ok(example, "Missing draft example in the Claude guide");
+  assert.match(example, /Panel 2.*`sources`.*Panel 1.*`feature`.*Panel 3.*`ruler`/s);
+  const source = compositionSchema.parse({
+    direction: "greenhouse",
+    colors: { "#143e2b": "#173f38" },
+    panels: [
+      { panel: 2, sources: ["mobile/ios/today.png"], copy: ["Water on\ntime"] },
+      {
+        panel: 1,
+        copy: ["Fresh\nherbs", "YOUR KITCHEN GARDEN"],
+        artwork: { feature: "illustrations/basil.png" },
+      },
+      {
+        panel: 3,
+        sources: ["mobile/ios/growth.png"],
+        copy: ["See new\nleaves"],
+        artwork: { ruler: { annotationId: "sprig", primaryColor: "#173f38" } },
+      },
+    ],
+  });
+  for (const value of [source.direction, "#143e2b", "#173f38", "sprig"]) {
+    assert.ok(value && example.includes(value), `Guide is missing ${value}`);
+  }
   await data(name, source);
   assert.deepEqual(calls[0].body.source, source);
   assert.equal(calls.length, 1);
