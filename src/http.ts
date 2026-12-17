@@ -493,7 +493,7 @@ export function createHttpServer() {
       json(response, 200, {
         resource: resourceIdentifier(request),
         authorization_servers: [dashboardBaseUrl()],
-        scopes_supported: REQUIRED_SCOPES,
+        scopes_supported: [...REQUIRED_SCOPES, "stores:read", "stores:write"],
         bearer_methods_supported: ["header"],
         resource_documentation: `${dashboardBaseUrl()}/docs/mcp`,
       });

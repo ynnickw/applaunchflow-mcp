@@ -7,7 +7,7 @@ them.
 ## Claude Code and Cowork plugin
 
 - **Repository:** `https://github.com/ynnickw/applaunchflow-mcp`
-- **Path within repository:** repository root (leave blank)
+- **Path within repository:** `plugins/claude` for the directory package
 - **Homepage:** `https://dashboard.applaunchflow.com/docs/mcp`
 - **Name:** AppLaunchFlow
 - **Description:** Create and edit app-store screenshots, social graphics,
@@ -23,10 +23,10 @@ them.
      the AppLaunchFlow dashboard.
   4. Create animated device-only videos for phones, tablets, and laptops and refine their motion,
      timing, overlays, and audio.
-- **Plugin manifest:** `.claude-plugin/plugin.json`
-- **Bundled MCP configuration:** `.mcp.json`
+- **Plugin manifest:** `plugins/claude/.claude-plugin/plugin.json`
+- **Bundled MCP configuration:** `plugins/claude/.mcp.json`
 
-Validate before submission with `claude plugin validate . --strict`.
+Validate before submission with `claude plugin validate plugins/claude --strict`.
 
 ## Connector directory listing
 
@@ -35,7 +35,7 @@ Validate before submission with `claude plugin validate . --strict`.
 - **Name:** AppLaunchFlow
 - **Slug:** `applaunchflow`
 - **Tagline:** Create launch visuals from your app screenshots
-- **Description:** AppLaunchFlow turns uploaded app screenshots into polished launch assets directly from Claude. Create and edit App Store and Google Play screenshot sets, generate social graphics in six common formats, compare and select promo-video concepts, and create device-only videos. AppLaunchFlow opens visual pickers in the browser whenever a design choice needs human review. Access is scoped to the connected AppLaunchFlow account through OAuth 2.1 with PKCE.
+- **Description:** AppLaunchFlow turns uploaded app screenshots into polished launch assets directly from Claude. Create and edit App Store and Google Play screenshot sets, generate social graphics in six common formats, compare and select promo-video concepts, and create device-only videos. AppLaunchFlow opens visual pickers in the browser whenever a design choice needs human review. Access is scoped to the connected AppLaunchFlow account through OAuth 2.1 with PKCE. With separate permission, inspect store data, publish listings, reply publicly, manage Apple experiments and release signed app builds after confirmation.
 - **Categories:** Design; Productivity; Sales and marketing
 - **Company:** Yannick Westermann Labs
 - **Website:** `https://www.applaunchflow.com`
@@ -75,6 +75,15 @@ Validate before submission with `claude plugin validate . --strict`.
 ## Review notes
 
 - All tools provide explicit titles, structured output schemas, and centralized `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` annotations.
-- Mutating project tools do not publish to third-party services. Remote HTTPS asset ingestion is marked open-world because it fetches user-supplied URLs.
+- Store tools contact Apple and Google. Applying a change can publish external content or release a build to users. The apply tool is annotated as destructive and open-world.
 - Destructive tools are explicitly annotated, and the connector instructions require confirmation before deletion, clearing, or irreversible replacement.
 - Composition-sensitive edits require a fresh, token-bound, target-bound read receipt before the server accepts a write.
+
+## Store management update for MCP 0.18.0
+
+Notify reviewers of the expanded external actions and OAuth permissions. The hosted endpoint is unchanged. The project owner connects Apple or Google in the dashboard. Store credentials stay there.
+
+- `inspect_store` needs `stores:read` to read app versions, builds, reviews and linked store state.
+- `prepare_store_change` and `apply_store_change` additionally need `stores:write`. Show the exact app and audience and request confirmation before applying. Changes include public replies, replacing listings, deleting Apple assets or pages and releasing builds.
+- Signed builds pass through private storage. Approval and upload URLs expire in ten minutes. Staged files are removed after processing, with a one-day lifecycle rule for abandoned uploads.
+- Reviewer test on a synthetic project — check connection status, verify missing permissions require reconnection, and preview a draft without applying it. Never use a production release to test approval.

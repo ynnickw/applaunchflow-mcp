@@ -37,6 +37,9 @@ const openWorldCreate: ToolAnnotations = {
 };
 
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
+  inspect_store: { ...readOnly, openWorldHint: true },
+  prepare_store_change: { ...readOnly, openWorldHint: true, idempotentHint: false },
+  apply_store_change: { ...overwriteOrDelete, openWorldHint: true },
   get_editing_reference: readOnly,
   browse_editor_catalog: readOnly,
   preview_editor_catalog: readOnly,
@@ -227,6 +230,19 @@ const OAUTH_SECURITY_SCHEME = {
 };
 
 
+function securitySchemeFor(name: string) {
+  if (!["inspect_store", "prepare_store_change", "apply_store_change"].includes(name))
+    return OAUTH_SECURITY_SCHEME;
+  return {
+    ...OAUTH_SECURITY_SCHEME,
+    scopes: [
+      ...OAUTH_SECURITY_SCHEME.scopes,
+      "stores:read",
+      ...(name === "inspect_store" ? [] : ["stores:write"]),
+    ],
+  };
+}
+
 const GENERIC_OUTPUT_SCHEMA = {
   success: z.boolean(),
   // Cursor validates structuredContent before forwarding it to embedded apps.
@@ -349,7 +365,7 @@ export function installToolMetadataPolicy(
         _meta: {
           ...existingMeta,
           ...(options.hosted
-            ? { securitySchemes: [OAUTH_SECURITY_SCHEME] }
+            ? { securitySchemes: [securitySchemeFor(name)] }
             : {}),
         },
       } as never,

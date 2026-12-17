@@ -8,7 +8,7 @@ not submit until every unchecked item has live evidence.
 - **Name:** AppLaunchFlow
 - **Category:** Design
 - **Short description:** Create app-store screenshots, social graphics, and AI or device-only videos.
-- **Long description:** AppLaunchFlow turns uploaded app screenshots into polished launch assets without leaving ChatGPT or Codex. Create and edit App Store and Google Play screenshot sets, generate social graphics in six common formats, produce promo-video concepts, and create device-only videos. Every operation is scoped to the AppLaunchFlow account connected through OAuth, and visual pickers open in the browser when a design choice needs human review.
+- **Long description:** AppLaunchFlow turns uploaded app screenshots into polished launch assets without leaving ChatGPT or Codex. Create and edit App Store and Google Play screenshot sets, generate social graphics in six common formats, produce promo-video concepts, and create device-only videos. Every operation is scoped to the AppLaunchFlow account connected through OAuth, and visual pickers open in the browser when a design choice needs human review. With separate permission, inspect store data, publish listings, reply publicly, manage Apple experiments and release signed app builds after confirmation.
 - **Website:** `https://www.applaunchflow.com`
 - **Support:** `https://dashboard.applaunchflow.com/docs/mcp`
 - **MCP URL:** `https://mcp.applaunchflow.com/mcp`
@@ -18,7 +18,7 @@ not submit until every unchecked item has live evidence.
 - **Logo:** `../../applaunchflow/public/favicon.png` (885 x 885 PNG)
 - **MCP URL type:** Universal
 - **Authentication:** OAuth 2.1 authorization code flow with PKCE, refresh-token rotation, dynamic client registration, and token revocation.
-- **CSP/UI:** The MCP does not serve embedded UI resources. User-facing picker and editor URLs use `https://dashboard.applaunchflow.com`.
+- **CSP/UI:** The MCP serves interactive review and picker widgets. The dashboard hosts account setup and authenticated editor links.
 
 This is one universal remote MCP integration for both ChatGPT and Codex. A
 separate Custom GPT Action/OpenAPI proxy is not required and would duplicate
@@ -110,7 +110,7 @@ the same capabilities and authorization surface.
 
 ## Release notes
 
-Initial public submission of AppLaunchFlow as a universal OAuth-backed MCP plugin for ChatGPT and Codex. It supports app-store screenshots, social graphics, and AI or device-only videos. Review credentials use an isolated demo account containing synthetic project data only.
+Adds optional connected-store access to manage releases, listing publication, review replies and Apple experiments. Existing authoring connections must reauthorize for store tools.
 
 ## Negative and safety tests
 
@@ -127,3 +127,12 @@ Initial public submission of AppLaunchFlow as a universal OAuth-backed MCP plugi
 - Hosted read receipts are HMAC-signed with the caller's bearer token, bound to the exact edit target, and expire after ten minutes. They are never user-facing.
 - The hosted server never launches local programs or accepts local file paths.
 - Tool safety metadata is centralized in `src/tool-metadata.ts`; the build fails its test if a tool is missing metadata.
+
+## Store management update for MCP 0.18.0
+
+Notify reviewers of the expanded external actions and OAuth permissions. The hosted endpoint is unchanged. The project owner connects Apple or Google in the dashboard. Store credentials stay there.
+
+- `inspect_store` needs `stores:read` to read app versions, builds, reviews and linked store state.
+- `prepare_store_change` and `apply_store_change` additionally need `stores:write`. Show the exact app and audience and request confirmation before applying. Changes include public replies, replacing listings, deleting Apple assets or pages and releasing builds.
+- Signed builds pass through private storage. Approval and upload URLs expire in ten minutes. Staged files are removed after processing, with a one-day lifecycle rule for abandoned uploads.
+- Reviewer test on a synthetic project — check connection status, verify missing permissions require reconnection, and preview a draft without applying it. Never use a production release to test approval.
