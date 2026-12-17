@@ -3,7 +3,7 @@
   "name": "io.github.ynnickw/applaunchflow",
   "title": "AppLaunchFlow",
   "description": "Create launch assets, manage store listings, reply to reviews and release apps with approval.",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "repository": {
     "url": "https://github.com/ynnickw/applaunchflow-mcp",
     "source": "github"
