@@ -43,7 +43,7 @@ Each guide links to a tool index. Check the connected tool for its full input sc
 | App Store / Google Play screenshot story; change headline, illustration, frame, device size or locale | [Screenshots](references/screenshots.md) |
 | Instagram post/story, banner, ad, App Store header/search creative or event card | [Graphics and store creatives](references/graphics.md) |
 | Marketing video scenes, closeups, recordings, text, transitions, music or localized video | [Promo videos](references/promo-video.md) |
-| Animated phone, Duo, tablet or laptop with project screenshots or recordings | [Device-only videos](references/promo-video.md#start-a-device-only-video) |
+| Animated phone, Duo, tablet or laptop with project screenshots or recordings | [Device-only videos](references/promo-video.md) |
 | Upload, find, bind, organize, replace or remove screenshots, illustrations, fonts, backgrounds and audio | [Assets](references/assets.md) |
 | Draft, correct or translate stored App Store / Google Play listing text | [Store copy](references/store-copy.md) |
 | Discover or track keywords, competitors and rank history | [Keywords](references/keywords.md) |
@@ -91,12 +91,12 @@ Unsplash, panoramic backgrounds and visual comparisons.
 
 On widget hosts with app tool calls, request `review: true` on `preview_layout`
 or `get_graphics_format` for visual inspection. Provide the returned
-`data.review` object unchanged to `view_review_snapshot`. Inspect the PNG
+`review` object in `data` unchanged to `view_review_snapshot`. Inspect the PNG
 before describing a result. Retrieval deletes the temporary PNG immediately.
 A preview reference does not confirm rendering.
 
 Without a widget, if the tool supports `browserPreview: true`, use that instead
-of `review`. Open `data.previewUrl` once in a private WebGL browser within five
+of `review`. Open `previewUrl` in `data` once in a private WebGL browser within five
 minutes. Anyone with the link can redeem it. Never share it or use a link
 scanner. Inspect each image when `main[data-preview-state="ready"]` appears.
 Disclose approximate fonts or errors. Request a fresh preview after a reload.
@@ -107,7 +107,7 @@ The widget renders up to six screens locally. If neither preview works, share
 the editor link for saved designs or explain that the draft could not be
 reviewed. Never export or save a design to get a preview.
 
-Before exporting, check `get_plan_usage`. If `apiExports.eligible` is false,
+Before exporting, check `get_plan_usage`. If `apiExports` reports `eligible` as false,
 the plan lacks API access, or the remaining allowance cannot cover the
 requested jobs, link the exact saved design and ask the user to choose
 **Export** in the AppLaunchFlow dashboard. The dashboard shows any credits

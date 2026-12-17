@@ -11,7 +11,7 @@
 
 Use `preview_layout` for both saved screenshots and drafts. The dashboard validates the request and signs assets. The widget draws the images locally.
 
-Keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `data.layout.mobile_layout` and change the headline on that copy. Do not send the translation wrapper.
+Keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `mobile_layout` in `layout` in `data` and change the headline on that copy. Do not send the translation wrapper.
 
 1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
 2. Request the same zero-based `screens` for each option, up to six per call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas or set it to inspect a store size.
@@ -22,11 +22,11 @@ Keep each candidate in memory. Start with a complete Layout from the editing ref
 
 - Check the live schema first. On a widget host with app tool calls, add
   `"review":true` to `preview_layout` or a single `get_graphics_format`.
-  Immediately call `view_review_snapshot` with exactly the returned `data.review`.
+  Immediately call `view_review_snapshot` with exactly the returned `review` in `data`.
   The widget shares one temporary PNG. Only the uploading user can retrieve
   it once within 15 minutes. Retrieval deletes the PNG immediately.
 - With browser access but no widget, use `browserPreview:true` instead of
-  `review`. Open the private `data.previewUrl` once within five minutes.
+  `review`. Open the private `previewUrl` in `data` once within five minutes.
   Inspect every image on the page. The browser renders locally without
   uploading a PNG. Never include a bearer link in the final answer.
 - If rendering is still in progress, retry the same reference once. If the
@@ -74,20 +74,17 @@ Use `browse_editor_catalog` with a section. For long lists keep the same filters
 
 ## Make the smallest complete edit
 
-1. Call `get_layout` with `generationId`, `variantId` and explicit `language`. Inspect `data.layout`. For screen seven on tablet, add `"previewLayout":"tablet","previewScreens":[6]`. This focuses the widget and leaves the editable document complete. Preview scope never restricts a write.
+1. Call `get_layout` with `generationId`, `variantId` and explicit `language`. Inspect `layout` in `data`. For screen seven on tablet, add `"previewLayout":"tablet","previewScreens":[6]`. This focuses the widget and leaves the editable document complete. Preview scope never restricts a write.
 2. Resolve actual screen IDs and node IDs. Tool indices start at zero. Pass the same target and returned `readReceipt` to `transform_layout`. Set `layouts` explicitly for tablet or desktop. For a single size use `formatId` alone in place of `layouts`. Re-read before each subsequent write.
 3. Put screen scope inside the operation's `target`. Without a node ID every matching node in scope can change. This example edits just one text run after confirming its path and IDs in the read.
 
-```json
-{
-  "type": "update_node",
-  "target": {"nodeType":"text","selector":"screenId:cover","nodeId":"headline"},
-  "changes": {"richContent.content.0.content.0.text":"Breathe at your pace"}
-}
-```
+For example, use `update_node` with `nodeType` set to `text`, `selector` set to
+`screenId:cover` and `nodeId` set to `headline` in the target. In `changes`,
+join the path segments `richContent`, `content`, `0`, `content`, `0`, `text`
+with periods as one key and set its value to “Breathe at your pace”.
 
 - For a local color swap use `replace_color` with `target: {"nodeType":"screen","screens":[6]}` and `changes: {"find":"#171717","replace":"#27214A"}`. For an entire design, explicitly select all screens.
-- To reorder slides use `reorder`, `target: {"nodeType":"screen"}` and `changes.order` containing the complete list of screen IDs in reading order. To reorder layers, target their collection within one screen and supply node IDs back to front. Use `bring_to_front` to cross node families.
+- To reorder slides use `reorder`, `target: {"nodeType":"screen"}` and `order` in `changes` containing the complete list of screen IDs in reading order. To reorder layers, target their collection within one screen and supply node IDs back to front. Use `bring_to_front` to cross node families.
 - Add a screen and its nodes as ordered operations in one batch, targeting the new ID with `screenId:<id>`. Use project-relative asset paths. Replacing a screenshot path clears both platform overrides unless the operation specifies `platform`.
 - For a full screenshot save, map `mobile_layout` and `tablet_layout` to required `mobileLayout` and `tabletLayout`. Preserve IDs and untouched properties. Omit `desktopLayout` and `formatLayouts` to retain them. Explicit null clears desktop and an empty format map resets every override. `save_layout` takes no receipt.
 - For graphics, read `get_graphics_format` for each relevant format and language. Use `transform_graphics` with explicit formats for scoped edits. A direct `save_graphics_format` needs the matching receipt and one complete screen at that format's canvas dimensions. With `syncFrom`, list unique destination IDs in `formats` and exclude the source. Omit `formats` only when the user intends to replace every other design.
