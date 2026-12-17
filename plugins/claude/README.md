@@ -6,7 +6,7 @@ Use your AppLaunchFlow account to turn app captures into store screenshots, soci
 
 Claude can read project content, send selected files and changes to AppLaunchFlow, upload and replace media, overwrite saved work and delete projects, variants, folders and assets. Project deletion can permanently remove its contents. Claude can also clear a saved video, remove tracked keywords, cancel queued renders and start exports that use your plan allowance. Reading a temporary preview image deletes that copy. Your saved design stays intact.
 
-AppLaunchFlow stores uploaded media and saved work in your account. Your existing permissions apply. With separate store consent, Claude can publish saved listings and screenshots, reply to reviews and manage Apple pages and experiments. Claude cannot publish to social networks, make payments or change account access through this connector.
+AppLaunchFlow stores uploaded media and saved work in your account. Your existing permissions apply. With separate store consent, Claude can publish saved listings and screenshots, reply to reviews and manage or delete Apple pages, assets and experiments. It can upload signed builds, submit app versions and release them to users. Check the app, build and audience before approving each change. Claude cannot publish to social networks, make payments or change account access through this connector.
 
 ## Try a request
 

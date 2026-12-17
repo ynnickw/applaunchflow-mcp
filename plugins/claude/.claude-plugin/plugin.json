@@ -1,8 +1,8 @@
 {
   "name": "applaunchflow",
   "displayName": "AppLaunchFlow",
-  "version": "1.7.1",
-  "description": "Create and edit AppLaunchFlow launch assets with feature-specific guidance for screenshots, social graphics, store creatives, promo videos, animated device mockups, assets, localization, store copy and keyword tracking.",
+  "version": "1.8.0",
+  "description": "Create launch assets, manage store listings, reply to reviews and release apps with approval.",
   "author": {
     "name": "Yannick Westermann Labs",
     "email": "support@applaunchflow.com",
