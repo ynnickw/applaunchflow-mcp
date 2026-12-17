@@ -2,6 +2,10 @@
 
 Use your AppLaunchFlow account to turn app captures into store screenshots, social graphics and promotional videos. Sign in through Claude and choose a project. Review designs, compare styles, edit website drafts, translate listing copy or track keywords.
 
+## When another AI model writes the answer
+
+When you ask AppLaunchFlow to generate store copy, translate text or suggest keywords, AppLaunchFlow sends your request and the relevant project content to OpenAI. A GPT model operated by OpenAI writes the answer that AppLaunchFlow returns to Claude. Review generated text before publishing it.
+
 ## What Claude can do
 
 Claude can read project content, send selected files and changes to AppLaunchFlow, upload and replace media, overwrite saved work and delete projects, variants, folders and assets. Project deletion can permanently remove its contents. Claude can also clear a saved video, remove tracked keywords, cancel queued renders and start exports that use your plan allowance. Reading a temporary preview image deletes that copy. Your saved design stays intact.
