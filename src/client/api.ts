@@ -861,6 +861,7 @@ export class AppLaunchFlowClient {
 
   getApiUsage() {
     return this.requestJson<{
+      periodExports?: number;
       pro: boolean;
       unlimited: boolean;
       limit: number;

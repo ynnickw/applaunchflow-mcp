@@ -187,6 +187,8 @@ export function toProjectSummary(value: unknown): Record<string, unknown> {
   const metadata = isRecord(project.metadata) ? project.metadata : {};
 
   return stripUndefined({
+    appName:
+      typeof metadata.appName === "string" ? metadata.appName : undefined,
     id: typeof project.id === "string" ? project.id : undefined,
     name:
       typeof project.name === "string"

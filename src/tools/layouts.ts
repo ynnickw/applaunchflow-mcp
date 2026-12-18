@@ -364,6 +364,19 @@ export function registerLayoutTools(
           .describe(
             "Edit this phone format instead of mobile/tablet/desktop. Never combine with layouts. Existing independent formats do not follow later mobile edits.",
           ),
+        resetAlso: z
+          .array(
+            z.strictObject({
+              language: z.string().trim().min(1).max(32),
+              readReceipt: z.string().optional(),
+            }),
+          )
+          .min(1)
+          .max(99)
+          .optional()
+          .describe(
+            "Additional languages for an explicitly approved format reset. Read each first. Requires variantId and atomic false. Replaces custom images and fonts with Main. Results are per language.",
+          ),
         resetFormat: z
           .boolean()
           .optional()
@@ -410,6 +423,60 @@ export function registerLayoutTools(
           );
         }
 
+        if (args.resetAlso) {
+          const languages = args.resetAlso.map((row) => row.language);
+          if (
+            !args.variantId ||
+            !args.resetFormat ||
+            !args.formatId ||
+            args.operations.length ||
+            args.layouts ||
+            args.atomic !== false ||
+            new Set([args.language, ...languages]).size !== languages.length + 1
+          )
+            throw new ToolInputError(
+              "INVALID_TOOL_INPUT",
+              "Bulk reset requires a single formatId, variantId, distinct languages, atomic false and no operations.",
+            );
+          const keys = args.resetAlso.map((row) => {
+            const key = buildReadReceiptKey({
+              ...args,
+              language: row.language,
+            });
+            if (
+              !(hostedMcpEnabled()
+                ? verifyHostedReadReceipt(
+                    row.readReceipt,
+                    key,
+                    client.credentials.token,
+                  )
+                : layoutReadReceipts.has(key))
+            )
+              throw new ToolInputError(
+                "READ_BEFORE_EDIT_REQUIRED",
+                "Read " + row.language + " with get_layout before resetting.",
+              );
+            return key;
+          });
+          const response = await client.transformLayout({
+            generationId: args.generationId,
+            language: args.language,
+            variantId: args.variantId,
+            formatId: args.formatId,
+            resetFormat: true,
+            atomic: false,
+            operations: [],
+            resetAlso: languages,
+          });
+          for (const key of [receiptKey, ...keys])
+            layoutReadReceipts.delete(key);
+          return ok(
+            response,
+            response.success
+              ? "Formats reset. Verify fonts and Android captures with preview_layout."
+              : "Check per-language results before retrying.",
+          );
+        }
         const { readReceipt: _readReceipt, ...transformArgs } = args;
         // The documented default is phone only; send it explicitly so older
         // servers that defaulted to every device size behave the same.

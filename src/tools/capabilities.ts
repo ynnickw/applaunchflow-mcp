@@ -386,12 +386,24 @@ export function registerCapabilityTools(
           {
             apiExports: {
               ...apiExports,
+              limit: apiExports.unlimited ? null : apiExports.limit,
+              meteredUsed: apiExports.used,
+              used:
+                apiExports.periodExports ??
+                (apiExports.unlimited ? null : apiExports.used),
               eligible,
               remaining: apiExports.pro ? apiExports.remaining : 0,
               dashboardUrl: handoff?.dashboardUrl,
               note: handoff?.guidance ?? (apiExports.unlimited
                 ? "API exports are unlimited."
                 : "Each accepted API export consumes one monthly export."),
+            },
+            publishing: {
+              consumesApiExport: false,
+              note: "Store publishing requires a publishing subscription and store access. Provider quotas apply.",
+            },
+            translations: {
+              note: "Translation allowances are checked separately when requested. Remaining allowance is not reported here.",
             },
             ...(keywords
               ? {

@@ -24,6 +24,7 @@ const rawProject = {
 test("project summaries contain only workflow-relevant public fields", () => {
   assert.deepEqual(toProjectSummary(rawProject), {
     id: rawProject.id,
+    appName: rawProject.metadata.appName,
     name: "LaunchNotes Demo",
     platform: "ios",
     updatedAt: "2026-08-12T10:00:00.000Z",

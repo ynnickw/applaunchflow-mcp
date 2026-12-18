@@ -28,13 +28,38 @@ const target = z.discriminatedUnion("kind", [
 const mediaType = z.enum(["IMAGE", "VIDEO"]);
 const change = z.discriminatedUnion("action", [
   z.strictObject({
+    action: z.literal("link-app"),
+    storeAppId: id,
+    appName: z.string().trim().min(1).max(100).optional(),
+  }),
+  z.strictObject({
+    action: z.literal("add-locales"),
+    listings: z
+      .array(
+        z.strictObject({
+          language: id,
+          title: z.string().trim().min(1).max(30),
+          shortDescription: z.string().trim().min(1).max(80),
+          fullDescription: z.string().trim().min(1).max(4000),
+        }),
+      )
+      .min(1)
+      .max(20),
+  }),
+  z.strictObject({
     action: z.literal("publish"),
     screenshots: z.string().uuid().optional(),
     listing: z.string().uuid().optional(),
-    locales: z.array(id).min(1).max(51),
-    sizes: z.array(id).max(8),
+    locales: z.array(id).min(1).max(100),
+    sizes: z.array(id).max(10),
+    customProductPageId: z.string().uuid().optional(),
+    experimentId: z.string().uuid().optional(),
+    video: z.strictObject({
+      exportId: z.string().uuid(),
+      locale: z.string().min(2).max(40),
+    }).optional(),
     versionId: z.string().uuid().optional(),
-    version: id.optional(),
+    version: z.string().max(100).optional(),
   }),
   z.strictObject({
     action: z.literal("reply"),
@@ -137,6 +162,21 @@ export function registerStoreTools(
             "storefront",
           ])
           .default("status"),
+        imageType: z
+          .enum([
+            "phoneScreenshots",
+            "sevenInchScreenshots",
+            "tenInchScreenshots",
+          ])
+          .optional()
+          .describe(
+            "Play locales only. Return live image counts and missingLocales. After an interrupted publish inspect these before preparing only missing locales. A count alone does not prove image identity.",
+          ),
+        jobId: z
+          .string()
+          .uuid()
+          .optional()
+          .describe("Filter jobs to one publication, including older jobs."),
         versionId: z.string().uuid().optional(),
         target: target.optional(),
       }),
@@ -178,7 +218,7 @@ export function registerStoreTools(
                 ? "Open Store Connections, select Apple and upload a Team or Individual API key there. Never request keys in chat."
                 : "Open Store Connections, choose Google Play and Continue with Google or use a service account there. Never request credentials in chat."
               : !data.appId
-                ? "Link the store app in project settings, then check status again."
+                ? "Prepare link-app with the storeAppId and confirm before applying."
                 : "Account saved and app linked. Check locales for live access."
             : undefined,
         );
@@ -201,7 +241,7 @@ export function registerStoreTools(
     {
       title: "Preview a store change",
       description:
-        "Prepare one change without applying it. Apple uses versionId. Play uses track and versionCode, with versionString as the draft name. Submitting a Play draft requires an explicit fraction. Use 1 for full rollout. Staged fractions are between 0 and 1. For signed builds use SHA-256 hex, size in bytes and the returned private PUT instructions. Publish saved screenshots and/or listing variant IDs with explicit languages and sizes (e.g. APP_IPHONE_67 or phoneScreenshots, [] for text alone). Apple listing publication requires versionId and version string. Play replies max 350 characters. Only Apple supports pages, assets and tests. Show the exact change, app and public consequences and wait for explicit user approval. Keep the token private. Check export allowance before publishing screenshots.",
+        "Prepare one change without applying it. link-app takes the Apple numeric ID or Play package and optional project appName, preserving the primary store. Play add-locales takes complete user-approved localized listings and never overwrites existing languages. Apple uses versionId. Play uses track and versionCode, with versionString as the draft name. Submitting a Play draft requires an explicit fraction. Use 1 for full rollout. Staged fractions are between 0 and 1. For signed builds use SHA-256 hex, size in bytes and the returned private PUT instructions. Publish saved screenshots and/or listing variant IDs with explicit languages and sizes (e.g. APP_IPHONE_67 or phoneScreenshots, [] for text alone). Apple uses versionId and version string. For a custom page also send customProductPageId and use the page version ID. For treatment screenshots send experimentId, treatment ID as versionId and an empty version string. For an Apple app preview use video with exportId and locale. Duo sizes are ALF_IPHONE_DUO_INNER and ALF_IPHONE_DUO_OUTER. Play Wear uses wearScreenshots. Play replies max 350 characters. Only Apple supports pages, assets and tests. Show the exact change, app and public consequences and wait for explicit user approval. Keep the token private. Publishing is separate from the API export allowance. Review plan locale mappings, titles, newCount and iosFallbackScreens before approval. Warn about iPhone captures in Android frames.",
       inputSchema: z.strictObject({ ...base, change }),
     },
     async (input) => {
@@ -233,7 +273,7 @@ export function registerStoreTools(
     {
       title: "Apply an approved store change",
       description:
-        "Only after the user explicitly approves the exact preview. Use the returned fields unchanged. May release an app to all users, change a rollout, delete Apple content, replace assets or post a public reply. For builds, stage the exact file before applying. Check jobs after publishing. Retry only with the same approvalId.",
+        "Only after the user explicitly approves the exact preview. Use the returned fields unchanged. May release an app to all users, change a rollout, delete Apple content, replace assets or post a public reply. For builds, stage the exact file before applying. Publishing and asset placement queue jobs. Inspect jobs by jobId before reporting completion. Retry only with the same approvalId.",
       inputSchema: z.strictObject({
         approvalId: z.string().uuid(),
         token: z.string().min(1),

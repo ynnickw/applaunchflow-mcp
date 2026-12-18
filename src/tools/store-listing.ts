@@ -142,6 +142,12 @@ export function registerStoreListingTools(
         "Generates store-listing text in a new ASO-copy variant using project context and requested options. Optional replaceVariantId retires a prior variant after successful replacement. Does not publish text to Apple or Google.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
+        targetStore: z
+          .enum(["app_store", "google_play"])
+          .optional()
+          .describe(
+            "Choose Google Play for an 80-character short description on a shared project.",
+          ),
         competitorAppIds: z
           .array(z.string().min(1).max(255))
           .max(20)
@@ -165,6 +171,7 @@ export function registerStoreListingTools(
     async (
       {
         projectId,
+        targetStore,
         competitorAppIds,
         competitorStoreProvider,
         replaceVariantId,
@@ -174,6 +181,7 @@ export function registerStoreListingTools(
       const stop = startProgressHeartbeat(ctx, "Writing store listing text");
       try {
         const result = await client.generateAsoCopy({
+          ...(targetStore ? { targetStore } : {}),
           generationId: projectId,
           ...(competitorAppIds?.length
             ? {
@@ -267,17 +275,49 @@ export function registerStoreListingTools(
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
-        targetLanguages: z.array(z.string().min(2).max(35)).min(1).max(60),
+        targetStore: z
+          .enum(["app_store", "google_play"])
+          .optional()
+          .describe(
+            "Select google_play for Play languages and the 80-character limit, including on iOS projects.",
+          ),
+        targetLanguages: z.array(z.string().min(2).max(35)).min(1).max(100),
       }),
     },
-    async ({ projectId, variantId, targetLanguages }, ctx) => {
+    async ({ projectId, variantId, targetLanguages, targetStore }, ctx) => {
       const stop = startProgressHeartbeat(ctx, "Translating store listing");
       try {
-        const result = await client.translateAsoCopy({
-          generationId: projectId,
-          ...(variantId ? { variantId } : {}),
-          targetLanguages,
-        });
+        if (new Set(targetLanguages).size !== targetLanguages.length)
+          throw new Error("Choose each language once.");
+        const results: unknown[] = [];
+        let result;
+        for (let i = 0; i < targetLanguages.length; i += 5) {
+          try {
+            result = await client.translateAsoCopy({
+              generationId: projectId,
+              ...(variantId ? { variantId } : {}),
+              ...(targetStore ? { targetStore } : {}),
+              targetLanguages: targetLanguages.slice(i, i + 5),
+            });
+            if (!Array.isArray(result?.results))
+              throw new Error(
+                "No translation results returned. Read the saved listing before retrying.",
+              );
+            results.push(...result.results);
+          } catch (error) {
+            if (!i) throw error;
+            return ok(
+              {
+                partial: true,
+                results,
+                unconfirmed: targetLanguages.slice(i),
+                editorUrl: editorUrl(projectId, variantId),
+              },
+              "Translation interrupted. Check saved translations before retrying unconfirmed languages.",
+            );
+          }
+        }
+        result = { ...result, results };
         return ok(
           { ...result, editorUrl: editorUrl(projectId, variantId) },
           "Translated store listing",
