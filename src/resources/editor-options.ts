@@ -213,7 +213,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       { id: "card", label: "Card", changes: { presentation: "flat", cornerRadius: 42, borderWidth: 4, borderColor: "#ffffff", shadowEnabled: true, fadeBottom: 0 } },
       { id: "cutout", label: "Cutout", changes: { presentation: "flat", cornerRadius: 18, borderWidth: 0, shadowEnabled: false, fadeBottom: 0 } },
       { id: "fade", label: "Fade", changes: { presentation: "flat", cornerRadius: 36, borderWidth: 0, shadowEnabled: false, fadeBottom: 38 } },
-      { id: "follow-device", label: "Follow device", changes: { presentation: null, shadowEnabled: true, shadow: { color: "#000000", blur: 12, offsetX: 4, offsetY: 4 } } },
+      { id: "follow-device", label: "Follow device", changes: { presentation: "perspective", rotation: 0, shadowEnabled: true, shadow: { color: "#000000", blur: 12, offsetX: 4, offsetY: 4 } } },
     ],
     visualExamples: [{ tool: "browse_editor_catalog", args: { section: "spotlights_and_effects" }, shows: "spotlight recipes" }],
     example: { type: "update_node", target: { nodeType: "magnifier", nodeId: "<id>" }, changes: { shadow: { color: "#000000", blur: 16, offsetX: 0, offsetY: 8 } } },

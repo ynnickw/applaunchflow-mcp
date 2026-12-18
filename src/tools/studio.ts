@@ -143,6 +143,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             spotlightWidth: a.targetWidth,
             scale: 1,
             presentation: "perspective",
+            rotation: 0,
             shadowEnabled: true,
           },
           "Place clear of fingers and labels. Remove if duplicated UI or occlusion persists.",

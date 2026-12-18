@@ -63,6 +63,8 @@ this section.
    Follow a specific edit or a chosen direction directly. Recheck the whole set
    after changes and save only on request.
 
+Anchor artwork to the UI or headline. Remove stray stickers. For linked 3D crops use `presentation: "perspective"` with `rotation: 0` unless a floating card is requested.
+
 Artwork is optional. Use it when the concept needs it, not by default.
 Clinical, data-first and photo-led sets often work better without it.
 `get_project_artwork` shows the project's four-asset AI pack and can start it

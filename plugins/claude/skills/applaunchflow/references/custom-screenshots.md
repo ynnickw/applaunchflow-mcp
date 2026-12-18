@@ -30,6 +30,8 @@ Use available tools autonomously. Inspect captures, get_design_profile and infer
 
 Build three distinct unsaved openings of three screens. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Fix and rerender. Show two or three polished visual choices with a recommendation. Let users pick or mix unless they delegate. Review the full set again. Never claim visual verification without images.
 
+Anchor artwork to the UI or headline. Remove stray stickers. For linked 3D crops use `presentation: "perspective"` with `rotation: 0` unless a floating card is requested.
+
 Artwork is optional. Inspect get_project_artwork before starting its four-image pack. Poll by generationJobId and use composeArtwork unchanged. Alternatively generate transparent assets with a consistent style reference and use upload_asset.
 
 ## Choose the dashboard target and source
