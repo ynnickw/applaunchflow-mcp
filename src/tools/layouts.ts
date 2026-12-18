@@ -37,7 +37,6 @@ export function registerLayoutTools(
     assetPrefix: "layout-result",
     description: "Client-rendered screenshot drafts, saved screenshots and social graphics",
   });
-  // Existing conversations may still request the previous resource identity.
   registerPickerResource(server, client, {
     name: "layout-result-v1",
     uri: "ui://applaunchflow/layout-result-v1.html",
@@ -161,7 +160,7 @@ export function registerLayoutTools(
               mode: "current",
             });
           } catch {
-            /* The read succeeded even if the signed widget preview could not be loaded. */
+            metadata = undefined;
           }
         }
         if (metadata && focus) {
@@ -231,8 +230,6 @@ export function registerLayoutTools(
                 hasEditReceipt
                   ? "A fresh get_layout read is now recorded for this generation/language/variant and can be used for one transform_layout call."
                   : data.nextStep,
-                // Some hosts expose only content to the model. Include the same
-                // data here so they can inspect the layout and pass its receipt.
                 JSON.stringify(data, null, 2),
               ]
                 .filter(Boolean)
@@ -327,7 +324,7 @@ export function registerLayoutTools(
             mode: "edit",
           });
         } catch {
-          /* Never ask the user to repeat a saved edit for a preview failure. */
+          metadata = undefined;
         }
         return {
           ...ok(
@@ -478,8 +475,6 @@ export function registerLayoutTools(
           );
         }
         const { readReceipt: _readReceipt, ...transformArgs } = args;
-        // The documented default is phone only; send it explicitly so older
-        // servers that defaulted to every device size behave the same.
         const layouts =
           transformArgs.formatId || transformArgs.layouts?.length
             ? transformArgs.layouts
@@ -502,8 +497,6 @@ export function registerLayoutTools(
           formatId: args.formatId,
           device: layouts?.[0],
         });
-        // The generic variant preview is the main canvas. The edit-result
-        // widget above and the format-specific editor URL show this format.
         const previewUrl = args.formatId || (layouts?.[0] && layouts[0] !== "mobile")
           ? null
           : buildVariantPreviewUrl({

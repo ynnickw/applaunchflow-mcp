@@ -33,7 +33,6 @@ const promoReceiptKey = (
     language || "source",
   ].join("::");
 
-/** Local receipts: the same scope as the hosted key (variant + language). */
 const promoReceiptScope = (
   generationId: string,
   variantId?: string,
@@ -60,7 +59,6 @@ export const PROMO_EXPORT_SIZES = {
 } as const;
 type PromoExportCategory = keyof typeof PROMO_EXPORT_SIZES;
 
-/** "appStore:6.9" → { category, size }, the video's own preview format. */
 export function parsePromoFormat(format: unknown): {
   category: PromoExportCategory;
   size: string;
@@ -78,7 +76,6 @@ export function parsePromoFormat(format: unknown): {
   return { category: "appStore", size: "default" };
 }
 
-/** Same option rules as the editor's export dialog / the export API. */
 export function resolvePromoExportOptions(
   args: {
     category?: PromoExportCategory;
@@ -323,7 +320,6 @@ export function registerPromoVideoTools(
           : undefined;
         const { project, ...rest } = result ?? {};
         const config = project?.remotion_code ?? rest.config ?? null;
-        // Mirror edit state and receipt in text for hosts that omit structuredContent.
         return ok(
           {
             ...rest,
@@ -725,7 +721,6 @@ export function registerPromoVideoTools(
         ) {
           throw new Error("The preview render returned no valid PNG.");
         }
-        // Image-first result (no competing JSON envelope); facts as text.
         return {
           content: [
             { type: "image" as const, data: png, mimeType: "image/png" },

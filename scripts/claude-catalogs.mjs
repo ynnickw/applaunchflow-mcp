@@ -12,8 +12,6 @@ const skillReferences = (plugin) =>
 const catalogProse = (text) =>
   text.replace(/\bPass\b/g, "Provide").replace(/\bpass\b/g, "provide");
 
-// Retain the existing Claude bundle's wording cleanup for API descriptions.
-// Do not rewrite parameter names, enum literals or other contract values.
 export function documentedSchema(value) {
   if (Array.isArray(value)) return value.map(documentedSchema);
   if (!value || typeof value !== "object") return value;
@@ -60,8 +58,6 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
           const tool = tools.get(name);
           assert.ok(tool, `Unknown or private documented tool ${name}`);
           documented.add(name);
-          // Claude already gets the full schemas from tools/list. Keep the
-          // directory package small and let its live connector own the contract.
           if (plugin === "claude") {
             const fields = tool.inputSchema.required ?? [];
             const inputs = fields.length

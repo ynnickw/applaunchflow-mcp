@@ -7,12 +7,9 @@ import { fail, ok } from "./utils.js";
 type Area = {
   id: string;
   label: string;
-  /** Candidate tools; only the ones this server registers are reported. */
   tools: string[];
   notes: string[];
-  /** Dashboard route for the editor ("{project}" is substituted). */
   editor?: string;
-  /** Things in this area that only the dashboard UI can do. */
   dashboardOnly?: string[];
 };
 
@@ -227,7 +224,6 @@ const AREAS: Area[] = [
   },
 ];
 
-/** Dashboard-only features; agents must send users there instead of guessing. */
 const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   {
     feature: "Project settings",
@@ -306,7 +302,6 @@ export function buildCapabilities(
     notAvailableViaMcp: NOT_AVAILABLE.map((entry) => ({
       feature: entry.feature,
       what: entry.what,
-      // Without a project, the dashboard home is where the user picks one.
       dashboardUrl:
         link(baseUrl, entry.route, projectId) ?? new URL("/", baseUrl).href,
     })),

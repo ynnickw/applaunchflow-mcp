@@ -176,7 +176,6 @@ test("the shipped skill passes dashboard asset bindings unchanged", async (t) =>
     ),
     "utf8",
   );
-  // The directory guide uses prose. Supply concrete project assets here.
   const example = guide.split(/^## /m).find((section) => section.startsWith("Build a draft"));
   assert.ok(example, "Missing draft example in the Claude guide");
   assert.match(example, /Panel 2.*`sources`.*Panel 1.*`feature`.*Panel 3.*`ruler`/s);

@@ -9,14 +9,22 @@ import { requestErrorCategory } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
 import { limitRecovery, type ExportTarget } from "./limit-recovery.js";
 
-/**
- * Bypass the SDK's `elicitation.url` capability gate by calling the underlying
- * protocol `request()` method directly.  This lets us send URL-mode elicitations
- * to clients (like Claude Code) that support them at the protocol level even when
- * the SDK's newer capability check doesn't recognise the advertised capabilities.
- *
- * Falls back gracefully: callers should catch errors and offer the URL in text.
- */
+// EXTERNAL(mcp-sdk): Bypass the SDK elicitation.url capability gate via protocol request() so clients that support URL elicitations at the protocol level still receive them.
+type ProtocolRequester = {
+  request(
+    payload: {
+      method: "elicitation/create";
+      params: {
+        mode: "url";
+        elicitationId: string;
+        message: string;
+        url: string;
+      };
+    },
+    options?: RequestOptions,
+  ): ReturnType<McpServer["server"]["elicitInput"]>;
+};
+
 export async function elicitUrl(
   server: McpServer,
   params: {
@@ -27,18 +35,10 @@ export async function elicitUrl(
   },
   options?: RequestOptions,
 ) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const proto = server.server as any;
-  return proto.request(
-    { method: "elicitation/create", params },
-    options,
-  ) as ReturnType<typeof server.server.elicitInput>;
+  const proto = server.server as unknown as ProtocolRequester;
+  return proto.request({ method: "elicitation/create", params }, options);
 }
 
-/**
- * Ask a local host to open a URL. Stateless hosted requests cannot correlate
- * elicitation replies across requests; return the tool's clickable URL instead.
- */
 export async function openUrl(
   server: McpServer,
   url: string,
@@ -63,27 +63,8 @@ export async function openUrl(
   }
 }
 
-/**
- * Minimal shape of the tool-handler `extra` we need for progress reporting.
- * The MCP client only receives progress notifications when it supplied a
- * progressToken in the request metadata, so this is a no-op otherwise.
- */
-type ProgressNotification = {
-  method: "notifications/progress";
-  params: {
-    progressToken: string | number;
-    progress: number;
-    total?: number;
-    message?: string;
-  };
-};
+const ignoreKeepaliveError = () => {};
 
-/**
- * Emit periodic progress notifications while a long-running operation (e.g. the
- * one-shot AI catalog generation behind prepare_*) is awaited. Clients that
- * reset their request timeout on progress stay connected instead of timing out
- * during the dead air. Returns a stop function to call in a `finally`.
- */
 export function startProgressHeartbeat(
   context: ServerContext | undefined,
   message: string,
@@ -101,9 +82,7 @@ export function startProgressHeartbeat(
     void notify({
       method: "notifications/progress",
       params: { progressToken, progress, message },
-    }).catch(() => {
-      // Best-effort keepalive; a failed notification must not break the tool.
-    });
+    }).catch(ignoreKeepaliveError);
   };
 
   send();
@@ -121,17 +100,13 @@ export interface ReadReceiptStore {
   consume(args: { generationId: string; variantId?: string }): void;
 }
 
-/**
- * In-memory get-before-edit gate keyed by generationId + variantId. The timestamp
- * is retained for a future TTL sweep; current callers only check presence.
- */
 export function createReadReceiptStore(): ReadReceiptStore {
-  const receipts = new Map<string, number>();
+  const receipts = new Set<string>();
   const keyFor = (args: { generationId: string; variantId?: string }) =>
     [args.generationId, args.variantId || "active"].join("::");
   return {
     record(args) {
-      receipts.set(keyFor(args), Date.now());
+      receipts.add(keyFor(args));
     },
     has(args) {
       return receipts.has(keyFor(args));
@@ -142,14 +117,56 @@ export function createReadReceiptStore(): ReadReceiptStore {
   };
 }
 
+export type TemplateIdFilterResult =
+  | { ok: true; filteredTemplateIds: string[] }
+  | { ok: false; error: Error };
+
+export function resolveRequestedTemplateIds(params: {
+  requestedIds: readonly string[] | undefined;
+  availableIds: ReadonlySet<string>;
+  toolName: string;
+  templateKind: string;
+  registryKind: string;
+  prepareToolName: string;
+}): TemplateIdFilterResult {
+  const {
+    requestedIds,
+    availableIds,
+    toolName,
+    templateKind,
+    registryKind,
+    prepareToolName,
+  } = params;
+  const filteredTemplateIds =
+    requestedIds?.filter((id) => availableIds.has(id)) || [];
+  const droppedTemplateIds =
+    requestedIds?.filter((id) => !availableIds.has(id)) || [];
+
+  if (droppedTemplateIds.length > 0) {
+    console.error(
+      `[${toolName}] Ignoring unknown template ids not in the registry: ${droppedTemplateIds.join(", ")}`,
+    );
+  }
+
+  if (
+    requestedIds &&
+    requestedIds.length > 0 &&
+    filteredTemplateIds.length === 0
+  ) {
+    return {
+      ok: false,
+      error: new Error(
+        `None of the requested ${templateKind} match the available templates (${droppedTemplateIds.join(", ")}). ` +
+          `The prepared catalog and the ${registryKind} may be out of sync — re-run ${prepareToolName} and pass its returned templateIds.`,
+      ),
+    };
+  }
+
+  return { ok: true, filteredTemplateIds };
+}
+
 const READ_RECEIPT_TTL_MS = 10 * 60 * 1000;
 
-/**
- * Hosted MCP requests are intentionally stateless, so the local in-memory
- * get-before-edit gate cannot span two tool calls. These signed, short-lived
- * receipts prove that the same access token fetched the exact target shortly
- * before attempting an edit, without storing bearer tokens or server state.
- */
 export function createHostedReadReceipt(
   target: string,
   bearerToken: string,
@@ -310,9 +327,6 @@ export function fail(error: unknown, target?: ExportTarget) {
           message: error instanceof Error ? error.message : String(error),
         };
 
-  // For validation errors, append a compact issue summary to the visible
-  // text so the calling LLM can see exactly which field tripped Zod and
-  // self-correct on the next call instead of guessing.
   const text = issues?.length
     ? [
         normalized.message,
@@ -338,7 +352,6 @@ export function fail(error: unknown, target?: ExportTarget) {
   };
 }
 
-/** Preserve only a fixed category when upstream errors may contain upload secrets. */
 export function safeFail(error: unknown, message: string) {
   const category = requestErrorCategory(error);
   const result = fail(new Error(message));

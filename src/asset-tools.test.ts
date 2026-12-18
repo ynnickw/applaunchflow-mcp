@@ -233,7 +233,6 @@ test("upload_asset supports image/media/font categories and rejects wrong media 
         });
       }
       if (url === `${origin}/api/v1/fonts`) {
-        // Font uploads register the family like the editor's font upload.
         const body = JSON.parse(String(init?.body));
         fontRegistrations.push(body);
         return Response.json({ family: "Brand", font: { name: "Brand", path: body.path } });

@@ -186,7 +186,6 @@ test("export options follow the editor dialog rules and the video's format", () 
     format: "mp4",
     quality: "1080p",
   });
-  // A different category starts at its first size, not the video's.
   assert.equal(
     resolvePromoExportOptions({ category: "ipad" }, "social:1:1").size,
     "12.9",
@@ -219,7 +218,6 @@ test("get returns the config as `config` and receipts are scoped per language", 
   ]);
   assert.deepEqual(calls[0].args, [projectId, undefined, "de"]);
 
-  // A read of "de" does not unlock a write to the source language.
   const blocked = await call("update_promo_video", {
     projectId,
     config: { scenes: [] },

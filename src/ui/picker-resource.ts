@@ -50,24 +50,13 @@ export function composePickerHtml(
   const escapedOrigin = origin
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;");
-  // Build a fresh resource document instead of interpolating the bundle as
-  // a String.replace replacement value. Minified JavaScript commonly
-  // contains `$&`, `$\`` and `$'`; String.replace expands those sequences
-  // and silently corrupts the module before it reaches the MCP sandbox.
-  // The stylesheet is moved out of /mcp-assets and inlined into a document
-  // hosted on the MCP client's sandbox origin. Keep emitted font/image
-  // files anchored to the dashboard; otherwise `url(./asset-*.woff2)` is
-  // resolved against oaiusercontent.com and FontFaceSet.load rejects before
-  // the picker can render its first preview.
+  // EXTERNAL(openai-chatgpt): Inline CSS asset URLs must stay anchored to the dashboard origin or oaiusercontent.com rejects relative font loads.
   const safeStyle = rebaseInlineCssAssetUrls(style, origin).replace(
     /<\/style/gi,
     "<\\/style",
   );
   const safeScript = script.replace(/<\/script/gi, "<\\/script");
-  // ChatGPT preserves inert document metadata but strips ordinary inline
-  // scripts before running the app module in its nested sandbox. Mark the
-  // document with a meta tag so the shared renderer can reliably select
-  // its embedded-app queue limits in every MCP Apps host.
+  // EXTERNAL(openai-chatgpt): ChatGPT strips inline scripts before running the app module in its nested sandbox, so pass embedded-app origin via an inert meta tag.
   const text = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${escapedOrigin}/"><meta name="applaunchflow-mcp-asset-origin" content="${escapedOrigin}">${safeStyle ? `<style>${safeStyle}</style>` : ""}<title>${description}</title></head><body><div id="root"></div><script type="module">${safeScript}</script></body></html>`;
   return text;
 }
@@ -157,9 +146,6 @@ export function registerPickerResource(
     );
   }
   if (previousUri) {
-    // Existing clients can retain an older tools/list URI across a deployment.
-    // Only a known widget family plus a bounded version/digest is accepted;
-    // the requested string never selects a file, network URL or user data.
     const bundled = previousUri.match(
       /^(ui:\/\/applaunchflow\/(?:project-list|asset-list)-)[a-f0-9]{64}\.html$/,
     );

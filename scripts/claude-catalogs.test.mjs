@@ -21,6 +21,8 @@ test("Claude prose normalization never rewrites API keys or enum values", () => 
   );
 });
 
+const MAX_CLAUDE_BUNDLE_BYTES = 100_000;
+
 test("Claude directory guides stay compact and omit developer commands", async () => {
   const { readdir, readFile } = await import("node:fs/promises");
   const root = new URL("../plugins/claude/", import.meta.url);
@@ -31,11 +33,9 @@ test("Claude directory guides stay compact and omit developer commands", async (
     bytes += Buffer.byteLength(content);
     assert.doesNotMatch(content, /\b(?:npm|pnpm|npx|yarn)\b|\.mcp\.json|\$[A-Z_]+\b/i, path);
     if (path.startsWith("skills/") && path.endsWith(".md")) {
-      // Keep examples in prose and use plain relative guide links.
       assert.doesNotMatch(content, /^s*(?:```|~~~)|\]\([^)]*#|`data\.review`/m, path);
     }
     if (path.endsWith("tool-catalog.md")) assert.doesNotMatch(content, /"\$schema"|Input schema:/);
   }
-  // Local regression budget, well below the rejected schema-heavy bundle.
-  assert.ok(bytes < 100_000, `Claude bundle grew to ${bytes} bytes`);
+  assert.ok(bytes < MAX_CLAUDE_BUNDLE_BYTES, `Claude bundle grew to ${bytes} bytes`);
 });

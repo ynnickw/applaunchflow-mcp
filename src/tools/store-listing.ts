@@ -5,7 +5,6 @@ import { ToolInputError } from "../telemetry.js";
 import { fail, ok, startProgressHeartbeat } from "./utils.js";
 import { variantEditorUrl } from "./variants.js";
 
-/** Store character limits (dashboard src/lib/store-connect/limits.ts). */
 const LIMITS = {
   promotionalText: 170,
   shortDescriptionIos: 30,
@@ -64,10 +63,6 @@ const localizedFields = listingFields
 
 type Copy = Record<string, any>;
 
-/**
- * Overlay field edits on the saved listing. Untouched fields, AI insights and
- * other languages are kept exactly as saved.
- */
 export function mergeStoreListing(
   current: Copy,
   fields: Record<string, unknown> | undefined,

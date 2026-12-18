@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
-/** Lossless, private widget data; never include this in model-visible content. */
 export function packCatalogPayload(payload: Record<string, unknown>) {
   const bytes = Buffer.from(JSON.stringify(payload), "utf8");
   if (bytes.length > 32 * 1024 * 1024)

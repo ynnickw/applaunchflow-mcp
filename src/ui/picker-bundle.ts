@@ -13,7 +13,6 @@ export function pickerUri(name: PickerName): string {
 type Bundle = { script: string; style: string };
 const bundles = new Map<PickerName, Promise<Bundle>>();
 
-/** Bounded public, immutable UI payloads; no user data or credentials. */
 export function loadPickerBundle(name: PickerName): Promise<Bundle> {
   let pending = bundles.get(name);
   if (pending) return pending;

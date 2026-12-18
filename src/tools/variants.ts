@@ -23,7 +23,6 @@ const EDITOR_PATHS: Record<string, string> = {
   appIcon: "/icon-composer",
 };
 
-/** Absolute editor URL for one variant (same routes the dashboard hub uses). */
 export function variantEditorUrl(
   baseUrl: string,
   contentType: string,

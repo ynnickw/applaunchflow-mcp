@@ -1,9 +1,3 @@
-/**
- * Cheap, dependency-free duration probes for uploaded media that is already
- * in memory (≤ 25 MB). Supports ISO-BMFF (MP4/MOV/M4V/M4A, via mvhd), WAV
- * (RIFF byte rate) and MP3 (frame scan). Returns undefined for anything else
- * or for malformed input; never throws.
- */
 export function mediaDurationSeconds(
   buffer: Buffer,
   contentType = "",
@@ -81,7 +75,6 @@ function wavDuration(buffer: Buffer): number | undefined {
     if (id === "fmt " && offset + 16 <= buffer.length)
       byteRate = buffer.readUInt32LE(offset + 16);
     if (id === "data") {
-      // Streams may write a 0/0xFFFFFFFF placeholder size; use what's present.
       const available = buffer.length - (offset + 8);
       const bytes = size === 0 || size > available ? available : size;
       return byteRate ? bytes / byteRate : undefined;
@@ -95,8 +88,11 @@ function hasId3(buffer: Buffer) {
   return buffer.length > 10 && buffer.toString("latin1", 0, 3) === "ID3";
 }
 
-const MP3_BITRATES: Record<string, number[]> = {
-  // [version][layer] kbps by index 1..14
+const MPEG_VERSION_1 = 3;
+const MPEG_VERSION_2 = 2;
+const MPEG_VERSION_2_5 = 0;
+
+const MP3_BITRATES_KBPS: Record<string, number[]> = {
   "1-1": [32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
   "1-2": [32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
   "1-3": [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
@@ -105,9 +101,9 @@ const MP3_BITRATES: Record<string, number[]> = {
   "2-3": [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
 };
 const MP3_SAMPLE_RATES: Record<number, number[]> = {
-  3: [44100, 48000, 32000], // MPEG-1
-  2: [22050, 24000, 16000], // MPEG-2
-  0: [11025, 12000, 8000], // MPEG-2.5
+  [MPEG_VERSION_1]: [44100, 48000, 32000],
+  [MPEG_VERSION_2]: [22050, 24000, 16000],
+  [MPEG_VERSION_2_5]: [11025, 12000, 8000],
 };
 
 function mp3Duration(buffer: Buffer): number | undefined {
@@ -125,7 +121,6 @@ function mp3Duration(buffer: Buffer): number | undefined {
   while (offset + 4 <= buffer.length) {
     const header = buffer.readUInt32BE(offset);
     if ((header & 0xffe00000) >>> 0 !== 0xffe00000) {
-      // Resync byte by byte (padding or junk between frames).
       offset += 1;
       continue;
     }
@@ -144,10 +139,10 @@ function mp3Duration(buffer: Buffer): number | undefined {
       offset += 1;
       continue;
     }
-    const layer = 4 - layerBits; // 1, 2 or 3
-    const mpeg1 = versionBits === 3;
+    const layer = 4 - layerBits;
+    const mpeg1 = versionBits === MPEG_VERSION_1;
     const bitrate =
-      MP3_BITRATES[`${mpeg1 ? 1 : 2}-${layer}`][bitrateIndex - 1] * 1000;
+      MP3_BITRATES_KBPS[`${mpeg1 ? 1 : 2}-${layer}`][bitrateIndex - 1] * 1000;
     const sampleRate = MP3_SAMPLE_RATES[versionBits][sampleIndex];
     const samples = layer === 1 ? 384 : layer === 3 && !mpeg1 ? 576 : 1152;
     const length =
@@ -169,10 +164,6 @@ function mp3Duration(buffer: Buffer): number | undefined {
   return frames >= 2 ? seconds : undefined;
 }
 
-/**
- * Encoders (LAME, ffmpeg) put a Xing/Info header in the first frame holding
- * the exact frame count and, in the LAME tag, the encoder delay/padding.
- */
 function xingDuration(
   buffer: Buffer,
   frameStart: number,
@@ -190,7 +181,6 @@ function xingDuration(
   const frames = region.readUInt32BE(at + 8);
   if (!frames) return undefined;
   let skipped = 0;
-  // Optional fields: frames(4), bytes(4), TOC(100), quality(4), then LAME tag.
   let lame = at + 8 + (flags & 1 ? 4 : 0) + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0) + (flags & 8 ? 4 : 0);
   if (lame + 24 <= region.length && /^(LAME|Lavc|Lavf)/.test(region.toString("latin1", lame, lame + 4))) {
     const packed = region.readUIntBE(lame + 21, 3);

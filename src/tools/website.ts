@@ -55,7 +55,6 @@ const websiteCustomPageSchema = z.strictObject({
 
 const websiteRevisionSchema = z.iso.datetime({ offset: true });
 
-/** Merges only the supplied fields, so other website sections stay untouched. */
 export function mergeWebsitePages(
   document: Record<string, any>,
   pages: WebsitePagesInput,

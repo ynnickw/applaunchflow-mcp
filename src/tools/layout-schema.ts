@@ -82,7 +82,6 @@ export const transformOperationSchema = z
       ),
   })
   .superRefine((operation, ctx) => {
-    // Require nodeType for all operations except replace_color
     if (!operation.target.nodeType && operation.type !== "replace_color") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

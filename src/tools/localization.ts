@@ -3,10 +3,6 @@ import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { fail, ok } from "./utils.js";
 
-/**
- * Mirrors the dashboard's languageCodeSchema (src/shared/validation/schemas.ts,
- * SUPPORTED_LANGUAGES in src/shared/config/languages.ts): 51 codes.
- */
 export const SUPPORTED_LANGUAGE_CODES = [
   "en",
   "en-GB",

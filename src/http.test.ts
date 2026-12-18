@@ -205,8 +205,6 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       assert.equal(oversized.status, 413);
       assert.match(JSON.stringify(await oversized.json()), /HTTPS source URLs/);
       assert.equal((await fetch(`${baseUrl}/healthz`)).status, 200);
-      // The SDK's new 4 MiB default must not break the existing 25 MiB inline
-      // asset contract. The same bound applies at all three HTTP adapters.
       const large = await fetch(`${baseUrl}/mcp`, {
         method: "POST",
         headers: {
@@ -377,8 +375,6 @@ test("a client with a cached catalog rediscovers the current tools and old previ
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);
 
-        // A pinned modern host sends the original name twice. Reject a mismatch
-        // even if the supplied header happens to name the new tool.
         let mismatch = false;
         const modern = new Client(
           { name: "pinned-catalog", version: "1" },

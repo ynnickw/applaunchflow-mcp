@@ -1,4 +1,3 @@
-/** Canonical wire contracts. Synced into the separately released MCP package. */
 import { z } from "zod";
 
 export const SOCIAL_FORMATS = [
@@ -27,7 +26,6 @@ export const SOCIAL_FORMATS = [
 export type SocialFormat = (typeof SOCIAL_FORMATS)[number];
 export type JsonObject = Record<string, unknown>;
 
-// Presentation-only data travels in tool _meta, never in the model summary.
 const displayUrl = z
   .string()
   .url()
@@ -134,8 +132,6 @@ export const screenshotSelectionApiSchema = z
 export const socialSelectionApiSchema = screenshotSelectionApiSchema.extend({
   primaryFormat: z.enum(SOCIAL_FORMATS),
 });
-// Tool-facing names are consistent; existing dashboard routes keep their wire
-// names behind the client adapter, without alias ambiguity in model schemas.
 export const screenshotSelectionSchema = screenshotSelectionApiSchema
   .omit({ generationId: true, replaceVariantId: true })
   .extend({ projectId: projectIdField });
@@ -282,7 +278,7 @@ export const assetUploadRequestSchema = z.object({
   platform: z.enum(["ios", "android"]).optional(),
 });
 export type AssetUploadRequest = z.infer<typeof assetUploadRequestSchema>;
-// Zod 4's no-eval parsing option; Zod 3 accepts the empty path and ignores jitless.
+// EXTERNAL(zod): Zod 4 requires jitless: true for no-eval parsing; Zod 3 accepts path: [] and ignores jitless.
 const portableParseOptions = { jitless: true, path: [] };
 type AssetUploadMetadata = {
   projectId: string;
@@ -300,7 +296,6 @@ type AssetUploadMetadata = {
     | "promo-media";
 };
 
-/** The same category/extension validation runs before the chooser upload and on the MCP server. */
 export function assetUploadMetadata(
   value: AssetUploadRequest,
 ): AssetUploadMetadata {
@@ -342,7 +337,6 @@ export const assetUploadGrantSchema = z.object({
 });
 export type AssetUploadGrant = z.infer<typeof assetUploadGrantSchema>;
 
-/** No arbitrary destinations, credentials or another project's storage objects. */
 export function validateAssetUploadGrant(
   value: unknown,
   request: AssetUploadRequest,

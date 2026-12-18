@@ -127,9 +127,7 @@ export async function createPromoVideoPickerResult(
         replaceVariantId,
         pickerUrl,
         screenshotUrls,
-        // Keep nested config fields opaque to host object/URL transformations.
-        // The widget validates and parses this JSON before rendering. This is
-        // private widget metadata, not model-visible generated content.
+        // EXTERNAL(mcp-hosts): Keep nested batch config as opaque JSON so hosts do not rewrite nested objects or URLs.
         batchJson: JSON.stringify(batch),
       },
     },

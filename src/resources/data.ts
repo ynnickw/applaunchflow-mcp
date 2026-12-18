@@ -97,7 +97,6 @@ export const SUPPORTED_DEVICES = {
     " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; watches and TVs have no 3D model. Call browse_editor_catalog and preview_editor_catalog to inspect all 82/164 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
   tv: [{ id: "tv-flat", label: "Widescreen TV 16:9 (1920x1080 screen)", variants: ["flat", "none"] }],
   phone: [
-    // id stays iphone17 for saved layouts; the frame shows the iPhone 18 Pro Max.
     {
       id: "iphone17",
       label: "iPhone 18 Pro Max",
@@ -176,10 +175,6 @@ export const SUPPORTED_DEVICES = {
     "model3D {modelId, finish, rotationX, rotationY, rotationZ (radians, required), lidOpen?, devicesByPlatform?: {ios|android: {modelId, finish}}}. Device size is ScreenshotNode.scale.",
 };
 
-/**
- * What create_project actually supports. Replaces the old 7-step UI wizard
- * description: the MCP has no store-import step UI, logo step or category step.
- */
 export const PROJECT_CREATION_RESOURCE = {
   title: "Create a project",
   steps: [

@@ -51,7 +51,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_release_render: readOnly,
   list_projects: readOnly,
   get_project: readOnly,
-  // Optional appStore import reads metadata/icons from Apple's public catalog.
   create_project: openWorldCreate,
   delete_project: overwriteOrDelete,
   upload_screenshots: { ...overwriteOrDelete, openWorldHint: true },
@@ -73,7 +72,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   list_source_screenshots: readOnly,
   list_screenshots: readOnly,
   view_screenshot: readOnly,
-  // The client widget renders the signed layout.
   preview_layout: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
@@ -81,7 +79,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   search_stock_photos: { ...readOnly, openWorldHint: true },
   import_stock_photo: openWorldCreate,
   store_review_snapshot: createOrAppend,
-  // Retrieval consumes the temporary PNG. The saved design stays intact.
   view_review_snapshot: overwriteOrDelete,
   get_layout: readOnly,
   save_layout: overwriteOrDelete,
@@ -98,40 +95,33 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   list_graphics_translations: readOnly,
   transform_graphics: overwriteOrDelete,
   update_graphics_settings: overwriteOrDelete,
-  // Preview is free; export uses the export allowance. Neither edits designs.
   render_graphics: createOrAppend,
   generate_promo_video: createOrAppend,
   get_promo_video_generation: readOnly,
-  // Optional replacement retires the previous variant after saving the new one.
   apply_promo_video_candidate: overwriteOrDelete,
   get_promo_video: readOnly,
   update_promo_video: overwriteOrDelete,
   clear_promo_video: overwriteOrDelete,
-  // Re-translating an existing language overwrites that translation's edits.
   translate_promo_video: overwriteOrDelete,
   review_promo_video: readOnly,
   plan_promo_motion: readOnly,
   preview_promo_video: readOnly,
-  // Uses one API export; the idempotency key makes retries safe.
   export_promo_video: { ...createOrAppend, idempotentHint: true },
   get_promo_video_export: readOnly,
   create_device_video: overwriteOrDelete,
   list_video_recordings: readOnly,
   generate_promo_video_motion: { ...readOnly, idempotentHint: false },
-  // Re-running for an existing language re-syncs its design from the source.
   translate_layouts: overwriteOrDelete,
   list_translations: readOnly,
   list_variants: readOnly,
   create_variant: createOrAppend,
   duplicate_variant: createOrAppend,
-  // Switching back is always possible; nothing is removed.
   set_active_variant: { ...createOrAppend, idempotentHint: true },
   delete_variant: overwriteOrDelete,
   list_keywords: readOnly,
   list_keyword_competitors: readOnly,
   add_keywords: createOrAppend,
   remove_keywords: overwriteOrDelete,
-  // AI suggestions write nothing, but repeated calls differ.
   suggest_keywords: { ...readOnly, idempotentHint: false },
   suggest_keyword_competitors: readOnly,
   add_keyword_competitors: { ...createOrAppend, idempotentHint: true },
@@ -141,20 +131,13 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   save_website_pages: overwriteOrDelete,
   save_website_custom_page: overwriteOrDelete,
   get_store_listing: readOnly,
-  // Optional replaceVariantId retires the previous listing variant.
   generate_store_listing: overwriteOrDelete,
   update_store_listing: overwriteOrDelete,
-  // Refreshes existing translations whose source text changed.
   translate_store_listing: overwriteOrDelete,
   get_capabilities: readOnly,
   get_plan_usage: readOnly,
 };
 
-/**
- * Design tools name the project id `generationId` (the dashboard's legacy
- * name); project tools call it `projectId`. Accept either on every tool that
- * takes generationId and say so in the schema, so agents never have to guess.
- */
 export function withProjectIdAlias(inputSchema: unknown): {
   schema: unknown;
   aliased: boolean;
@@ -180,7 +163,6 @@ export function withProjectIdAlias(inputSchema: unknown): {
     .uuid()
     .optional()
     .describe("Alias of generationId (the project id).");
-  // safeExtend keeps refinements that some tool schemas already carry.
   const object = inputSchema as z.ZodObject & {
     safeExtend?: (shape: Record<string, z.ZodType>) => z.ZodObject;
   };
@@ -203,7 +185,6 @@ export function withProjectIdAlias(inputSchema: unknown): {
   return { schema, aliased: true };
 }
 
-/** Map the projectId alias onto generationId before the tool handler runs. */
 export function resolveProjectIdAlias(args: unknown): unknown {
   if (!args || typeof args !== "object") return args;
   const { projectId, ...rest } = args as Record<string, unknown>;
@@ -211,7 +192,6 @@ export function resolveProjectIdAlias(args: unknown): unknown {
   return { ...rest, generationId: rest.generationId ?? projectId };
 }
 
-/** Tools whose result is image content; see the outputSchema note below. */
 const IMAGE_RESULT_TOOLS = new Set([
   "view_review_snapshot",
   "view_screenshot",
@@ -245,19 +225,13 @@ function securitySchemeFor(name: string) {
 
 const GENERIC_OUTPUT_SCHEMA = {
   success: z.boolean(),
-  // Cursor validates structuredContent before forwarding it to embedded apps.
-  // The optional compatibility payload must be part of the advertised schema.
+  // EXTERNAL(cursor): Cursor validates structuredContent against the advertised output schema before forwarding to embedded apps.
   widgetDataJson: z.string().optional(),
   data: z.unknown().optional(),
   message: z.string().optional(),
   error: z.unknown().optional(),
 };
 
-/**
- * Apply the submission metadata contract centrally so local and hosted
- * transports cannot silently drift. Registration throws when a new tool is
- * added without an explicit safety classification.
- */
 export function installToolMetadataPolicy(
   server: McpServer,
   options: { hosted?: boolean; notifyCatalogChange?: boolean } = {},
@@ -357,8 +331,7 @@ export function installToolMetadataPolicy(
           ...annotations,
           title: typeof config.title === "string" ? config.title : name.replaceAll("_", " "),
         },
-        // Image-only tools must not advertise JSON output: structured-output
-        // clients can otherwise unwrap that JSON and discard sibling PNG bytes.
+        // EXTERNAL(mcp-hosts): Structured-output clients can unwrap advertised JSON outputSchema and discard sibling image bytes.
         ...(IMAGE_RESULT_TOOLS.has(name)
           ? {}
           : { outputSchema: config.outputSchema || GENERIC_OUTPUT_SCHEMA }),

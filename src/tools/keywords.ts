@@ -39,7 +39,6 @@ function normalizeKeyword(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** Resolve keyword strings (optionally per store/country) to tracked row ids. */
 export function selectTrackedKeywordIds(
   tracked: TrackedKeyword[],
   selection: {

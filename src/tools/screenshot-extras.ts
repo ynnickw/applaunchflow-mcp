@@ -346,7 +346,6 @@ export function registerScreenshotExtraTools(
           preview: Boolean(args.preview),
         });
         if (args.preview) {
-          // Signed preview layouts are large; summarize the assignments.
           const previews = (result.previews ?? []).map(
             (item: {
               language: string;

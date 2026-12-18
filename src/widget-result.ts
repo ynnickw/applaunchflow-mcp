@@ -9,7 +9,7 @@ const WIDGET_KEYS = [
   "layoutResult",
 ] as const;
 
-/** Cursor drops _meta. Mirror only known widget payloads, never arbitrary metadata. */
+// EXTERNAL(cursor): Cursor drops tool _meta; mirror only known widget payloads into structuredContent.
 export function cursorWidgetResult(result: unknown): unknown {
   if (!result || typeof result !== "object") return result;
   const value = result as Record<string, unknown>;

@@ -32,8 +32,6 @@ import {
 import { mcpClientName, requireMcpAnalyticsConfig } from "./mcp-analytics.js";
 
 const DEFAULT_PORT = 8787;
-// Accommodate one supported 25 MiB asset encoded as base64, plus JSON overhead,
-// without restoring the unbounded request buffering of older SDK releases.
 export const MAX_MCP_BODY_BYTES = 36 * 1024 * 1024;
 const INTROSPECTION_TIMEOUT_MS = 10_000;
 const DEFAULT_DASHBOARD_URL = "https://dashboard.applaunchflow.com";
@@ -173,7 +171,6 @@ async function introspectToken(
 
   onStatus(response.status);
   if (!response.ok) {
-    // An unavailable introspection service must not trigger credential refresh.
     await response.body?.cancel();
     if (response.status === 401 || response.status === 403) return null;
     throw new Error("Authorization service unavailable");
@@ -382,9 +379,6 @@ async function handleMcp(
       try {
         const message = parseJSONRPCMessage(parsedBody);
         if ("method" in message && "id" in message) {
-          // A pinned host can still send the pre-0.13 saved-preview name.
-          // Translate both copies together. Leave conflicting routing headers
-          // untouched so the SDK rejects them against the original body.
           const nameHeader = request.headers["mcp-name"];
           const normalized = nameHeader === undefined || nameHeader === message.params?.name
             ? normalizePreviewCall(parsedBody)

@@ -445,7 +445,6 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         const read = await decode(
           await call("get_layout", "receipt-read", target),
         );
-        // Discard structuredContent as a text-only host would.
         const text = read.content
           .map((c: { text: string }) => c.text)
           .join("\n");
@@ -705,7 +704,6 @@ test("hosted reliability regressions over real HTTP", async (t) => {
             params: { name: "list_projects", arguments: {} },
           }),
         });
-        // SSE headers arrive before the tool finishes; abort the response body too.
         const rejected = assert.rejects(
           request.then((response) => response.text()),
           { name: "AbortError" },

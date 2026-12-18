@@ -148,7 +148,7 @@ test("hosted analytics require configuration; local calls are excluded and deliv
     calls++;
     throw new Error("private-api-key-or-response");
   });
-  const identity = { userId: "user-a", clientName: "Claude" };
+  const identity = { userId: "user-a", clientName: "Claude" as const };
   const args = {
     tool: "upload_asset",
     outcome: "error" as const,
@@ -163,7 +163,7 @@ test("hosted analytics require configuration; local calls are excluded and deliv
     assert.throws(() => requireMcpAnalyticsConfig(), /Hosted MCP requires/);
     process.env.APPLAUNCHFLOW_MCP_POSTHOG_HOST = analyticsHost;
     assert.equal(requireMcpAnalyticsConfig().origin.origin, analyticsHost);
-    await captureMcpTool(args); // stdio/local: no verified account identity
+    await captureMcpTool(args);
     assert.equal(calls, 0);
     await runWithRequestTelemetry(
       "request",

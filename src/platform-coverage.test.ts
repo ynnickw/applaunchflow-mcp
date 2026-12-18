@@ -31,12 +31,10 @@ function apiError(status: number, body: unknown) {
 
 test("plan and quota rejections carry non-retryable recovery with an upgrade URL", () => {
   const cases: Array<[number, unknown, string]> = [
-    // Legacy dashboard route body and v1 gateway problem bodies.
     [403, { code: "VARIANT_LIMIT_REACHED", error: "Variant limit reached" }, "variant_limit"],
     [403, { code: "variant_limit_reached", detail: "Variant limit reached for your plan" }, "variant_limit"],
     [403, { code: "project_limit_reached", detail: "Project limit reached" }, "project_limit"],
     [402, { code: "keyword_limit", detail: "keyword_limit" }, "keyword_limit"],
-    // Deployed gateway before the code passthrough: generic code + detail.
     [402, { code: "request_rejected", detail: "keyword_limit" }, "keyword_limit"],
     [402, { code: "competitor_limit", detail: "competitor_limit" }, "competitor_limit"],
     [403, { code: "plan_limit_reached", detail: "Translation limit reached for your plan" }, "translation_limit"],
@@ -82,7 +80,6 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
   assert.ok(Date.parse(limit.retryAt!) >= before + 53400000);
   assert.match(fail(daily).content[0].text, /preview_layout/);
   assert.ok(fail(daily).content[0].text.includes("Retry after "));
-  // Ordinary validation and access errors are not limits.
   assert.equal(limitRecovery(apiError(422, { code: "validation_error" })), null);
   assert.equal(limitRecovery(apiError(403, { code: "forbidden" })), null);
   assert.equal(limitRecovery(new Error("plain")), null);
@@ -101,7 +98,6 @@ test("project state exposes linked store ids and absolute dashboard URLs", () =>
     dashboardUrl("/editor?projectId=p&variantId=v", BASE),
     `${BASE}/editor?projectId=p&variantId=v`,
   );
-  // Relative URLs never leave the dashboard origin.
   assert.equal(dashboardUrl("//evil.example/x", BASE), undefined);
   assert.equal(dashboardUrl("https://evil.example/x", BASE), undefined);
   assert.equal(dashboardUrl("http://evil.example/x", BASE), undefined);
@@ -272,7 +268,6 @@ function wav(seconds: number, byteRate = 88200) {
 }
 
 function mp3(frames: number) {
-  // MPEG-1 Layer III, 128 kbps, 44.1 kHz, no padding: 417-byte frames.
   const frame = Buffer.alloc(417);
   frame.writeUInt32BE(0xfffb9000, 0);
   return Buffer.concat(Array.from({ length: frames }, () => frame));
@@ -282,7 +277,6 @@ test("upload durations are read from MP4/MOV, WAV and MP3 headers", () => {
   assert.equal(mediaDurationSeconds(mp4(0, 600, 2100), "video/mp4"), 3.5);
   assert.equal(mediaDurationSeconds(mp4(1, 44100, 264600), "audio/mp4"), 6);
   assert.equal(mediaDurationSeconds(wav(4.2), "audio/wav"), 4.2);
-  // 100 frames × 1152 samples / 44100 Hz
   assert.equal(mediaDurationSeconds(mp3(100), "audio/mpeg"), 2.612);
   assert.equal(mediaDurationSeconds(Buffer.from("OggS...."), "audio/ogg"), undefined);
   assert.equal(mediaDurationSeconds(Buffer.alloc(3), "video/mp4"), undefined);
@@ -377,7 +371,6 @@ test("variant tools: empty creation, guarded activation, confirmed deletion, dup
 
       const created = await client.callTool({
         name: "create_variant",
-        // projectId alias for generationId
         arguments: { projectId: PROJECT, contentType: "screenshots" },
       });
       assert.equal(created.isError, undefined);
