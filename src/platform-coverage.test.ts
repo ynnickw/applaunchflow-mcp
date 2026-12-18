@@ -755,3 +755,40 @@ test("recover screenshot jobs without dispatch and require confirmation to cance
     },
   );
 });
+
+test("Play translation keeps the target store and combines bounded sequential batches", async () => {
+  const languages = ["bg", "et", "lt", "lv", "sr", "fa", "sw", "zh-HK"];
+  await withDashboard(
+    ({ path, body }) => {
+      if (path !== "/api/v1/aso/translate") return undefined;
+      assert.equal(body.targetStore, "google_play");
+      return {
+        body: {
+          results: body.targetLanguages.map((language: string) => ({
+            language,
+            success: true,
+          })),
+        },
+      };
+    },
+    async (client, calls) => {
+      const result = await client.callTool({
+        name: "translate_store_listing",
+        arguments: {
+          projectId: PROJECT,
+          variantId: VARIANT,
+          targetLanguages: languages,
+          targetStore: "google_play",
+        },
+      });
+      assert.deepEqual(
+        data(result).results.map((r: { language: string }) => r.language),
+        languages,
+      );
+      assert.deepEqual(
+        calls.map((c) => c.body.targetLanguages.length),
+        [5, 3],
+      );
+    },
+  );
+});

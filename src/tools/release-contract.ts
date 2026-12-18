@@ -138,6 +138,7 @@ export type Artifact = Extract<
   { action: "upload-build" }
 >["artifact"];
 const common = [
+  "link-app",
   "publish",
   "reply",
   "upload-build",
@@ -178,5 +179,5 @@ export const storeActions = {
     "archive-asset",
     "delete-asset",
   ],
-  google_play: common,
+  google_play: [...common, "add-locales"],
 };

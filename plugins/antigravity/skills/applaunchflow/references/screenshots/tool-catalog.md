@@ -487,6 +487,29 @@ Input schema:
         "android-desktop-play"
       ]
     },
+    "resetAlso": {
+      "description": "Additional languages for an explicitly approved format reset. Read each first. Requires variantId and atomic false. Replaces custom images and fonts with Main. Results are per language.",
+      "minItems": 1,
+      "maxItems": 99,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "readReceipt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "additionalProperties": false
+      }
+    },
     "resetFormat": {
       "description": "With formatId and no operations, remove that format override so it follows the main layout again. Requires a fresh get_layout read receipt.",
       "type": "boolean"

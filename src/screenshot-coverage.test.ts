@@ -291,3 +291,30 @@ test("an Android format edit identifies the saved preview even when private meta
     else assert.equal(edit._meta, undefined);
   }
 });
+
+test("bulk format reset checks every language receipt before one request", async () => {
+  const bodies: any[] = [];
+  const tools = handlers(registerLayoutTools, {
+    getLayout: async () => ({ mobileLayout: { screens: [] } }),
+    transformLayout: async (body: unknown) => {
+      bodies.push(body);
+      return { success: true, results: [] };
+    },
+  });
+  const target = { generationId: project, variantId: variant, language: "en" };
+  const reset = {
+    ...target,
+    formatId: "android-play-high",
+    resetFormat: true,
+    operations: [],
+    atomic: false,
+    resetAlso: [{ language: "ml" }],
+  };
+  await tools.get_layout.handler(target, {});
+  assert.equal((await tools.transform_layout.handler(reset, {})).isError, true);
+  assert.equal(bodies.length, 0);
+  await tools.get_layout.handler({ ...target, language: "ml" }, {});
+  await tools.transform_layout.handler(reset, {});
+  assert.equal(bodies.length, 1);
+  assert.deepEqual(bodies[0].resetAlso, ["ml"]);
+});
