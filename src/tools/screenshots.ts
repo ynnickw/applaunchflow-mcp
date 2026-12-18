@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { Buffer } from "node:buffer";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -261,10 +262,24 @@ export function registerScreenshotTools(
         const headers = new Headers();
         headers.set("Authorization", `Bearer ${client.credentials.token}`);
 
-        const response = await fetch(previewUrl, {
+        let response = await fetch(previewUrl, {
           headers,
           signal: upstreamSignal(30_000),
         });
+        if (response.status === 401 || response.status === 403) {
+          const sources = await client.listProjectScreenshots(projectId);
+          const url = sources.screenshotUrls[sources.paths.indexOf(path)];
+          if (url) {
+            const origin = new URL(url);
+            if (origin.protocol === "https:" || (origin.origin === "http://127.0.0.1:54321" && new URL(client.credentials.baseUrl).hostname === "127.0.0.1")) {
+              response = await fetch(url, {redirect:"error",signal:upstreamSignal(30000)});
+              if(response.ok){
+                const bytes=await sharp(Buffer.from(await response.arrayBuffer()),{limitInputPixels:50000000}).resize({width:360,withoutEnlargement:true}).png().toBuffer();
+                return {content:[{type:"image" as const,data:bytes.toString("base64"),mimeType:"image/png"}]};
+              }
+            }
+          }
+        }
         if (!response.ok) {
           throw new Error(`Failed to fetch image: ${response.status}`);
         }

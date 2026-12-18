@@ -1,3 +1,4 @@
+import { CREATIVE_FLOW } from "./tools/creative-flow.js";
 import { DEVICE_FRAME_GUIDANCE } from "./resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createRequire } from "node:module";
@@ -24,6 +25,9 @@ import { registerKeywordTools } from "./tools/keywords.js";
 import { registerStoreListingTools } from "./tools/store-listing.js";
 import { registerWebsiteTools } from "./tools/website.js";
 import { registerCapabilityTools } from "./tools/capabilities.js";
+import {registerStudio} from "./tools/studio.js";
+import { registerArtDirectionTools } from "./tools/art-direction.js";
+import { registerInspirationTools } from "./tools/inspiration.js";
 import { installToolMetadataPolicy } from "./tool-metadata.js";
 import { registerScreenshotPicker } from "./ui/screenshot-picker.js";
 import { registerSocialGraphicsPicker } from "./ui/social-graphics-picker.js";
@@ -71,7 +75,7 @@ Screenshot workflows:
 - Check each requested format. Preview and save accept {composition: inputs} for gallery drafts. For template drafts replace sample copy, then send the complete reviewed Layout. Only save on request with an explicit variantId and language. Preserve other devices and format overrides.
 - After prepare_screenshot_styles succeeds, immediately call browse_templates with its generationId, catalogKey and requested deviceType to display the read-only V1/V2 picker. Let the user choose the design. Reuse that catalogKey to revisit the picker. A galleryUrl remains available if the host cannot display the widget.
 - Entry point without a known project: ask whether the user wants to create a new app or edit an existing project. If they want existing, list/select projects. If they want new, create the project first.
-- For the normal style-choice flow, call list_source_screenshots, choose 3-7 real screenshots in story order, then call prepare_screenshot_styles. This generates or reuses one personalized catalog containing every template for phone, tablet, and desktop.
+- For explicit template browsing, call list_source_screenshots, choose 3-7 real screenshots in story order, then call prepare_screenshot_styles. This generates or reuses one personalized catalog containing every template for phone, tablet, and desktop.
 - browse_templates displays the personalized gallery after preparation. The user compares the real v1/v2 renders there; confirming a style creates a new variant from cache and opens the editor. Do not ask the user to paste a template id back into chat. Use apply_screenshot_style only when a template id was supplied directly in chat or by an API client. Never overwrite an existing variant.
 - get_layout is mandatory before every direct transform_layout call. Do not edit a layout without a fresh read of the current state first.
 - Use transform_layout as the primary tool for editing current screens once you have enough layout context. Inspect the layout first for any composition-sensitive edit (adding screens, reusing screenshots, moving text, spacing).
@@ -84,6 +88,13 @@ Screenshot workflows:
 - Never offer screenshot templates via text bullet points. Display prepared choices with browse_templates. If widget display is unsupported, show the exact returned gallery URL.
 - When you need visual context about a source screenshot (colors, app UI), use view_screenshot.
 - After generating a new variant, include the editor URL in the reply.
+
+Art direction for original screenshot sets (default for open-ended screenshot creation; the art-direct-screenshots prompt has the full sequence):
+1. Analyze: get_project, list_source_screenshots, view_screenshot on the key captures. Note the app's value, brand colors and status colors (UI value colors that must keep their meaning).
+2. Profile: get_design_profile. If empty, derive brand, type, personality, device and artwork stance, use inferred choices provisionally and persist only when authorized via save_design_profile with source agent. Follow it in every later step and variant.
+3. Research: search_screenshot_inspiration with the app's domain and desired look, then get_screenshot_inspiration for 2-3 references. Use the research internally. Never copy another app's screens, copy, claims or colors.
+4. Concepts: build three distinct unsaved concepts of the first three screens with compose_screenshot_layout (get_editor_options for element settings). Use artwork only if it fits: get_project_artwork shows or generates the project's four-asset pack; otherwise create assets with an external image model and upload_asset.
+5. ${CREATIVE_FLOW}
 
 Social graphics workflows (mirror the screenshot flow):
 - After prepare_social_graphics_styles succeeds, immediately call browse_social_templates with its generationId, catalogKey and primaryFormat as format to display the read-only picker. Let the user choose the design. Reuse that catalogKey to revisit the picker. A galleryUrl remains available if the host cannot display the widget.
@@ -180,6 +191,9 @@ export function createAppLaunchFlowServer(
   registerKeywordTools(server, client);
   registerStoreListingTools(server, client);
   registerWebsiteTools(server, client);
+  registerInspirationTools(server);
+  registerArtDirectionTools(server, client);
+  registerStudio(server,client);
   registerCapabilityTools(server, client, agentTools, packageJson.version);
   registerScreenshotPicker(server, client);
   registerSocialGraphicsPicker(server, client);

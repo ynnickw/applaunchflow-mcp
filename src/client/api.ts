@@ -331,6 +331,8 @@ export class AppLaunchFlowClient {
       browserPreview?: { token: string; expiresAt: string };
       clientLayout: { screens: unknown[] };
       screens: number[];
+      assetIssues?: string[];
+      warnings?: string[];
       language: string;
       platform: string;
       device: string;
@@ -512,6 +514,54 @@ export class AppLaunchFlowClient {
         : {}),
       timeoutMs: LONG_RUNNING_API_TIMEOUT_MS,
     });
+  }
+
+  getDesignProfile(projectId: string) {
+    return this.requestJson<{ projectId: string; profile: Record<string, unknown> | null }>(
+      "/api/v1/screenshots/design-profile",
+      { query: { projectId } },
+    );
+  }
+
+  saveDesignProfile(projectId: string, profile: Record<string, unknown> | null) {
+    return this.requestJson<{ projectId: string; profile: Record<string, unknown> | null }>(
+      "/api/v1/screenshots/design-profile",
+      { method: "POST", body: { projectId, profile } },
+    );
+  }
+
+  getScreenshotIllustrations(projectId: string, previews = false) {
+    return this.requestJson<{
+      enabled: boolean;
+      pack: {
+        urls: string[];
+        layerPaths?: string[];
+        contentBounds?: Array<{ x: number; y: number; width: number; height: number }>;
+      } | null;
+      previews?: Array<{ mimeType: string; data: string } | null>;
+    }>(`/api/projects/${projectId}/screenshot-illustrations`, {
+      query: previews ? { previews: "1" } : undefined,
+    });
+  }
+
+  generateIllustrationPack(
+    projectId: string,
+    prompt: string,
+    generationJobId: string,
+    screenshotUrls: string[] = [],
+  ) {
+    return this.requestJson<{ generationJobId?: string; skipped?: boolean; urls?: string[] }>(
+      "/api/illustrations/generate",
+      {
+        method: "POST",
+        body: { purpose: "screenshot-pack", count: 4, projectId, prompt, screenshotUrls },
+        headers: {
+          Prefer: "respond-async",
+          "X-Generation-Job-Id": generationJobId,
+          "Idempotency-Key": generationJobId,
+        },
+      },
+    );
   }
 
   getGenerationJob(projectId: string, generationJobId: string) {

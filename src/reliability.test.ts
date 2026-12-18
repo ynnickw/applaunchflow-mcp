@@ -520,6 +520,8 @@ test("hosted reliability regressions over real HTTP", async (t) => {
             if (
               [
                 "view_review_snapshot",
+                "compare_screenshot_designs",
+  "review_screenshot_design",
                 "view_screenshot",
                 "preview_promo_video",
                 "preview_editor_catalog",

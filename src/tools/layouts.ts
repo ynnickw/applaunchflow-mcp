@@ -1,3 +1,4 @@
+import { draftRef, readDraft } from "./studio.js";
 import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -268,7 +269,7 @@ export function registerLayoutTools(
         mobileLayout: z
           .record(z.string(), z.any())
           .describe(
-            "Complete phone Layout or {composition: inputs} for a gallery draft. All compact saves require explicit variantId and matching target.",
+            "Complete phone Layout, {draft: {draftId, revision}} with explicit variantId, or {composition: inputs} for a gallery draft. All compact saves require explicit variantId and matching target.",
           ),
         tabletLayout: z
           .record(z.string(), z.any())
@@ -292,6 +293,11 @@ export function registerLayoutTools(
             throw new ToolInputError("INVALID_TOOL_INPUT", "Choose an explicit variantId before saving a composition.");
           return (await expandComposition(client, value, { device, formatId }, true)).layout;
         };
+        if ("draft" in args.mobileLayout) {
+          if (!args.variantId || Object.keys(args.mobileLayout).length !== 1)
+            throw new ToolInputError("INVALID_TOOL_INPUT", "Use an explicit variantId and only {draft} for mobileLayout.");
+          args.mobileLayout = readDraft(client, args.generationId, draftRef.parse(args.mobileLayout.draft));
+        }
         args.mobileLayout = await expand(args.mobileLayout, "phone");
         args.tabletLayout = await expand(args.tabletLayout, "tablet");
         if (args.desktopLayout) args.desktopLayout = await expand(args.desktopLayout, "desktop");

@@ -220,7 +220,7 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 99);
+        assert.equal(tools.length, 111);
         const preview = tools.find(tool => tool.name === "preview_layout")!;
         assert.deepEqual(preview.inputSchema.required, ["projectId"]);
         assert.ok(!("maxEdge" in preview.inputSchema.properties!));
@@ -300,7 +300,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
       await client.connect(transport);
       try {
         const catalog = await client.listTools();
-        assert.equal(catalog.tools.length, 99);
+        assert.equal(catalog.tools.length, 111);
         assert.equal(catalog.ttlMs, 0);
         assert.equal(catalog.cacheScope, "private");
         assert.ok(observedProtocolVersions.includes("2026-07-28"));
@@ -370,7 +370,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.ok(!events.includes("preview_screenshots"));
         const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
         assert.ok(!caps.isError);
-        assert.equal(events.length, 99);
+        assert.equal(events.length, 111);
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);
