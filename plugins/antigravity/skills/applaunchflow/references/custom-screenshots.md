@@ -26,6 +26,8 @@ to a saved variant and localization. A custom draft does not need a picker.
 
 ## Set the art direction once per project
 
+For refinements start from the chosen saved layout. Review with `referenceVariantId` and the exact language. Compare spacing, backgrounds and artwork at the same scale. Inspect each magnifier at detail size for cropped labels, duplicated UI and hidden controls. Zero warnings cannot establish visual quality.
+
 Connectors with the art-direction tools let you work like an art director
 rather than a layout editor. Check the tool list first. Older connectors skip
 this section.

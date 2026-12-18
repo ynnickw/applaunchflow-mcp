@@ -26,6 +26,8 @@ to a saved variant and localization. A custom draft does not need a picker.
 
 ## Art direction
 
+For refinements start from the chosen saved layout. Review with `referenceVariantId` and the exact language. Compare spacing, backgrounds and artwork at the same scale. Inspect each magnifier at detail size for cropped labels, duplicated UI and hidden controls. Zero warnings cannot establish visual quality.
+
 Use available tools autonomously. Inspect captures, get_design_profile and infer missing choices. Separate brand and status colors. Save only when authorized and mark inferred choices as agent. Search screenshot inspiration and open two relevant sequences. Borrow principles and preserve only requested reference attributes.
 
 Build three distinct unsaved openings of three screens. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Fix and rerender. Pick the strongest internally unless asked for options. Review the full set again. Never claim visual verification without images.

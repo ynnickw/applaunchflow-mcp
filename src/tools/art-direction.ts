@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
 import { getEditorOptions, OPTION_NODE_TYPES } from "../resources/editor-options.js";
 import { ToolInputError } from "../telemetry.js";
-import { imageSize, reviewLayout, VISUAL_CHECKLIST, type DesignFinding } from "./design-review.js";
+import { compareReference, imageSize, reviewLayout, VISUAL_CHECKLIST, type DesignFinding } from "./design-review.js";
 import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
 import { fail, ok } from "./utils.js";
 
@@ -123,6 +123,7 @@ function sharedPath(url: string) {
 import {draftRef,readDraft} from "./studio.js";
 const reviewSchema = z.strictObject({
   draft:draftRef.optional(),
+  referenceVariantId: z.string().uuid().optional().describe("Compare matching screen positions against this saved variant in the same project. Use only for a design to preserve. Provide its exact language."),
   projectId: z.string().uuid(),
   variantId: z.string().uuid().optional().describe("Saved variant. Omit for the active variant or when passing a draft."),
   language: z.string().trim().min(1).max(40).optional(),
@@ -374,6 +375,14 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           assetIssues: prepared.assetIssues,
         });
         const findings: DesignFinding[] = [...review.findings];
+        if (args.referenceVariantId) {
+          const reference = await client.prepareScreenshotPreview({
+            projectId: args.projectId,
+            variantId: args.referenceVariantId,
+            language: args.language, device, platform,
+          });
+          findings.push(...compareReference(reviewed, reference.clientLayout));
+        }
         if (args.checkResolution !== false && !draftRejected) {
           const minShortSide = device === "tablet" ? 1500 : 1000;
           const urls = new Map<string, number[]>();
@@ -401,6 +410,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
         const verdict = errors ? "fix-first" : warnings ? "needs-polish" : "ready-for-visual-review";
         const data = {
           verdict,
+          visualVerification: "pending — inspect actual rendered pixels even when the finding count is zero",
           counts: { errors, warnings, info: findings.length - errors - warnings },
           findings,
           screens: review.screens,

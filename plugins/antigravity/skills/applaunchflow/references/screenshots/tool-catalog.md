@@ -2448,6 +2448,12 @@ Input schema:
       ],
       "additionalProperties": false
     },
+    "referenceVariantId": {
+      "description": "Compare matching screen positions against this saved variant in the same project. Use only for a design to preserve. Provide its exact language.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
     "projectId": {
       "type": "string",
       "format": "uuid",

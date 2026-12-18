@@ -313,6 +313,8 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
 }
 
 export const VISUAL_CHECKLIST = [
+  "Compare with the chosen reference at equal scale. Check gaps above and below devices, the visual weight of artwork and continuous backgrounds across seams.",
+  "Inspect each magnifier at detail size. Align the card to the displayed UI, fully cover the original detail and keep adjacent buttons, icons and navigation intact.",
   "Screen 1 states the core value in under two seconds at search-result size (about 300 px tall).",
   "Each headline matches what its capture shows.",
   "Captures stay legible: key UI is not hidden behind artwork, magnifiers or text.",
@@ -321,3 +323,52 @@ export const VISUAL_CHECKLIST = [
   "Colors follow the brand: one accent, neutral surfaces, status colors only where they carry meaning.",
   "The sequence tells a story: hero, top features, proof or detail, closing benefit.",
 ];
+
+export function compareReference(layout: UnknownRecord, reference: UnknownRecord): DesignFinding[] {
+  const changes = new Map<string, number[]>();
+  const current = list(layout.screens);
+  const original = list(reference.screens);
+  function metrics(screen: UnknownRecord, source: UnknownRecord) {
+    const width = num(source.canvasWidth, 1290);
+    const height = num(source.canvasHeight, 2796);
+    const visible = (field: string) => list(screen[field]).filter(n => !n.hidden);
+    const title = visible("texts").map(textInfo).sort((a,b) => b.size-a.size)[0];
+    const photo = visible("screenshots")[0];
+    const bg = screen.backgroundColor ?? source.backgroundColor;
+    const stripes = visible("pills").filter(n => num(n.width) > width && num(n.height) < height * .1);
+    return {
+      background: typeof bg === "string" ? bg : "",
+      stripes: stripes.length,
+      handheld: deviceOf(photo) === "handheld",
+      titleY: title && title.y / height,
+      titleSize: title && title.size / width,
+      art: Math.max(0, ...visible("illustrations").filter(n=>n.path).map(n=>num(n.width)*num(n.scale,1)/width)),
+      lenses: visible("magnifiers").map(n=>({
+        y: isRecord(n.position) ? num(n.position.y) / height : 0,
+        detached: !!n.detachedSource,
+      })),
+    };
+  }
+  original.forEach((source, index) => {
+    if (!current[index]) return;
+    const a = metrics(source, reference), b = metrics(current[index], layout);
+    function flag(reason: string) {
+      const affected = changes.get(reason) ?? [];
+      affected.push(index);
+      changes.set(reason, affected);
+    }
+    if (HEX.test(a.background) && HEX.test(b.background) && distance(a.background,b.background)>70)
+      flag("Background color changed substantially");
+    if (a.stripes >= 2 && !b.stripes) flag("Full-width background bands removed");
+    if (a.handheld && !b.handheld) flag("Handheld pose removed");
+    if (a.art >= .4 && b.art < .65*a.art) flag("Feature illustration removed or substantially smaller");
+    if (a.titleSize && (!b.titleSize || b.titleSize < a.titleSize*.72 || Math.abs(a.titleY-b.titleY)>.18))
+      flag("Headline scale or vertical alignment changed");
+    if (a.lenses.some((lens,i)=> !b.lenses[i] || lens.detached!==b.lenses[i].detached || Math.abs(lens.y-b.lenses[i].y)>.08))
+      flag("Magnifier missing, detached differently or shifted vertically");
+  });
+  return Array.from(changes, ([message,screens]) => ({
+    code:"reference-drift",severity:"warning",message,screens,
+    fix:"Compare both rendered strips at equal scale. Keep only intentional changes and inspect each magnified crop at detail size.",
+  }));
+}

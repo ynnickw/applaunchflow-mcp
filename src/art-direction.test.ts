@@ -3,7 +3,7 @@ import test from "node:test";
 import { EDITOR_OPTIONS, OPTION_NODE_TYPES } from "./resources/editor-options.js";
 import { getEditorDefinitions, getEditorReference } from "./resources/editor-reference.js";
 import { artworkPrompt, designProfileSchema } from "./tools/art-direction.js";
-import { imageSize, reviewLayout } from "./tools/design-review.js";
+import { compareReference, imageSize, reviewLayout } from "./tools/design-review.js";
 import { INSPIRATION, searchInspiration } from "./tools/inspiration.js";
 
 test("inspiration search finds health and fitness references for a longevity app", () => {
@@ -141,4 +141,24 @@ test("design profile schema validates colors and stays strict", () => {
   assert.ok(designProfileSchema.safeParse({ brand: { primary: "#0F6E5A", statusColors: ["#2FB36D"] }, direction: { devices: ["3d"] } }).success);
   assert.equal(designProfileSchema.safeParse({ brand: { primary: "teal" } }).success, false);
   assert.equal(designProfileSchema.safeParse({ extra: true }).success, false);
+});
+
+test("reference checks catch lost handhelds, artwork, bands and shifted magnifiers", () => {
+  const screen = {
+    screenshots: [{variant3D:"handheld-test"}],
+    illustrations: [{width:600,path:"hero.png"}],
+    pills: [{width:1800,height:50},{width:1800,height:50}],
+    magnifiers: [{position:{y:2000}}],
+    backgroundColor:"#2445EF",
+  };
+  const reference = {screens:[screen]};
+  assert.deepEqual(compareReference(reference,reference),[]);
+  const candidate = {screens:[{
+    backgroundColor:"#FFFFFF",
+    illustrations:[{width:600,scale:.4,path:"hero.png"}],
+    magnifiers:[{position:{y:1500}}],
+  }]};
+  const issues=compareReference(candidate,reference);
+  assert.equal(issues.length,5);
+  assert.ok(issues.every(issue=>issue.code==="reference-drift" && issue.screens?.[0]===0));
 });
