@@ -32,7 +32,9 @@ export const PREVIEW_DISPLAY_SIZES = [
   "preview",
 ] as const;
 
+import {draftRef,readDraft} from "./studio.js";
 const previewSchema = z.strictObject({
+  draft:draftRef.optional(),
   browserPreview: browserPreviewOption,
   review: layoutReviewOption,
   projectId: z.string().uuid(),
@@ -95,6 +97,11 @@ export function registerScreenshotExtraTools(
     },
     async ({ review, ...args }) => {
       try {
+        if(args.draft){
+          if(args.layout||args.variantId)throw new ToolInputError("INVALID_TOOL_INPUT","Choose only one draft, layout or variant.")
+          args.layout=readDraft(client,args.projectId,args.draft)
+          delete args.draft
+        }
         if (review && args.browserPreview)
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
@@ -158,6 +165,13 @@ export function registerScreenshotExtraTools(
           throw new Error(
             "The dashboard did not return the requested client layout. No design was changed.",
           );
+        const assetIssues = result.assetIssues ?? [];
+        const warnings = result.warnings ?? [];
+        const readiness = {
+          ready: assetIssues.length === 0,
+          ...(assetIssues.length ? { assetIssues } : {}),
+          ...(warnings.length ? { warnings } : {}),
+        };
         if (args.browserPreview) {
           return ok(
             {
@@ -169,8 +183,11 @@ export function registerScreenshotExtraTools(
               platform: result.platform,
               language: result.language,
               size: result.size,
+              ...readiness,
             },
-            browserPreviewInstructions,
+            assetIssues.length
+              ? `NOT READY: ${assetIssues.length} referenced asset(s) are missing and will render blank. Fix them before visual approval. ${browserPreviewInstructions}`
+              : browserPreviewInstructions,
           );
         }
         const key =
@@ -216,6 +233,12 @@ export function registerScreenshotExtraTools(
           draft
             ? "Unsaved draft prepared. Nothing was saved."
             : "Saved layout prepared for client preview.",
+          assetIssues.length
+            ? `NOT READY: ${assetIssues.length} referenced asset(s) are missing and will render blank (${assetIssues.slice(0, 3).join("; ")}). Fix them before any visual approval.`
+            : "",
+          warnings.length
+            ? `Configuration warnings: ${warnings.slice(0, 4).join(" ")}`
+            : "",
           handoff
             ? layoutReviewInstructions
             : "Inspect the image in context if available. Use view_review_snapshot for a supplied snapshotId. Do not wait for a follow-up or claim an unseen image was reviewed.",
@@ -247,6 +270,7 @@ export function registerScreenshotExtraTools(
               platform: result.platform,
               language: result.language,
               size: result.size,
+              ...readiness,
             },
           },
         };

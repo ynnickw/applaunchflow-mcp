@@ -24,6 +24,14 @@ to a saved variant and localization. A custom draft does not need a picker.
    Keep real UI prominent, especially on the first screen. If a cover needs
    unavailable art, lead with a device panel or choose another direction.
 
+## Art direction
+
+Use available tools autonomously. Inspect captures, get_design_profile and infer missing choices. Separate brand and status colors. Save only when authorized and mark inferred choices as agent. Search screenshot inspiration and open two relevant sequences. Borrow principles and preserve only requested reference attributes.
+
+Build three distinct unsaved openings of three screens. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Fix and rerender. Pick the strongest internally unless asked for options. Review the full set again. Never claim visual verification without images.
+
+Artwork is optional. Inspect get_project_artwork before starting its four-image pack. Poll by generationJobId and use composeArtwork unchanged. Alternatively generate transparent assets with a consistent style reference and use upload_asset.
+
 ## Choose the dashboard target and source
 
 - Call `compose_screenshot_layout` with `{}` to see the available templates,

@@ -17,6 +17,8 @@
   ],
   "scripts": {
     "lint": "node scripts/lint-comments.mjs",
+    "sync:inspiration": "node scripts/sync-inspiration-catalog.mjs",
+    "check:inspiration": "node scripts/sync-inspiration-catalog.mjs --check",
     "sync:editor-reference": "node scripts/sync-editor-reference.mjs && node scripts/sync-editor-catalog.mjs",
     "check:editor-reference": "node scripts/sync-editor-reference.mjs --check && node scripts/sync-editor-catalog.mjs --check",
     "sync:claude-catalogs": "npm run build && node scripts/claude-catalogs.mjs",
@@ -35,6 +37,7 @@
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
+    "sharp": "^0.34.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

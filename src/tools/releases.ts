@@ -48,7 +48,7 @@ export function registerReleaseTools(
             ]),
           )
           .optional(),
-        languages: z.array(z.string()),
+        languages: z.array(z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/, "Use the exact saved locale, e.g. en-US. The editor default language requires a localized translation before API export.")),
         idempotencyKey: z.string().min(8).max(128),
       }),
     },

@@ -1,0 +1,398 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { randomUUID, createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import sharp from "sharp";
+import { z } from "zod";
+import type { AppLaunchFlowClient } from "../client/api.js";
+import {
+  draftSchema,
+  compactLayout,
+  expandComposition,
+} from "./screenshot-composition.js";
+import { transformOperationSchema } from "./layout-schema.js";
+import { ok, fail } from "./utils.js";
+import { ToolInputError } from "../telemetry.js";
+
+type Layout = z.infer<typeof draftSchema>;
+const cache = new Map<string, { expires: number; layout: Layout }>();
+const id = z.string().uuid();
+const ref = z.strictObject({
+  draftId: id,
+  revision: z.number().int().positive(),
+});
+type Ref = z.infer<typeof ref>;
+function invalid(reason: string): never {
+  throw new ToolInputError("INVALID_TOOL_INPUT", reason);
+}
+function key(client: AppLaunchFlowClient, project: string, r: Ref) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        client.credentials.baseUrl,
+        client.credentials.token,
+        project,
+        r.draftId,
+        r.revision,
+      ]),
+    )
+    .digest("hex");
+}
+export function readDraft(
+  client: AppLaunchFlowClient,
+  project: string,
+  r: Ref,
+) {
+  const value = cache.get(key(client, project, r));
+  if (!value || value.expires < Date.now())
+    invalid(
+      "Draft revision unavailable on this worker. Recreate from a layout or composition.",
+    );
+  return structuredClone(value.layout);
+}
+export function putDraft(
+  client: AppLaunchFlowClient,
+  project: string,
+  layout: Layout,
+  from?: Ref,
+) {
+  const next = {
+    draftId: from?.draftId ?? randomUUID(),
+    revision: (from?.revision ?? 0) + 1,
+  };
+  const k = key(client, project, next);
+  for (const [k, v] of cache) if (v.expires < Date.now()) cache.delete(k);
+  if (cache.has(k)) invalid("Later revision exists. Use fork to branch.");
+  if (Buffer.byteLength(JSON.stringify(layout)) > 512000)
+    invalid("Draft exceeds 512 KB.");
+  while (cache.size >= 128) cache.delete(cache.keys().next().value!);
+  cache.set(k, {
+    expires: Date.now() + 1800000,
+    layout: structuredClone(layout),
+  });
+  return next;
+}
+const pos = z.number().positive();
+const box = z.strictObject({
+  x: z.number(),
+  y: z.number(),
+  width: pos,
+  height: pos,
+});
+type Box = z.infer<typeof box>;
+export function region(b: Box, w: number, h: number) {
+  if (b.x < 0 || b.y < 0 || b.x + b.width > w || b.y + b.height > h)
+    invalid("Crop falls outside the capture.");
+  return { x: b.x / w, y: b.y / h, width: b.width / w, height: b.height / h };
+}
+export function fit(
+  b: Box,
+  t: Box,
+  p: { x: number; y: number },
+  scale: number,
+) {
+  const ratio = Math.min(t.width / b.width, t.height / b.height);
+  return {
+    scale: scale * ratio,
+    position: {
+      x: t.x + t.width / 2 + (p.x - b.x - b.width / 2) * ratio,
+      y: t.y + t.height / 2 + (p.y - b.y - b.height / 2) * ratio,
+    },
+  };
+}
+export const draftRef = ref;
+export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
+  server.registerTool(
+    "fit_device",
+    {
+      title: "Fit Device",
+      description:
+        "Fit measured visible display bounds into a safe target rectangle, ignoring the arm. Supply the current device position, scale and both boxes in canvas units. Apply returned changes and inspect the render.",
+      inputSchema: z.strictObject({
+        display: box,
+        target: box,
+        position: z.strictObject({ x: z.number(), y: z.number() }),
+        scale: pos,
+      }),
+    },
+    async (a) =>
+      ok(
+        fit(a.display, a.target, a.position, a.scale),
+        "Apply to the screenshot node. Verify fingers and headline.",
+      ),
+  );
+  server.registerTool(
+    "suggest_magnifier",
+    {
+      title: "Suggest Magnifier",
+      description:
+        "After viewing the capture choose one meaningful UI detail. Convert a measured pixel crop to native magnifier fields. Use dimensions of the image measured.",
+      inputSchema: z.strictObject({
+        crop: box,
+        width: pos,
+        height: pos,
+        screenshotId: z.string().min(1),
+        targetWidth: pos,
+      }),
+    },
+    async (a) => {
+      try {
+        return ok(
+          {
+            sourceRegion: region(a.crop, a.width, a.height),
+            screenshotId: a.screenshotId,
+            spotlightWidth: a.targetWidth,
+            scale: 1,
+            presentation: "perspective",
+            shadowEnabled: true,
+          },
+          "Place clear of fingers and labels. Remove if duplicated UI or occlusion persists.",
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+  server.registerTool(
+    "fit_headline",
+    {
+      title: "Fit Headline",
+      description:
+        "Estimate balanced headline lines and size within canvas bounds. Use measured average glyph width in em for the font if available. Inspect line breaks after rendering.",
+      inputSchema: z.strictObject({
+        text: z.string().trim().min(1).max(180),
+        width: pos,
+        height: pos,
+        maxSize: pos,
+        em: pos.default(0.56),
+        font: z.string().min(1),
+        weight: z.number().int().min(100).max(1000).default(900),
+      }),
+    },
+    async (a) => {
+      const words = a.text.split(/\s+/);
+      let lines = [a.text],
+        size = 0;
+      for (let i = 1; i <= words.length; i++) {
+        const parts = [
+          words.slice(0, i).join(" "),
+          words.slice(i).join(" "),
+        ].filter(Boolean);
+        const s = Math.min(
+          a.maxSize,
+          a.height / (parts.length * 1.04),
+          a.width /
+            (a.em * Math.max(...parts.map((p) => Array.from(p).length))),
+        );
+        if (s > size) {
+          size = s;
+          lines = parts;
+        }
+      }
+      return ok(
+        {
+          width: a.width,
+          lineHeight: 1.04,
+          letterSpacing: 0,
+          richContent: {
+            type: "doc",
+            attrs: {
+              defaultFontFamily: a.font,
+              defaultFontWeight: a.weight,
+              defaultFontSize: Math.max(1, Math.floor(size)),
+            },
+            content: lines.map((text) => ({
+              type: "paragraph",
+              content: [{ type: "text", text }],
+            })),
+          },
+        },
+        "Estimated fit. Preserve any emphasis marks and recheck adjacent panels.",
+      );
+    },
+  );
+  server.registerTool(
+    "screenshot_draft",
+    {
+      title: "Screenshot Draft",
+      description:
+        "Ephemeral native iOS phone draft on this worker for up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
+      inputSchema: z.strictObject({
+        projectId: id,
+        draft: ref.optional(),
+        layout: draftSchema.or(compactLayout).optional(),
+        operations: z
+          .array(transformOperationSchema)
+          .min(1)
+          .max(100)
+          .optional(),
+        fork: z.boolean().optional(),
+        includeLayout: z.boolean().optional(),
+      }),
+    },
+    async (a) => {
+      try {
+        if (!!a.draft === !!a.layout) invalid("Choose draft or layout.");
+        await client.getProject(a.projectId);
+        const source = a.draft
+          ? readDraft(client, a.projectId, a.draft)
+          : a.layout!;
+        const layout =
+          "composition" in source
+            ? (
+                await expandComposition(client, source, {
+                  device: "phone",
+                  platform: "ios",
+                })
+              ).layout
+            : draftSchema.parse(source);
+        const read = a.draft && !a.operations && !a.fork;
+        const result = read
+          ? { layout, warnings: [] }
+          : await client.composeScreenshotLayout({
+              device: "phone",
+              platform: "ios",
+              source: { layout },
+              operations: a.operations,
+            });
+        const parsed = draftSchema.parse(result.layout);
+        const draft = read
+          ? a.draft
+          : putDraft(client, a.projectId, parsed, a.fork ? undefined : a.draft);
+        return ok(
+          {
+            draft,
+            screens: parsed.screens.length,
+            warnings: result.warnings,
+            ...(read || a.includeLayout ? { layout: parsed } : {}),
+          },
+          "Pass draft to review_screenshot_design or preview_layout. For save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+  server.registerTool(
+    "compare_screenshot_designs",
+    {
+      title: "Compare Screenshot Designs",
+      description:
+        "Return a contact sheet in input row order. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
+      inputSchema: z.strictObject({
+        projectId: id,
+        drafts: z.array(ref).min(1).max(3).optional(),
+        snapshotIds: z.array(id).min(1).max(3).optional(),
+        screens: z
+          .array(z.number().int().min(0).max(9))
+          .min(1)
+          .max(6)
+          .optional(),
+        mode: z.enum(["store", "detail", "compare"]).default("compare"),
+      }),
+    },
+    async (a) => {
+      try {
+        if (!!a.drafts === !!a.snapshotIds)
+          invalid("Choose drafts or snapshotIds.");
+        const height =
+          a.mode === "store" ? 360 : a.mode === "detail" ? 1320 : 600;
+        let rows: string[][] = [];
+        if (a.drafts) {
+          const file = process.env.ALF_PREVIEW_WORKER;
+          if (!file)
+            invalid(
+              "Use preview_layout(review:true) per draft and pass the returned snapshotIds here.",
+            );
+          const inputs = [];
+          for (const d of a.drafts) {
+            const layout = readDraft(client, a.projectId, d);
+            const screens =
+              a.screens ?? layout.screens.slice(0, 3).map((_, i) => i);
+            if (a.mode === "detail" && screens.length !== 1)
+              invalid("Select one screen for detail.");
+            const p = await client.prepareScreenshotPreview({
+              projectId: a.projectId,
+              layout,
+              screens,
+              device: "phone",
+              platform: "ios",
+            });
+            if (
+              !p.draft ||
+              p.projectId !== a.projectId ||
+              p.assetIssues?.length ||
+              p.screens.join() !== screens.join()
+            )
+              invalid(
+                "Incomplete preview. Inspect preview_layout for asset issues and check screen order.",
+              );
+            inputs.push({ layout: p.clientLayout, indices: p.screens, height });
+          }
+          const worker = await import(pathToFileURL(file).href);
+          rows = await worker.render(inputs);
+        } else {
+          if (a.screens) invalid("Choose screens when requesting snapshots.");
+          for (const snapshotId of a.snapshotIds!) {
+            const r = await client.requestJson<{
+              png: string;
+              mimeType: string;
+            }>("/api/mcp/review-snapshot", {
+              method: "POST",
+              body: {
+                projectId: a.projectId,
+                snapshotId,
+                action: "read",
+                waitForPreview: true,
+              },
+            });
+            if (r.mimeType !== "image/png" || !r.png || r.png.length > 4000000)
+              invalid("Invalid snapshot.");
+            rows.push([r.png]);
+          }
+        }
+        const items: sharp.OverlayOptions[] = [];
+        let width = 0;
+        for (const [i, row] of rows.entries()) {
+          let left = 0;
+          for (const png of row) {
+            const { data, info } = await sharp(Buffer.from(png, "base64"), {
+              limitInputPixels: 20000000,
+            })
+              .resize({
+                height,
+                width: Math.floor(2400 / row.length),
+                fit: "inside",
+              })
+              .png()
+              .toBuffer({ resolveWithObject: true });
+            items.push({ input: data, left, top: i * (height + 10) });
+            left += info.width + 8;
+          }
+          width = Math.max(width, left);
+        }
+        const jpeg = await sharp({
+          create: {
+            width,
+            height: rows.length * (height + 10),
+            channels: 3,
+            background: "#eeeeee",
+          },
+        })
+          .composite(items)
+          .jpeg({ quality: 91 })
+          .toBuffer();
+        return {
+          content: [
+            {
+              type: "image" as const,
+              data: jpeg.toString("base64"),
+              mimeType: "image/jpeg",
+            },
+          ],
+        };
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+}

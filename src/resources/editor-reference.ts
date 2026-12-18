@@ -67,12 +67,14 @@ const workflow: Record<EditorFeature, string[]> = {
   ],
 };
 
-export function getEditorReference(feature: EditorFeature, symbol?: string) {
+export function getEditorReference(feature: EditorFeature, symbol?: string | string[]) {
   const documents = contracts.documents.filter(doc => groups[feature].includes(doc.group));
+  const wanted = symbol === undefined ? undefined : [...new Set(Array.isArray(symbol) ? symbol : [symbol])];
   const sections = documents.flatMap(doc => Object.entries(doc.declarations)
-    .filter(([name]) => !symbol || name === symbol)
+    .filter(([name]) => !wanted || wanted.includes(name))
     .map(([name, definition]) => ({ name, source: doc.path, definition })));
-  if (symbol && !sections.length) throw new Error(`Unknown ${feature} configuration symbol: ${symbol}. Read the index without a symbol first.`);
+  const unknown = wanted?.filter(name => !sections.some(section => section.name === name)) ?? [];
+  if (unknown.length) throw new Error(`Unknown ${feature} configuration symbol${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}. Read the index without a symbol first.`);
   return {
     feature,
     roots: roots[feature],
@@ -83,11 +85,17 @@ export function getEditorReference(feature: EditorFeature, symbol?: string) {
       'After saving, re-read and compare the target; use a rendered preview when available to check legibility, overlap and composition. A schema-valid object is not proof of visual quality. Report any unverified rendering honestly.',
       ...workflow[feature],
     ],
-    ...(symbol ? { sections } : {
+    ...(wanted ? { sections } : {
       symbols: documents.map(doc => ({ source: doc.path, sha256: doc.sha256, names: Object.keys(doc.declarations) })),
       next: 'Call get_editing_reference again with feature and a symbol from this index for its complete definition. Retrieve the root and every nested type relevant to the edit.',
     }),
   };
+}
+
+export function getEditorDefinitions(feature: EditorFeature, names: string[]) {
+  const reference = getEditorReference(feature, names);
+  const sections = 'sections' in reference ? reference.sections : [];
+  return { feature, sections: sections.map(({ name, definition }) => ({ name, definition })) };
 }
 
 export function getFullEditorReference(feature: EditorFeature) {

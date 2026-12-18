@@ -24,6 +24,9 @@ import { registerKeywordTools } from "./tools/keywords.js";
 import { registerStoreListingTools } from "./tools/store-listing.js";
 import { registerWebsiteTools } from "./tools/website.js";
 import { registerCapabilityTools } from "./tools/capabilities.js";
+import {registerStudio} from "./tools/studio.js";
+import { registerArtDirectionTools } from "./tools/art-direction.js";
+import { registerInspirationTools } from "./tools/inspiration.js";
 import { installToolMetadataPolicy } from "./tool-metadata.js";
 import { registerScreenshotPicker } from "./ui/screenshot-picker.js";
 import { registerSocialGraphicsPicker } from "./ui/social-graphics-picker.js";
@@ -84,6 +87,14 @@ Screenshot workflows:
 - Never offer screenshot templates via text bullet points. Display prepared choices with browse_templates. If widget display is unsupported, show the exact returned gallery URL.
 - When you need visual context about a source screenshot (colors, app UI), use view_screenshot.
 - After generating a new variant, include the editor URL in the reply.
+
+Art direction for original screenshot sets (use when the user wants a custom or premium design rather than a template pick; the art-direct-screenshots prompt has the full sequence):
+1. Analyze: get_project, list_source_screenshots, view_screenshot on the key captures. Note the app's value, brand colors and status colors (UI value colors that must keep their meaning).
+2. Profile: get_design_profile. If empty, derive brand, type, personality, device and artwork stance, use inferred choices provisionally and persist only when authorized via save_design_profile with source agent. Follow it in every later step and variant.
+3. Research: search_screenshot_inspiration with the app's domain and desired look, then get_screenshot_inspiration for 2-3 references. Name what you take from each. Never copy another app's screens, copy, claims or colors.
+4. Concepts: build three distinct unsaved concepts of the first three screens with compose_screenshot_layout (get_editor_options for element settings). Use artwork only if it fits: get_project_artwork shows or generates the project's four-asset pack; otherwise create assets with an external image model and upload_asset.
+5. Critique: review_screenshot_design on each concept, fix its findings, preview_layout with review:true and check the visual checklist. Choose the strongest direction internally unless alternatives were requested. Inspect rendered pixels via compare_screenshot_designs or pass the exact review object to view_review_snapshot. Check store size and detail for clipping, duplicate UI, finger occlusion, copy and legibility. Revise and render again after every fix. Never claim visual verification without images. Preserve only the reference attributes requested. Keep revisions in screenshot_draft. Use fit_headline, fit_device and suggest_magnifier for measured adjustments.
+6. Build out the chosen concept to the full set, review again, then save only on request.
 
 Social graphics workflows (mirror the screenshot flow):
 - After prepare_social_graphics_styles succeeds, immediately call browse_social_templates with its generationId, catalogKey and primaryFormat as format to display the read-only picker. Let the user choose the design. Reuse that catalogKey to revisit the picker. A galleryUrl remains available if the host cannot display the widget.
@@ -180,6 +191,9 @@ export function createAppLaunchFlowServer(
   registerKeywordTools(server, client);
   registerStoreListingTools(server, client);
   registerWebsiteTools(server, client);
+  registerInspirationTools(server);
+  registerArtDirectionTools(server, client);
+  registerStudio(server,client);
   registerCapabilityTools(server, client, agentTools, packageJson.version);
   registerScreenshotPicker(server, client);
   registerSocialGraphicsPicker(server, client);

@@ -81,3 +81,51 @@ List Screenshot Export Jobs (projectId)
 ## cancel_release_render
 
 Cancel Queued Screenshot Export (renderId, confirm, idempotencyKey)
+
+## search_screenshot_inspiration
+
+Search Screenshot Inspiration
+
+## get_screenshot_inspiration
+
+Get Screenshot Inspiration (appId)
+
+## get_design_profile
+
+Get Design Profile (projectId)
+
+## save_design_profile
+
+Save Design Profile (projectId, profile)
+
+## get_project_artwork
+
+Get Project Artwork (projectId)
+
+## review_screenshot_design
+
+Review Screenshot Design (projectId)
+
+## get_editor_options
+
+Get Editor Options (nodeType)
+
+## screenshot_draft
+
+Screenshot Draft (projectId)
+
+## compare_screenshot_designs
+
+Compare Screenshot Designs (projectId)
+
+## fit_device
+
+Fit Device (display, target, position, scale)
+
+## fit_headline
+
+Fit Headline (text, width, height, maxSize, font)
+
+## suggest_magnifier
+
+Suggest Magnifier (crop, width, height, screenshotId, targetWidth)

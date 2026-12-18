@@ -41,6 +41,15 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   prepare_store_change: { ...readOnly, openWorldHint: true, idempotentHint: false },
   apply_store_change: { ...overwriteOrDelete, openWorldHint: true },
   get_editing_reference: readOnly,
+  get_editor_options: readOnly,
+  search_screenshot_inspiration: { ...readOnly, openWorldHint: true },
+  get_screenshot_inspiration: { ...readOnly, openWorldHint: true },
+  get_design_profile: readOnly,
+  save_design_profile: { ...overwriteOrDelete, idempotentHint: true },
+  get_project_artwork: { ...createOrAppend, idempotentHint: true },
+  review_screenshot_design: readOnly,
+  fit_device:readOnly, fit_headline:readOnly,suggest_magnifier:readOnly,
+  screenshot_draft:createOrAppend, compare_screenshot_designs:{...readOnly,idempotentHint:false},
   browse_editor_catalog: readOnly,
   preview_editor_catalog: readOnly,
   list_export_formats: readOnly,
@@ -194,6 +203,7 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 
 const IMAGE_RESULT_TOOLS = new Set([
   "view_review_snapshot",
+  "compare_screenshot_designs",
   "view_screenshot",
   "preview_promo_video",
   "preview_editor_catalog",
