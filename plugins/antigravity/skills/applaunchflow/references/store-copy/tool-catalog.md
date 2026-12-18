@@ -381,7 +381,7 @@ Input schema:
 
 ## prepare_store_change
 
-Prepare one change without applying it. link-app takes the Apple numeric ID or Play package and optional project appName, preserving the primary store. Play add-locales takes complete user-approved localized listings and never overwrites existing languages. Apple uses versionId. Play uses track and versionCode, with versionString as the draft name. Submitting a Play draft requires an explicit fraction. Use 1 for full rollout. Staged fractions are between 0 and 1. For signed builds use SHA-256 hex, size in bytes and the returned private PUT instructions. Publish saved screenshots and/or listing variant IDs with explicit languages and sizes (e.g. APP_IPHONE_67 or phoneScreenshots, [] for text alone). Apple listing publication requires versionId and version string. Play replies max 350 characters. Only Apple supports pages, assets and tests. Show the exact change, app and public consequences and wait for explicit user approval. Keep the token private. Publishing is separate from the API export allowance. Review plan locale mappings, titles, newCount and iosFallbackScreens before approval. Warn about iPhone captures in Android frames.
+Prepare one change without applying it. link-app takes the Apple numeric ID or Play package and optional project appName, preserving the primary store. Play add-locales takes complete user-approved localized listings and never overwrites existing languages. Apple uses versionId. Play uses track and versionCode, with versionString as the draft name. Submitting a Play draft requires an explicit fraction. Use 1 for full rollout. Staged fractions are between 0 and 1. For signed builds use SHA-256 hex, size in bytes and the returned private PUT instructions. Publish saved screenshots and/or listing variant IDs with explicit languages and sizes (e.g. APP_IPHONE_67 or phoneScreenshots, [] for text alone). Apple uses versionId and version string. For a custom page also send customProductPageId and use the page version ID. For treatment screenshots send experimentId, treatment ID as versionId and an empty version string. For an Apple app preview use video with exportId and locale. Duo sizes are ALF_IPHONE_DUO_INNER and ALF_IPHONE_DUO_OUTER. Play Wear uses wearScreenshots. Play replies max 350 characters. Only Apple supports pages, assets and tests. Show the exact change, app and public consequences and wait for explicit user approval. Keep the token private. Publishing is separate from the API export allowance. Review plan locale mappings, titles, newCount and iosFallbackScreens before approval. Warn about iPhone captures in Android frames.
 
 Input schema:
 
@@ -506,13 +506,43 @@ Input schema:
               }
             },
             "sizes": {
-              "maxItems": 8,
+              "maxItems": 10,
               "type": "array",
               "items": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 256
               }
+            },
+            "customProductPageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "experimentId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "video": {
+              "type": "object",
+              "properties": {
+                "exportId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "locale": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "exportId",
+                "locale"
+              ],
+              "additionalProperties": false
             },
             "versionId": {
               "type": "string",
@@ -521,8 +551,7 @@ Input schema:
             },
             "version": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 256
+              "maxLength": 100
             }
           },
           "required": [
@@ -1834,7 +1863,7 @@ Input schema:
 
 ## apply_store_change
 
-Only after the user explicitly approves the exact preview. Use the returned fields unchanged. May release an app to all users, change a rollout, delete Apple content, replace assets or post a public reply. For builds, stage the exact file before applying. Check jobs after publishing. Retry only with the same approvalId.
+Only after the user explicitly approves the exact preview. Use the returned fields unchanged. May release an app to all users, change a rollout, delete Apple content, replace assets or post a public reply. For builds, stage the exact file before applying. Publishing and asset placement queue jobs. Inspect jobs by jobId before reporting completion. Retry only with the same approvalId.
 
 Input schema:
 

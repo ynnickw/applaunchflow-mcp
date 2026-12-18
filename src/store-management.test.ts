@@ -54,6 +54,24 @@ test("store tools guide setup, scope external changes and retry the same approva
   const base = { projectId, provider: "google_play" };
   const call = (name: string, args: Record<string, unknown>) =>
     client.callTool({ name, arguments: args });
+  for (const target of [
+    { experimentId: crypto.randomUUID() },
+    { customProductPageId: crypto.randomUUID() },
+    { video: { exportId: crypto.randomUUID(), locale: "en-US" }, version: "1.0" },
+  ]) {
+    const change = {
+      action: "publish",
+      screenshots: crypto.randomUUID(),
+      versionId: crypto.randomUUID(),
+      version: "",
+      locales: ["en"],
+      sizes: ["ALF_IPHONE_DUO_INNER"],
+      ...target,
+    };
+    const preview = await call("prepare_store_change", { projectId, provider: "apple", change });
+    assert.deepEqual((preview.structuredContent as { data: { change: unknown } }).data.change, change);
+  }
+  calls.length = 0;
   const status = await call("inspect_store", base);
   assert.match(
     JSON.stringify(status.structuredContent),
