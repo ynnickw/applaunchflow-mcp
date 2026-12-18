@@ -277,7 +277,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Compare Screenshot Designs",
       description:
-        "Return a contact sheet in input row order. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
+        "Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
       inputSchema: z.strictObject({
         projectId: id,
         drafts: z.array(ref).min(1).max(3).optional(),
@@ -332,6 +332,8 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
           rows = await worker.render(inputs);
         } else {
           if (a.screens) invalid("Choose screens when requesting snapshots.");
+          if (new Set(a.snapshotIds).size !== a.snapshotIds!.length)
+            invalid("Each snapshot can be consumed only once.");
           for (const snapshotId of a.snapshotIds!) {
             const r = await client.requestJson<{
               png: string;
@@ -350,37 +352,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             rows.push([r.png]);
           }
         }
-        const items: sharp.OverlayOptions[] = [];
-        let width = 0;
-        for (const [i, row] of rows.entries()) {
-          let left = 0;
-          for (const png of row) {
-            const { data, info } = await sharp(Buffer.from(png, "base64"), {
-              limitInputPixels: 20000000,
-            })
-              .resize({
-                height,
-                width: Math.floor(2400 / row.length),
-                fit: "inside",
-              })
-              .png()
-              .toBuffer({ resolveWithObject: true });
-            items.push({ input: data, left, top: i * (height + 10) });
-            left += info.width + 8;
-          }
-          width = Math.max(width, left);
-        }
-        const jpeg = await sharp({
-          create: {
-            width,
-            height: rows.length * (height + 10),
-            channels: 3,
-            background: "#eeeeee",
-          },
-        })
-          .composite(items)
-          .jpeg({ quality: 91 })
-          .toBuffer();
+        const jpeg = await designSheet(rows, height);
         return {
           content: [
             {
@@ -395,4 +367,62 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
       }
     },
   );
+}
+
+export async function designSheet(rows: string[][], height: number) {
+  if (
+    !rows.length ||
+    rows.length > 3 ||
+    rows.some((row) => !row.length || row.length > 6)
+  )
+    invalid("Missing rendered screens.");
+  const items: sharp.OverlayOptions[] = [];
+  let width = 0;
+  for (const [i, row] of rows.entries()) {
+    let left = 0;
+    if (rows.length > 1) {
+      const letters = [
+        "M4 34L16 5L28 34M9 24H23",
+        "M6 34V5H17C29 5 29 19 17 19H6H18C31 19 31 34 18 34Z",
+        "M27 10C20 0 5 5 5 20S20 39 27 29",
+      ];
+      const label = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" rx="12" fill="#20212a"/><path transform="translate(8 4)" d="${letters[i]}" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/></svg>`,
+      );
+      items.push({
+        input: label,
+        left: 8,
+        top: i * (height + 10) + Math.floor((height - 48) / 2),
+      });
+      left = 64;
+    }
+    for (const png of row) {
+      const { data, info } = await sharp(Buffer.from(png, "base64"), {
+        limitInputPixels: 20000000,
+      })
+        .resize({
+          height,
+          width: Math.floor(2400 / row.length),
+          fit: "inside",
+        })
+        .png()
+        .toBuffer({ resolveWithObject: true });
+      items.push({ input: data, left, top: i * (height + 10) });
+      left += info.width + 8;
+    }
+    width = Math.max(width, left);
+  }
+  const jpeg = await sharp({
+    create: {
+      width,
+      height: rows.length * (height + 10),
+      channels: 3,
+      background: "#eeeeee",
+    },
+  })
+    .composite(items)
+    .jpeg({ quality: 91 })
+    .toBuffer();
+
+  return jpeg;
 }

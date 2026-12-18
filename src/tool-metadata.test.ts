@@ -72,6 +72,7 @@ test("all registered tools expose submission safety metadata and output schemas"
         [
           "view_review_snapshot",
   "compare_screenshot_designs",
+  "review_screenshot_design",
           "view_screenshot",
           "preview_promo_video",
           "preview_editor_catalog",

@@ -2420,7 +2420,7 @@ Input schema:
 
 ## review_screenshot_design
 
-Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Deterministic and read-only; deliberate minimalism can override style findings.
+Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes review images or a temporary client snapshot request by default. Visual judgment requires inspecting the returned pixels.
 
 Input schema:
 
@@ -2448,11 +2448,20 @@ Input schema:
       ],
       "additionalProperties": false
     },
-    "referenceVariantId": {
-      "description": "Compare matching screen positions against this saved variant in the same project. Use only for a design to preserve. Provide its exact language.",
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    "visual": {
+      "description": "Default true. Return rendered review images or a client widget snapshot request. False runs only structural checks.",
+      "type": "boolean"
+    },
+    "screens": {
+      "description": "Zero-based screens for visual inspection, in ascending order. Layout checks cover the set.",
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      }
     },
     "projectId": {
       "type": "string",
@@ -3414,7 +3423,7 @@ Input schema:
 
 ## compare_screenshot_designs
 
-Return a contact sheet in input row order. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.
+Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.
 
 Input schema:
 

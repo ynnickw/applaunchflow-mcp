@@ -1,3 +1,4 @@
+import { CREATIVE_FLOW } from "./tools/creative-flow.js";
 import { DEVICE_FRAME_GUIDANCE } from "./resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createRequire } from "node:module";
@@ -74,7 +75,7 @@ Screenshot workflows:
 - Check each requested format. Preview and save accept {composition: inputs} for gallery drafts. For template drafts replace sample copy, then send the complete reviewed Layout. Only save on request with an explicit variantId and language. Preserve other devices and format overrides.
 - After prepare_screenshot_styles succeeds, immediately call browse_templates with its generationId, catalogKey and requested deviceType to display the read-only V1/V2 picker. Let the user choose the design. Reuse that catalogKey to revisit the picker. A galleryUrl remains available if the host cannot display the widget.
 - Entry point without a known project: ask whether the user wants to create a new app or edit an existing project. If they want existing, list/select projects. If they want new, create the project first.
-- For the normal style-choice flow, call list_source_screenshots, choose 3-7 real screenshots in story order, then call prepare_screenshot_styles. This generates or reuses one personalized catalog containing every template for phone, tablet, and desktop.
+- For explicit template browsing, call list_source_screenshots, choose 3-7 real screenshots in story order, then call prepare_screenshot_styles. This generates or reuses one personalized catalog containing every template for phone, tablet, and desktop.
 - browse_templates displays the personalized gallery after preparation. The user compares the real v1/v2 renders there; confirming a style creates a new variant from cache and opens the editor. Do not ask the user to paste a template id back into chat. Use apply_screenshot_style only when a template id was supplied directly in chat or by an API client. Never overwrite an existing variant.
 - get_layout is mandatory before every direct transform_layout call. Do not edit a layout without a fresh read of the current state first.
 - Use transform_layout as the primary tool for editing current screens once you have enough layout context. Inspect the layout first for any composition-sensitive edit (adding screens, reusing screenshots, moving text, spacing).
@@ -88,13 +89,12 @@ Screenshot workflows:
 - When you need visual context about a source screenshot (colors, app UI), use view_screenshot.
 - After generating a new variant, include the editor URL in the reply.
 
-Art direction for original screenshot sets (use when the user wants a custom or premium design rather than a template pick; the art-direct-screenshots prompt has the full sequence):
+Art direction for original screenshot sets (default for open-ended screenshot creation; the art-direct-screenshots prompt has the full sequence):
 1. Analyze: get_project, list_source_screenshots, view_screenshot on the key captures. Note the app's value, brand colors and status colors (UI value colors that must keep their meaning).
 2. Profile: get_design_profile. If empty, derive brand, type, personality, device and artwork stance, use inferred choices provisionally and persist only when authorized via save_design_profile with source agent. Follow it in every later step and variant.
-3. Research: search_screenshot_inspiration with the app's domain and desired look, then get_screenshot_inspiration for 2-3 references. Name what you take from each. Never copy another app's screens, copy, claims or colors.
+3. Research: search_screenshot_inspiration with the app's domain and desired look, then get_screenshot_inspiration for 2-3 references. Use the research internally. Never copy another app's screens, copy, claims or colors.
 4. Concepts: build three distinct unsaved concepts of the first three screens with compose_screenshot_layout (get_editor_options for element settings). Use artwork only if it fits: get_project_artwork shows or generates the project's four-asset pack; otherwise create assets with an external image model and upload_asset.
-5. When refining an existing look, start from the selected saved layout and pass referenceVariantId with its exact language to review_screenshot_design. Compare both strips and inspect each lens at detail size. Zero warnings cannot establish visual quality. Critique: review_screenshot_design on each concept, fix its findings, preview_layout with review:true and check the visual checklist. Choose the strongest direction internally unless alternatives were requested. Inspect rendered pixels via compare_screenshot_designs or pass the exact review object to view_review_snapshot. Check store size and detail for clipping, duplicate UI, finger occlusion, copy and legibility. Revise and render again after every fix. Never claim visual verification without images. Preserve only the reference attributes requested. Keep revisions in screenshot_draft. Use fit_headline, fit_device and suggest_magnifier for measured adjustments.
-6. Build out the chosen concept to the full set, review again, then save only on request.
+5. ${CREATIVE_FLOW}
 
 Social graphics workflows (mirror the screenshot flow):
 - After prepare_social_graphics_styles succeeds, immediately call browse_social_templates with its generationId, catalogKey and primaryFormat as format to display the read-only picker. Let the user choose the design. Reuse that catalogKey to revisit the picker. A galleryUrl remains available if the host cannot display the widget.

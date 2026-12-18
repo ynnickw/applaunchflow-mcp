@@ -216,19 +216,7 @@ export function registerScreenshotExtraTools(
                 : {}),
             };
         const handoff = review ? layoutReview(args.projectId) : undefined;
-        const layoutResult = packCatalogPayload({
-          previewReview: handoff?.widget,
-          mode: draft ? "draft" : "current",
-          revision: createHash("sha256")
-            .update(JSON.stringify(result.clientLayout))
-            .digest("hex"),
-          projectId: args.projectId,
-          language: result.language,
-          variantId: result.variantId ?? "draft",
-          editorUrl,
-          previewScreens: result.screens,
-          layouts: { [key]: result.clientLayout },
-        });
+        const layoutResult = previewPayload(result, handoff, editorUrl);
         const message = [
           draft
             ? "Unsaved draft prepared. Nothing was saved."
@@ -428,4 +416,25 @@ export function registerScreenshotExtraTools(
       }
     },
   );
+}
+
+export function previewPayload(
+  result: Awaited<ReturnType<AppLaunchFlowClient["prepareScreenshotPreview"]>>,
+  handoff?: ReturnType<typeof layoutReview>,
+  editorUrl?: string,
+) {
+  const key = result.formatId ?? (result.device === "phone" ? "mobile" : result.device);
+        return packCatalogPayload({
+          previewReview: handoff?.widget,
+          mode: result.draft ? "draft" : "current",
+          revision: createHash("sha256")
+            .update(JSON.stringify(result.clientLayout))
+            .digest("hex"),
+          projectId: result.projectId,
+          language: result.language,
+          variantId: result.variantId ?? "draft",
+          editorUrl,
+          previewScreens: result.screens,
+          layouts: { [key]: result.clientLayout },
+        });
 }

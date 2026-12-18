@@ -26,8 +26,6 @@ to a saved variant and localization. A custom draft does not need a picker.
 
 ## Set the art direction once per project
 
-For refinements start from the chosen saved layout. Review with `referenceVariantId` and the exact language. Compare spacing, backgrounds and artwork at the same scale. Inspect each magnifier at detail size for cropped labels, duplicated UI and hidden controls. Zero warnings cannot establish visual quality.
-
 Connectors with the art-direction tools let you work like an art director
 rather than a layout editor. Check the tool list first. Older connectors skip
 this section.
@@ -52,18 +50,18 @@ this section.
    composition. Keep the returned draft ID and revision together. Apply
    operations to the latest revision or fork an older one. These references
    expire and are local to a worker. Retain the inputs for recovery.
-5. Run `review_screenshot_design` on each concept. Fix errors. Decide whether
-   warnings are deliberate. Compare the opening strips at store size via
-   `compare_screenshot_designs`. Without a preview worker use
-   `preview_layout` with review enabled on each draft and pass the resulting
-   snapshot IDs to the comparison tool or the individual review objects to
-   `view_review_snapshot`. Each image can only be consumed once.
-6. Check the pixels for clipping, duplicate UI, finger occlusion, copy and
-   legibility. Use `fit_headline`, `fit_device` and `suggest_magnifier` for
-   measured adjustments. Rerender after fixes. Preserve the reference
-   attributes the person requested. Choose the strongest concept internally
-   unless alternatives were requested. Review the full set before saving.
-   Use the exact saved language including `default` when checking a variant.
+5. Run `review_screenshot_design` on each draft. Inspect the returned pictures.
+   When the tool returns a widget review, pass it to `view_review_snapshot`
+   or combine up to three snapshot IDs with `compare_screenshot_designs`.
+   Each snapshot can only be read once. Check spacing, hierarchy and background
+   seams at store size. Inspect magnifiers individually at detail size for
+   repeated UI, hidden controls and cut-off labels. Fix and render again.
+   A technical check alone cannot establish visual quality.
+6. Show the strongest two or three rendered options as A/B/C with short names.
+   Explain the difference in one plain sentence and recommend one for the app.
+   Let the person pick or mix ideas. If they delegated the decision, proceed.
+   Follow a specific edit or a chosen direction directly. Recheck the whole set
+   after changes and save only on request.
 
 Artwork is optional. Use it when the concept needs it, not by default.
 Clinical, data-first and photo-led sets often work better without it.

@@ -1,3 +1,4 @@
+import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -110,7 +111,7 @@ const AREAS: Area[] = [
       "cancel_release_render",
     ],
     notes: [
-      "Art direction for an original set: analyze the app, get_design_profile (save_design_profile only when authorized), search_screenshot_inspiration for references, compose three unsaved concepts of the first three screens, review_screenshot_design each, preview_layout with review:true, Choose the strongest direction internally unless alternatives were requested. Inspect rendered pixels via compare_screenshot_designs or pass the exact review object to view_review_snapshot. Check store size and detail for clipping, duplicate UI, finger occlusion, copy and legibility. Revise and render again after every fix. Never claim visual verification without images. Preserve only the reference attributes requested. Keep revisions in screenshot_draft. Use fit_headline, fit_device and suggest_magnifier for measured adjustments. get_project_artwork shows or generates the project's artwork pack only when illustrations fit; get_editor_options lists element settings and presets.",
+      CREATIVE_FLOW,
       "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 82 calibrated handheld poses (164 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
       "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
       "Use preview_layout for saved variants or complete unsaved drafts. The client widget renders up to six screens. Set review:true and pass the returned review object to view_review_snapshot. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. Without widgets, use browserPreview:true instead. Open previewUrl privately once in a browser within five minutes. Snapshot reads delete the PNG immediately.",

@@ -1,10 +1,16 @@
+import {pathToFileURL} from "node:url";
+import {previewPayload} from "./screenshot-extras.js";
+import {layoutReview} from "./review-snapshot.js";
+import {pickerToolMeta} from "../ui/picker-resource.js";
+import {LAYOUT_RESULT_URI} from "../ui/layout-result.js";
+import {designSheet} from "./studio.js";
 import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
 import { getEditorOptions, OPTION_NODE_TYPES } from "../resources/editor-options.js";
 import { ToolInputError } from "../telemetry.js";
-import { compareReference, imageSize, reviewLayout, VISUAL_CHECKLIST, type DesignFinding } from "./design-review.js";
+import { imageSize, reviewLayout, VISUAL_CHECKLIST, type DesignFinding } from "./design-review.js";
 import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
 import { fail, ok } from "./utils.js";
 
@@ -123,7 +129,8 @@ function sharedPath(url: string) {
 import {draftRef,readDraft} from "./studio.js";
 const reviewSchema = z.strictObject({
   draft:draftRef.optional(),
-  referenceVariantId: z.string().uuid().optional().describe("Compare matching screen positions against this saved variant in the same project. Use only for a design to preserve. Provide its exact language."),
+  visual: z.boolean().optional().describe("Default true. Return rendered review images or a client widget snapshot request. False runs only structural checks."),
+  screens: z.array(z.number().int().min(0).max(9)).min(1).max(6).optional().describe("Zero-based screens for visual inspection, in ascending order. Layout checks cover the set."),
   projectId: z.string().uuid(),
   variantId: z.string().uuid().optional().describe("Saved variant. Omit for the active variant or when passing a draft."),
   language: z.string().trim().min(1).max(40).optional(),
@@ -318,8 +325,9 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
     "review_screenshot_design",
     {
       title: "Review Screenshot Design",
+      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Deterministic and read-only; deliberate minimalism can override style findings.",
+        "Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes review images or a temporary client snapshot request by default. Visual judgment requires inspecting the returned pixels.",
       inputSchema: reviewSchema,
     },
     async (args, context) => {
@@ -344,6 +352,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           client
             .prepareScreenshotPreview({
               projectId: args.projectId,
+              ...(args.screens ? {screens:args.screens}:{}),
               ...(args.variantId ? { variantId: args.variantId } : {}),
               ...(args.language ? { language: args.language } : {}),
               ...(device ? { device } : {}),
@@ -375,14 +384,6 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           assetIssues: prepared.assetIssues,
         });
         const findings: DesignFinding[] = [...review.findings];
-        if (args.referenceVariantId) {
-          const reference = await client.prepareScreenshotPreview({
-            projectId: args.projectId,
-            variantId: args.referenceVariantId,
-            language: args.language, device, platform,
-          });
-          findings.push(...compareReference(reviewed, reference.clientLayout));
-        }
         if (args.checkResolution !== false && !draftRejected) {
           const minShortSide = device === "tablet" ? 1500 : 1000;
           const urls = new Map<string, number[]>();
@@ -408,9 +409,52 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
         const errors = findings.filter((f) => f.severity === "error").length;
         const warnings = findings.filter((f) => f.severity === "warning").length;
         const verdict = errors ? "fix-first" : warnings ? "needs-polish" : "ready-for-visual-review";
+        const images: Array<{type:"image";mimeType:"image/jpeg";data:string}> = [];
+        let handoff: ReturnType<typeof layoutReview> | undefined;
+        let meta: Record<string, unknown> | undefined;
+        let visualStatus = args.visual === false ? "disabled" : "blocked";
+        const detailScreens: number[] = [];
+        if (args.visual !== false && !("draftRejected" in prepared) && !prepared.assetIssues?.length) {
+          if (prepared.projectId !== args.projectId || !prepared.screens.length ||
+            prepared.screens.length > 6 || prepared.draft !== !!layout ||
+            (args.variantId && args.variantId !== prepared.variantId) ||
+            (args.screens && args.screens.join() !== prepared.screens.join()))
+            throw new ToolInputError("INVALID_TOOL_INPUT","Preview target mismatch. Check the screen indexes and variant.");
+          const file = process.env.ALF_PREVIEW_WORKER;
+          if (file) {
+            try {
+              const worker = await import(pathToFileURL(file).href);
+              const indices = prepared.screens;
+              const details = indices.filter(i=>{
+                const screen=prepared.clientLayout.screens[i];
+                return isRecord(screen) && Array.isArray(screen.magnifiers) && screen.magnifiers.some(m=>isRecord(m) && !m.hidden);
+              });
+              const [row]:string[][] = await worker.render([{layout:prepared.clientLayout,indices,height:details.length || indices.length===1 ? 1120 : 600}]);
+              if(row.length!==indices.length) throw new Error("Incomplete review");
+              const sheet=await designSheet([row],indices.length===1?1120:500);
+              images.push({type:"image",mimeType:"image/jpeg",data:sheet.toString("base64")});
+              if(indices.length>1) for(const i of details){
+                const detail=await designSheet([[row[indices.indexOf(i)]]],1120);
+                images.push({type:"image",mimeType:"image/jpeg",data:detail.toString("base64")});
+                detailScreens.push(i);
+              }
+              visualStatus="images-returned";
+            } catch {
+              images.length=0;
+              detailScreens.length=0;
+              visualStatus="worker-failed";
+            }
+          }
+          if (!images.length) {
+            handoff=layoutReview(args.projectId);
+            meta={layoutResult:previewPayload(prepared,handoff)};
+            if (!file) visualStatus="widget-pending";
+          }
+        }
         const data = {
           verdict,
-          visualVerification: "pending — inspect actual rendered pixels even when the finding count is zero",
+          visual: {status:visualStatus, screens: "screens" in prepared ? prepared.screens : [], detailScreens, inspectionRequired:true},
+          ...(handoff ? {review:handoff.review}:{}),
           counts: { errors, warnings, info: findings.length - errors - warnings },
           findings,
           screens: review.screens,
@@ -418,10 +462,13 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           colorsUsed: review.colorsUsed,
           visualChecklist: VISUAL_CHECKLIST,
           ...(draftRejected ? { previewBlocked: "The dashboard rejected this draft for preview, so it was reviewed from its JSON only. Fix the missing-asset finding before previewing." } : {}),
-          next:
-            "Fix errors, decide on each warning (keep it only with a stated reason), then preview_layout with review:true and check the visual checklist against the image before saving or approving.",
+          next: images.length
+            ? "Inspect the strip and the following magnifier detail images in detailScreens order. Check seams, whitespace, overlap and UI legibility. Fix and render again. Zero warnings cannot establish visual quality."
+            : handoff ? "Pass review to view_review_snapshot or use the snapshot ID in compare_screenshot_designs. Visual inspection is pending until pixels arrive."
+            : "No images inspected. Fix blocked assets or enable visual review before presenting a design.",
         };
-        return ok(data, `Design review: ${verdict} (${errors} errors, ${warnings} warnings).`);
+        const result=ok(data, `Layout checks: ${errors} errors, ${warnings} warnings. Visual inspection required.`);
+        return {...result,content:[...result.content,...images],...(meta?{_meta:meta}:{})};
       } catch (error) {
         return fail(error);
       }

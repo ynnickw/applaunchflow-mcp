@@ -204,6 +204,7 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 const IMAGE_RESULT_TOOLS = new Set([
   "view_review_snapshot",
   "compare_screenshot_designs",
+  "review_screenshot_design",
   "view_screenshot",
   "preview_promo_video",
   "preview_editor_catalog",
