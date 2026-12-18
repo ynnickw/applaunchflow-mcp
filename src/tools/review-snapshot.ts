@@ -141,7 +141,6 @@ export function registerReviewSnapshotTools(
           !/^[A-Za-z0-9+/]+={0,2}$/.test(data.png)
         )
           throw new Error("Invalid snapshot");
-        // Return the pixels as the result, not a competing JSON success envelope.
         return {
           content: [
             { type: "image" as const, data: data.png, mimeType: "image/png" },

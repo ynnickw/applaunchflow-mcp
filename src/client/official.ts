@@ -234,7 +234,6 @@ export class AppLaunchFlow extends AppLaunchFlowClient {
       });
     }
   }
-  /** Downloads exclusively to a new file, verifies bytes, removes partial files. Never extracts archives or overwrites an existing path. */
   async downloadPackage(id: string, path: string) {
     const download = await this.getDownload(id);
     if (!/^[a-f0-9]{64}$/.test(download.sha256))

@@ -7,7 +7,7 @@ import {
   type TemplatePreviewDeviceType,
   decorateTemplatePayload,
 } from "../template-previews.js";
-import { fail, openUrl } from "./utils.js";
+import { fail, openUrl, resolveRequestedTemplateIds } from "./utils.js";
 import {
   createScreenshotPickerResult,
   SCREENSHOT_PICKER_URI,
@@ -223,34 +223,18 @@ export function registerTemplateTools(
         const availableIds = new Set(
           payload.templates.map((template) => template.id),
         );
-        const filteredTemplateIds =
-          templateIds?.filter((templateId) => availableIds.has(templateId)) ||
-          [];
-        const droppedTemplateIds =
-          templateIds?.filter((templateId) => !availableIds.has(templateId)) ||
-          [];
-
-        if (droppedTemplateIds.length > 0) {
-          console.error(
-            `[browse_templates] Ignoring unknown template ids not in the registry: ${droppedTemplateIds.join(", ")}`,
-          );
+        const resolved = resolveRequestedTemplateIds({
+          requestedIds: templateIds,
+          availableIds,
+          toolName: "browse_templates",
+          templateKind: "template ids",
+          registryKind: "template registry",
+          prepareToolName: "prepare_screenshot_styles",
+        });
+        if (!resolved.ok) {
+          return fail(resolved.error);
         }
-
-        // If a caller restricted the gallery to specific ids but NONE of them
-        // are known, silently showing every template would misrepresent the
-        // prepared catalog. Fail loudly instead so the flow can re-prepare.
-        if (
-          templateIds &&
-          templateIds.length > 0 &&
-          filteredTemplateIds.length === 0
-        ) {
-          return fail(
-            new Error(
-              `None of the requested template ids match the available templates (${droppedTemplateIds.join(", ")}). ` +
-                "The prepared catalog and the template registry may be out of sync — re-run prepare_screenshot_styles and pass its returned templateIds.",
-            ),
-          );
-        }
+        const { filteredTemplateIds } = resolved;
 
         const galleryUrl = buildTemplateGalleryUrl(client.credentials.baseUrl, {
           deviceType,

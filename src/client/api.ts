@@ -33,7 +33,6 @@ export class AppLaunchFlowApiError extends Error {
   body: any;
   retryAfter?: number;
   requestId?: string;
-  /** Dashboard origin that rejected the request (for recovery links). */
   baseUrl?: string;
 
   constructor(message: string, status: number, body: any) {
@@ -477,7 +476,6 @@ export class AppLaunchFlowClient {
     }>("/api/promovideo/preview", {
       method: "POST",
       body,
-      // The still waits for a Lambda render (cold start, fonts, 3D models).
       timeoutMs: 3 * 60_000,
     });
   }
@@ -495,7 +493,6 @@ export class AppLaunchFlowClient {
     return this.requestJson<any>(`/api/exports/${encodeURIComponent(exportId)}`);
   }
 
-  /** Resolve an authenticated download path to a short-lived file URL. */
   getDownloadLink(path: string) {
     return this.requestJson<{ url: string; expiresAt?: string }>(path);
   }
@@ -661,7 +658,6 @@ export class AppLaunchFlowClient {
     });
   }
 
-  /** Download a short-lived artifact URL returned by a render (S3 presigned). */
   async fetchArtifactBytes(url: string, maxBytes = 4_000_000): Promise<Buffer> {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" && parsed.hostname !== "localhost")
@@ -872,9 +868,7 @@ export class AppLaunchFlowClient {
     }>("/api/v1/account/usage");
   }
 
-  /** List files in a project's asset subfolder (panorama, illustrations, backgrounds, etc.) */
   async listProjectAssetFolder(projectId: string, folder: string) {
-    // Use the app endpoint for known folders, or fall back to storage listing
     if (folder === "illustrations") {
       return this.listProjectIllustrations(projectId);
     }
@@ -895,7 +889,6 @@ export class AppLaunchFlowClient {
   }
 }
 
-/** One wire contract for the MCP and direct SDK consumers. */
 export function officialApiPath(path: string) {
   if (path.startsWith("/api/v1/")) return path;
   return path

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { errorCategory } from "./telemetry.js";
+import { errorCategory, type ErrorCategory } from "./telemetry.js";
+import type { McpClientName } from "./mcp-analytics.js";
 
 const requestSignalStorage = new AsyncLocalStorage<AbortSignal>();
 const widgetFallbackStorage = new AsyncLocalStorage<boolean>();
@@ -13,7 +14,7 @@ export function needsWidgetFallback(): boolean {
 }
 interface RequestTelemetry {
   requestId: string;
-  analyticsIdentity?: { userId: string; clientName: string };
+  analyticsIdentity?: { userId: string; clientName: McpClientName };
 }
 const requestTelemetryStorage = new AsyncLocalStorage<RequestTelemetry>();
 
@@ -57,11 +58,11 @@ export function requestAnalyticsIdentity() {
   return requestTelemetryStorage.getStore()?.analyticsIdentity;
 }
 
-/** SDK cancellation reasons may be plain Error objects, not AbortError. */
+// EXTERNAL(mcp-sdk): SDK cancellation reasons may be plain Error objects instead of AbortError.
 export function requestErrorCategory(
   error: unknown,
   signal = requestSignalStorage.getStore(),
-): string {
+): ErrorCategory {
   if (signal?.aborted)
     return errorCategory(signal.reason) === "timeout" ? "timeout" : "cancelled";
   return errorCategory(error);

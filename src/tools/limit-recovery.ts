@@ -1,10 +1,5 @@
 import { AppLaunchFlowApiError } from "../client/api.js";
 
-/**
- * Recovery guidance for plan, quota and rate-limit rejections. Without it an
- * agent cannot tell "upgrade or free a slot" from "retry later", and loops on
- * retries that can never succeed.
- */
 export interface LimitRecovery {
   kind:
     | "variant_limit"
@@ -16,10 +11,8 @@ export interface LimitRecovery {
     | "api_export_quota"
     | "api_plan_required"
     | "rate_limit";
-  /** Whether repeating the same call later can succeed without user action. */
   retryable: boolean;
   guidance: string;
-  /** Where the user changes plan or billing (absolute dashboard URL). */
   upgradeUrl?: string;
   dashboardUrl?: string;
   retryAfterSeconds?: number;
@@ -33,7 +26,6 @@ const GENERIC_CODES = new Set([
   "internal_error",
 ]);
 
-/** Plan-gate wording used by editor routes that send no machine code. */
 const PLAN_GATE_MESSAGE =
   /limit reached for your plan|requires a subscription|upgrade (?:your|to)|not included in your plan/;
 
@@ -41,7 +33,6 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-/** Dashboard home: plans and billing are in its account menu. */
 export function billingUrl(baseUrl: string | undefined): string | undefined {
   if (!baseUrl) return undefined;
   try {
@@ -99,12 +90,10 @@ export function limitRecovery(
   const code = [
     text(body.error?.code),
     text(body.code),
-    // Editor routes report some limits as a snake_case error string.
     /^[a-z]+(?:_[a-z]+)+$/.test(text(body.error)) ? text(body.error) : "",
     /^[a-z]+(?:_[a-z]+)+$/.test(text(body.detail)) ? text(body.detail) : "",
   ]
     .map((value) => value.toLowerCase())
-    // Generic gateway codes carry no reason; the detail may.
     .find((value) => value && !GENERIC_CODES.has(value));
   const message = [text(body.detail), text(body.error), error.message]
     .join(" ")

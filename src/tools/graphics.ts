@@ -28,6 +28,7 @@ import {
   hostedMcpEnabled,
   ok,
   openUrl,
+  resolveRequestedTemplateIds,
   startProgressHeartbeat,
   verifyHostedReadReceipt,
 } from "./utils.js";
@@ -42,7 +43,6 @@ import {
 } from "../ui/layout-result.js";
 import { transformOperationSchema } from "./layout-schema.js";
 
-/** Inline previews returned as image content by render_graphics. */
 const MAX_INLINE_PREVIEWS = 6;
 
 const graphicsLanguageSchema = z
@@ -348,32 +348,18 @@ export function registerGraphicsTools(
           client.credentials.baseUrl,
         ) as SocialTemplateCatalogPayload;
         const availableIds = new Set(payload.templates.map((t) => t.id));
-        const filteredTemplateIds =
-          templateIds?.filter((id) => availableIds.has(id)) || [];
-        const droppedTemplateIds =
-          templateIds?.filter((id) => !availableIds.has(id)) || [];
-
-        if (droppedTemplateIds.length > 0) {
-          console.error(
-            `[browse_social_templates] Ignoring unknown template ids not in the registry: ${droppedTemplateIds.join(", ")}`,
-          );
+        const resolved = resolveRequestedTemplateIds({
+          requestedIds: templateIds,
+          availableIds,
+          toolName: "browse_social_templates",
+          templateKind: "social template ids",
+          registryKind: "social template registry",
+          prepareToolName: "prepare_social_graphics_styles",
+        });
+        if (!resolved.ok) {
+          return fail(resolved.error);
         }
-
-        // Restricting to ids that all turn out to be unknown would fall back to
-        // showing every template — misleading for a prepared catalog. Fail
-        // loudly so the caller re-prepares instead.
-        if (
-          templateIds &&
-          templateIds.length > 0 &&
-          filteredTemplateIds.length === 0
-        ) {
-          return fail(
-            new Error(
-              `None of the requested social template ids match the available templates (${droppedTemplateIds.join(", ")}). ` +
-                "The prepared catalog and the social template registry may be out of sync — re-run prepare_social_graphics_styles and pass its returned templateIds.",
-            ),
-          );
-        }
+        const { filteredTemplateIds } = resolved;
 
         const galleryUrl = buildSocialTemplateGalleryUrl(
           client.credentials.baseUrl,
@@ -651,7 +637,6 @@ export function registerGraphicsTools(
 
         const handoff =
           review && metadata ? layoutReview(generationId) : undefined;
-        // Mirror edit state and receipt in text for hosts that omit structuredContent.
         return {
           ...ok(
             {
@@ -753,7 +738,7 @@ export function registerGraphicsTools(
             editorUrl,
           );
         } catch {
-          /* The save succeeded even if its preview cannot be loaded. */
+          metadata = undefined;
         }
         return {
           ...ok(
@@ -847,7 +832,7 @@ export function registerGraphicsTools(
             editorUrl,
           );
         } catch {
-          /* Never ask the user to repeat a saved edit for a preview failure. */
+          metadata = undefined;
         }
 
         return {
@@ -1113,7 +1098,7 @@ export function registerGraphicsTools(
               mimeType: "image/jpeg",
             });
           } catch {
-            /* The URL below still lets the caller fetch it. */
+            continue;
           }
         }
         const lines = [

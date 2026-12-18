@@ -7,7 +7,7 @@ interface ContractDocument {
   sha256: string;
   declarations: Record<string, string>;
 }
-// Typed explicitly: the inferred JSON type is too large for declaration emit.
+// EXTERNAL(typescript): Inferred JSON module type exceeds TypeScript declaration emit complexity limits.
 const contracts = generatedContracts as unknown as { formatVersion: number; documents: ContractDocument[] };
 
 export const EDITOR_FEATURES = ['screenshots', 'socialGraphics', 'promoVideo'] as const;

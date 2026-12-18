@@ -10,6 +10,13 @@ export const SCREENSHOT_PICKER_URI = versionWidgetResourceUri(
   "ui://applaunchflow/screenshot-picker-v21.html",
 );
 
+async function assertProjectAccess(
+  client: AppLaunchFlowClient,
+  generationId: string,
+): Promise<void> {
+  await client.getProject(generationId);
+}
+
 export async function createScreenshotPickerResult(
   client: AppLaunchFlowClient,
   {
@@ -28,9 +35,7 @@ export async function createScreenshotPickerResult(
     title?: string;
   },
 ) {
-  // The catalog URL is a read capability. Also verify project access using
-  // this connector's OAuth identity before returning its private layouts.
-  await client.getProject(generationId);
+  await assertProjectAccess(client, generationId);
   const catalog = await client.requestJson<{
     templateIds: string[];
     paletteOptions?: unknown;
@@ -69,7 +74,6 @@ export async function createScreenshotPickerResult(
       data: { generationId, catalogKey, deviceType, templateIds, galleryUrl },
       message: "Screenshot picker ready",
     },
-    // Layouts and signed image URLs go only to the component, not the model.
     _meta: {
       picker: packCatalogPayload({
         generationId,

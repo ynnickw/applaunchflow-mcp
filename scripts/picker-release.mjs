@@ -56,8 +56,6 @@ export async function verifyPickerRelease(root = process.cwd()) {
   return manifest;
 }
 
-// No network or automatic dependency on another checkout in CI. The reviewed,
-// compressed build output travels in npm/Docker alongside its exact manifest.
 export async function syncPickerRelease(
   dashboard,
   { check = false, root = process.cwd() } = {},

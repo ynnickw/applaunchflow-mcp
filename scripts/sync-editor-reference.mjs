@@ -4,8 +4,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-// A checked-in, dependency-free reference: deploying MCP never requires a
-// dashboard checkout. Explicit source allowlist; never bundle environment/data.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dashboard = resolve(process.env.APPLAUNCHFLOW_DASHBOARD_PATH || resolve(root, '../applaunchflow'));
 const sources = [

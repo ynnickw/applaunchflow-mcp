@@ -12,6 +12,8 @@ import { ToolInputError } from "../telemetry.js";
 
 export const PROJECT_LIST_URI = pickerUri("project-list");
 
+const LOCAL_SUPABASE_STORAGE_ORIGIN = "http://127.0.0.1:54321";
+
 function toProjectListItem(value: unknown, baseUrl: string) {
   const summary = toProjectSummary(value);
   if (typeof summary.id !== "string") return [];
@@ -19,8 +21,6 @@ function toProjectListItem(value: unknown, baseUrl: string) {
   const parsed = projectListItemSchema.safeParse({
     ...summary,
     name: summary.name || "Untitled project",
-    // Icons are fresh display URLs supplied by the owned-project API. Never
-    // fall back to persisted metadata URLs, which may be expired signatures.
     iconUrl: safeDisplayUrl(project.iconUrl, baseUrl),
     projectUrl: new URL(`/app/${encodeURIComponent(summary.id)}`, baseUrl).href,
   });
@@ -39,15 +39,14 @@ function safeDisplayUrl(value: unknown, baseUrl: string): string | undefined {
         ["localhost", "127.0.0.1"].includes(url.hostname))
     )
       return url.href;
-    // Locally signed Supabase URLs use a separate loopback port.
     if (
       new URL(baseUrl).hostname === "127.0.0.1" ||
       new URL(baseUrl).hostname === "localhost"
     ) {
-      if (url.origin === "http://127.0.0.1:54321") return url.href;
+      if (url.origin === LOCAL_SUPABASE_STORAGE_ORIGIN) return url.href;
     }
   } catch {
-    /* Invalid artwork falls back to the standard app icon. */
+    return undefined;
   }
   return undefined;
 }
@@ -76,10 +75,6 @@ function safeHttpsUrl(value: unknown): string | undefined {
   }
 }
 
-/**
- * Hub edit URLs are dashboard-relative ("/editor?projectId=..."). Resolve them
- * against the connector's dashboard; never follow a relative URL off-origin.
- */
 export function dashboardUrl(
   value: unknown,
   baseUrl: string | undefined,
@@ -98,7 +93,6 @@ export function dashboardUrl(
 
 type StoreProvider = "app_store" | "google_play";
 
-/** Same precedence as the dashboard's derivePrimaryStoreProvider. */
 function linkedStore(metadata: Record<string, any>) {
   const appleAppId =
     typeof metadata.appleAppId === "string" ||
@@ -123,7 +117,6 @@ function linkedStore(metadata: Record<string, any>) {
   return { appleAppId, googlePlayPackageName, primaryStoreProvider };
 }
 
-/** Apple app id from a numeric id or an apps.apple.com URL ("/id123"). */
 export function parseAppStoreId(value: string): string | undefined {
   const trimmed = value.trim();
   if (/^\d{5,15}$/.test(trimmed)) return trimmed;
@@ -218,7 +211,6 @@ export function toProjectSummary(value: unknown): Record<string, unknown> {
       typeof metadata.detectedLanguage === "string"
         ? metadata.detectedLanguage
         : undefined,
-    // Linked store app (keywords, store import, QR codes use these).
     ...linkedStore(metadata),
   });
 }

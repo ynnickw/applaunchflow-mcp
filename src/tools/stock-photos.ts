@@ -19,7 +19,6 @@ interface StockSearchPhoto {
   src: { original: string; small?: string; tiny?: string; medium?: string };
 }
 
-/** The exact import input for one search result; pass it back unchanged. */
 function importInput(provider: "pexels" | "unsplash", photo: StockSearchPhoto) {
   return provider === "pexels"
     ? {

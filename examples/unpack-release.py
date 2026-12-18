@@ -26,7 +26,7 @@ with zipfile.ZipFile(archive) as package:
             raise ValueError("Invalid path or image size")
     destination.mkdir(parents=True, exist_ok=False)
     for path, file in expected.items():
-        data = package.read(path)  # zipfile checks each entry's CRC.
+        data = package.read(path)
         if hashlib.sha256(data).hexdigest() != file["sha256"]:
             raise ValueError("Screenshot checksum mismatch")
         target = destination / path

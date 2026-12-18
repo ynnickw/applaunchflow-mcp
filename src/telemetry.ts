@@ -1,4 +1,3 @@
-/** Only fixed categories may enter logs; never include upstream bodies/messages. */
 export class ToolInputError extends Error {
   constructor(
     public readonly code:
@@ -19,7 +18,7 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-const ERROR_CATEGORIES = new Set([
+const ERROR_CATEGORY_LIST = [
   "read_before_edit_required",
   "hosted_file_path_unsupported",
   "cancelled",
@@ -33,15 +32,19 @@ const ERROR_CATEGORIES = new Set([
   "rate_limited",
   "upstream_error",
   "unknown",
-]);
+] as const;
 
-export function errorCategory(error: unknown): string {
+export type ErrorCategory = (typeof ERROR_CATEGORY_LIST)[number];
+
+const ERROR_CATEGORIES: ReadonlySet<string> = new Set(ERROR_CATEGORY_LIST);
+
+function isErrorCategory(value: unknown): value is ErrorCategory {
+  return typeof value === "string" && ERROR_CATEGORIES.has(value);
+}
+
+export function errorCategory(error: unknown): ErrorCategory {
   const value = record(error);
-  if (
-    typeof value.category === "string" &&
-    ERROR_CATEGORIES.has(value.category)
-  )
-    return value.category;
+  if (isErrorCategory(value.category)) return value.category;
   if (
     value.code === "INVALID_UPLOAD_INPUT" ||
     value.code === "INVALID_TOOL_INPUT" ||
@@ -84,11 +87,20 @@ export function errorCategory(error: unknown): string {
   return "unknown";
 }
 
-export function toolErrorCategory(result: unknown): string {
+export function toolErrorCategory(result: unknown): ErrorCategory {
   return errorCategory(record(record(result).structuredContent).error);
 }
 
-export function protocolErrorCategory(error: unknown): string {
+export type ProtocolErrorCategory =
+  | "request_body_too_large"
+  | "unsupported_protocol_version"
+  | "invalid_jsonrpc"
+  | "invalid_json"
+  | "unacceptable_response_type"
+  | "unsupported_media_type"
+  | "transport_error";
+
+export function protocolErrorCategory(error: unknown): ProtocolErrorCategory {
   const value = record(error);
   if (value.name === "RequestBodyTooLargeError" && value.status === 413)
     return "request_body_too_large";
@@ -104,7 +116,7 @@ export function protocolErrorCategory(error: unknown): string {
   return "transport_error";
 }
 
-const METHODS = new Set([
+const RPC_METHOD_LIST = [
   "server/discover",
   "initialize",
   "ping",
@@ -121,23 +133,32 @@ const METHODS = new Set([
   "logging/setLevel",
   "completion/complete",
   "subscriptions/listen",
-]);
+] as const;
 
-export function safeRpcMethod(method: unknown): string | undefined {
-  if (typeof method !== "string") return undefined;
-  return METHODS.has(method) ? method : "other";
+export type KnownRpcMethod = (typeof RPC_METHOD_LIST)[number];
+export type SafeRpcMethod = KnownRpcMethod | "other";
+
+const METHODS: ReadonlySet<string> = new Set(RPC_METHOD_LIST);
+
+function isKnownRpcMethod(value: unknown): value is KnownRpcMethod {
+  return typeof value === "string" && METHODS.has(value);
 }
 
-/** Keep subscription stream closures distinct from interrupted tool calls. */
+export function safeRpcMethod(method: unknown): SafeRpcMethod | undefined {
+  if (typeof method !== "string") return undefined;
+  return isKnownRpcMethod(method) ? method : "other";
+}
+
+// EXTERNAL(railway): Railway closes SSE streams around 900s; classify near-limit aborts separately while retaining HTTP 499.
+const RAILWAY_SSE_STREAM_LIMIT_MS = 895_000;
+
 export function abortedRequestCompletion(
   rpcMethod: string | undefined,
   durationMs: number,
   headersSent: boolean,
 ): "aborted" | "subscription_disconnected" | "subscription_lifetime_limit" {
   if (rpcMethod !== "subscriptions/listen" || !headersSent) return "aborted";
-  // Railway currently closes these streams at about 900 seconds. This is a
-  // classification only: retain HTTP 499 so we do not imply a clean response.
-  return durationMs >= 895_000
+  return durationMs >= RAILWAY_SSE_STREAM_LIMIT_MS
     ? "subscription_lifetime_limit"
     : "subscription_disconnected";
 }

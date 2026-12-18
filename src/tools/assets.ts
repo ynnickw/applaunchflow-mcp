@@ -389,7 +389,6 @@ export function registerAssetTools(
     async (request) => {
       try {
         const metadata = assetUploadMetadata(request);
-        // Unique names avoid accidental overwrites, even for parallel identical filenames.
         const signed = await client.createSignedUpload({
           ...metadata,
           filename: `${randomUUID()}-${metadata.filename}`,
@@ -408,7 +407,6 @@ export function registerAssetTools(
           _meta: { assetUpload: grant },
         };
       } catch (error) {
-        // Validation errors can contain the signed URL. Never echo upload secrets to the model.
         return safeFail(
           error,
           "Could not authorize this upload. Check the file type, size, connection and project access.",
@@ -578,12 +576,9 @@ export function registerAssetTools(
         }
         if (folderId) {
           phase = "folder_assignment";
-          // The API supports moving multiple paths in one mutation. Avoid one
-          // account-wide rate-limit slot per screenshot in a batch.
-          for (let offset = 0; offset < uploads.length; offset += 50) {
-            // Match the folder API's 50-path limit and retain completed chunks
-            // if a later assignment fails.
-            const chunk = uploads.slice(offset, offset + 50);
+          const FOLDER_MOVE_BATCH_SIZE = 50;
+          for (let offset = 0; offset < uploads.length; offset += FOLDER_MOVE_BATCH_SIZE) {
+            const chunk = uploads.slice(offset, offset + FOLDER_MOVE_BATCH_SIZE);
             await client.requestJson("/api/assets/folders", {
               method: "POST",
               body: {
@@ -787,7 +782,6 @@ export function registerAssetTools(
                 ...(fontFamily ? { name: fontFamily } : {}),
               })
             : null;
-        // Durations let agents time video scenes to the real clip.
         const durationSeconds =
           mime.startsWith("video/") || mime.startsWith("audio/")
             ? mediaDurationSeconds(payload.buffer, mime)

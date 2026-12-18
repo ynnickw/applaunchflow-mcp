@@ -1,4 +1,3 @@
-/** Node 24. Run: node examples/release.mjs release.json release.zip */
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { AppLaunchFlow } from "applaunchflow/api";

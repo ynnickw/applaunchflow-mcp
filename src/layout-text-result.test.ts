@@ -44,7 +44,6 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
         return { success: true, layoutResult: { revision: "saved-revision", layouts: { mobile: { imageUrl: "https://private.test?token=preview-secret" } } } };
       },
     } as unknown as AppLaunchFlowClient);
-    // Model a host exposing only text blocks, not structuredContent, to its agent.
     const handlers = (
       server as unknown as {
         _registeredTools: Record<string, { handler: Function }>;

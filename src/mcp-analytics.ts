@@ -1,13 +1,40 @@
 import { randomUUID } from "node:crypto";
 import { requestAnalyticsIdentity } from "./request-context.js";
-import { errorCategory } from "./telemetry.js";
+import { errorCategory, type ErrorCategory } from "./telemetry.js";
 
 const MAX_IN_FLIGHT = 32;
 let inFlight = 0;
 let reportedFailure = false;
 
-/** Bucket a host's user agent without forwarding arbitrary header contents. */
-export function mcpClientName(userAgent: string | undefined): string {
+export type McpClientName = "Cursor" | "Claude" | "Codex" | "ChatGPT" | "Other";
+
+type McpAnalyticsErrorType =
+  | "validation"
+  | "missing_context"
+  | "permission"
+  | "api_4xx"
+  | "rate_limited"
+  | "api_5xx"
+  | "timeout"
+  | "internal";
+
+const ANALYTICS_ERROR_TYPES: Record<ErrorCategory, McpAnalyticsErrorType> = {
+  validation: "validation",
+  read_before_edit_required: "missing_context",
+  hosted_file_path_unsupported: "validation",
+  unauthorized: "permission",
+  forbidden: "permission",
+  payment_required: "api_4xx",
+  not_found: "api_4xx",
+  conflict: "api_4xx",
+  rate_limited: "rate_limited",
+  upstream_error: "api_5xx",
+  timeout: "timeout",
+  cancelled: "internal",
+  unknown: "internal",
+};
+
+export function mcpClientName(userAgent: string | undefined): McpClientName {
   if (/cursor/i.test(userAgent ?? "")) return "Cursor";
   if (/claude/i.test(userAgent ?? "")) return "Claude";
   if (/codex/i.test(userAgent ?? "")) return "Codex";
@@ -15,7 +42,6 @@ export function mcpClientName(userAgent: string | undefined): string {
   return "Other";
 }
 
-/** Hosted MCP must never start with silently disabled runtime analytics. */
 export function requireMcpAnalyticsConfig() {
   const apiKey = process.env.APPLAUNCHFLOW_MCP_POSTHOG_KEY?.trim();
   const host = process.env.APPLAUNCHFLOW_MCP_POSTHOG_HOST?.trim();
@@ -43,7 +69,6 @@ export function requireMcpAnalyticsConfig() {
   return { apiKey, origin };
 }
 
-/** Required hosted telemetry. Never capture tool arguments/results. */
 export async function captureMcpTool(args: {
   tool: string;
   outcome: "success" | "error" | "exception";
@@ -51,27 +76,11 @@ export async function captureMcpTool(args: {
   category?: string;
 }): Promise<void> {
   const identity = requestAnalyticsIdentity();
-  // Local stdio calls have no verified account identity and are not captured.
   if (!identity || inFlight >= MAX_IN_FLIGHT) return;
   inFlight++;
   try {
     const { apiKey, origin } = requireMcpAnalyticsConfig();
     const category = errorCategory({ category: args.category });
-    const errorTypes: Record<string, string> = {
-      validation: "validation",
-      read_before_edit_required: "missing_context",
-      hosted_file_path_unsupported: "validation",
-      unauthorized: "permission",
-      forbidden: "permission",
-      payment_required: "api_4xx",
-      not_found: "api_4xx",
-      conflict: "api_4xx",
-      rate_limited: "rate_limited",
-      upstream_error: "api_5xx",
-      timeout: "timeout",
-      cancelled: "internal",
-      unknown: "internal",
-    };
     const response = await fetch(new URL("/i/v0/e/", origin), {
       method: "POST",
       redirect: "error",
@@ -92,7 +101,7 @@ export async function captureMcpTool(args: {
           $mcp_is_error: args.outcome !== "success",
           ...(args.outcome !== "success"
             ? {
-                $mcp_error_type: errorTypes[category],
+                $mcp_error_type: ANALYTICS_ERROR_TYPES[category],
                 error_category: category,
               }
             : {}),
@@ -102,7 +111,6 @@ export async function captureMcpTool(args: {
     await response.body?.cancel();
     if (!response.ok) throw new Error("Analytics capture failed");
   } catch {
-    // One fixed warning per process; analytics must not fail/retry a customer tool.
     if (!reportedFailure) {
       reportedFailure = true;
       console.warn(JSON.stringify({ event: "mcp_analytics_unavailable" }));

@@ -57,8 +57,6 @@ test("all picker CSPs allow production Storage in ChatGPT and MCP Apps", async (
         ),
         "https://play-lh.googleusercontent.com",
       ];
-      // Exact equality also guards against stale projects, wildcards and
-      // accidental localhost access in a production sandbox.
       assert.deepEqual(meta.ui.csp.resourceDomains, expected, uri);
       assert.deepEqual(meta.ui.csp.connectDomains, expected, uri);
       assert.deepEqual(

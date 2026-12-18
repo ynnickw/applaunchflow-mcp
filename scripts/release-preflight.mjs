@@ -5,19 +5,6 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isVersionIncrease } from "./release-version.mjs";
 
-// Release gate for the checked-in editor reference.
-//
-// Local (before bumping/merging a release, needs a dashboard checkout):
-//   npm run release:preflight
-// verifies src/resources/editor-contracts.generated.json against the dashboard
-// (sync-editor-reference --check) and records the result in
-// editor-reference.lock.json for this package version.
-//
-// CI (no dashboard checkout):
-//   node scripts/release-preflight.mjs --verify --base <git-sha>
-// refuses a version increase unless the lock file was written for exactly this
-// version and this reference content.
-
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const REFERENCE_PATH = "src/resources/editor-contracts.generated.json";
 export const LOCK_PATH = "editor-reference.lock.json";
@@ -49,7 +36,6 @@ export function locateDashboard(mcpRoot, env = process.env) {
   return dashboardCandidates(mcpRoot, env).find(isDashboard) ?? null;
 }
 
-/** Throws unless a version increase carries a lock for this exact reference. */
 export function verifyReleaseLock({
   previousVersion,
   packageVersion,
