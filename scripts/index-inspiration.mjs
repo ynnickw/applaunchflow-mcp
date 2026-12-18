@@ -1,48 +1,56 @@
 import sharp from "sharp";
-import { writeFile, readFile } from "node:fs/promises";
-const root = new URL("../src/resources/", import.meta.url);
+import { writeFile, readFile, mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import { setTimeout as wait } from "node:timers/promises";
+const cache = homedir() + "/.cache/alf-inspiration/screens/";
+await mkdir(cache, { recursive: true });
 const { apps } = JSON.parse(
-  await readFile(new URL("inspiration-catalog.generated.json", root)),
+  await readFile(
+    new URL(
+      "../src/resources/inspiration-catalog.generated.json",
+      import.meta.url,
+    ),
+  ),
 );
-const file = new URL("visual-index.json", root);
-const index = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
-const queue = apps
-  .flatMap((a) =>
-    a.screens.map((path, i) => ({
-      path,
-      id: a.id + "/" + i,
-      box: a.orientation === "portrait" ? "230x498" : "498x230",
-    })),
-  )
-  .filter((x) => !index[x.id]);
+const queue = apps.flatMap((a) =>
+  a.screens.map((path) => ({
+    path,
+    box: a.orientation === "portrait" ? "230x498" : "498x230",
+  })),
+);
+let done = 0;
 async function worker() {
   while (queue.length) {
-    const { id, path, box } = queue.shift();
-    try {
-      const r = await fetch(
-        "https://is1-ssl.mzstatic.com/image/thumb/" +
-          path +
-          "/" +
-          box +
-          "bb.jpg",
-        { signal: AbortSignal.timeout(12000) },
-      );
-      if (!r.ok) throw Error(String(r.status));
-      const rgb = await sharp(Buffer.from(await r.arrayBuffer()))
-        .resize(4, 8, { fit: "fill" })
-        .removeAlpha()
-        .toColourspace("srgb")
-        .raw()
-        .toBuffer();
-      index[id] = rgb.toString("base64");
-    } catch (e) {
-      console.error(id, e.message);
+    const { path, box } = queue.shift();
+    const file =
+      cache + createHash("sha256").update(path).digest("hex") + ".jpg";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const bytes = await readFile(file).catch(() => null);
+        if (bytes && !attempt) await sharp(bytes).stats();
+        else {
+          const r = await fetch(
+            "https://is1-ssl.mzstatic.com/image/thumb/" +
+              path +
+              "/" +
+              box +
+              "bb.jpg",
+            { signal: AbortSignal.timeout(15000) },
+          );
+          if (!r.ok) throw Error(String(r.status));
+          const data = Buffer.from(await r.arrayBuffer());
+          await sharp(data).stats();
+          await writeFile(file, data);
+        }
+        if (++done % 250 === 0) console.log(done);
+        break;
+      } catch (e) {
+        if (attempt === 4) throw e;
+        await wait(1000 * 2 ** attempt + Math.random() * 500);
+      }
     }
   }
 }
 await Promise.all(Array.from({ length: 8 }, worker));
-await writeFile(
-  file,
-  JSON.stringify(Object.fromEntries(Object.entries(index).sort())) + "\n",
-);
-console.log(Object.keys(index).length);
+console.log(done);

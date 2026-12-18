@@ -1983,7 +1983,7 @@ Input schema:
 
 ## search_screenshot_inspiration
 
-Searches AppLaunchFlow's curated library of 378 real App Store screenshot sets (2901 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: each app's opening screenshots as images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Results mix domain matches, visual analogies from other categories and one divergent idea. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
+Searches AppLaunchFlow's curated library of 378 real App Store screenshot sets (2901 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: each app's best matching screenshot first when available, then opening screenshots as images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
 
 Input schema:
 
@@ -1992,7 +1992,7 @@ Input schema:
   "type": "object",
   "properties": {
     "similarTo": {
-      "description": "Rank by visual similarity to a catalog screenshot (zero-based), using spatial color distribution.",
+      "description": "Use a catalog app and zero-based screenshot. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking).",
       "type": "object",
       "properties": {
         "appId": {
@@ -2002,6 +2002,14 @@ Input schema:
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "design",
+            "purpose"
+          ]
         }
       },
       "required": [
@@ -2068,7 +2076,7 @@ Input schema:
       "maximum": 12
     },
     "screensPerApp": {
-      "description": "Opening screenshots per app, default 3.",
+      "description": "Screenshots per app, match first, default 3.",
       "type": "integer",
       "minimum": 1,
       "maximum": 5

@@ -1,0 +1,37 @@
+{
+  "purpose": {
+    "strength training and gym workout log": ["krafttraining","gym","weightlifting","strength","lifting","muskelaufbau"],
+    "running distance and pace tracker": ["laufen","lauftraining","running","runner","jogging","marathon"],
+    "sleep tracking and sleep quality": ["schlaf","schlaftracker","sleep","insomnia"],
+    "health metrics and heart rate monitoring": ["gesundheit","gesundheitsdaten","herzfrequenz","health","heart","biomarkers","longevity"],
+    "meditation and mindfulness": ["meditation","meditate","achtsamkeit","mindfulness"],
+    "food calories and nutrition diary": ["kalorien","ernährung","nutrition","calorie","calories","diet"],
+    "period and menstrual cycle tracker": ["period","zyklus","menstrual"],
+    "daily habits and self care": ["habits","habit","gewohnheiten","self-care"],
+    "couples relationship and dating": ["couples","relationship","dating","paare","beziehung"],
+    "personal finance budget and expenses": ["budget","ausgaben","finanzen","expenses","spending"],
+    "investing and stock trading": ["stocks","aktien","investing","trading"],
+    "language learning and vocabulary": ["language","languages","vokabeln","sprachen","sprachkurs"],
+    "task manager and to do list": ["tasks","todo","aufgaben","checklist"],
+    "calendar and daily schedule": ["calendar","kalender","terminplaner"],
+    "weather forecast and radar": ["weather","wetter","forecast"],
+    "map navigation and directions": ["navigation","maps","karten","directions"],
+    "flight tracking and travel itinerary": ["flug","flüge","flight","flights","itinerary"],
+    "photo editor and camera filters": ["photo editing","bildbearbeitung","kamera","filters"],
+    "video editing and animation": ["video editing","videoschnitt","animation"],
+    "music player and streaming": ["music","musik","songs","playlist"],
+    "shopping for clothes and fashion": ["fashion","mode","clothing","kleidung"],
+    "AI chatbot and writing assistant": ["chatbot","assistant","assistent","gpt"],
+    "puzzle game": ["puzzle","rätsel"]
+  },
+  "design": {
+    "a hand holding a smartphone": ["handheld","holding","hand"],
+    "an angled 3D phone mockup in perspective": ["3d","angled","tilted","perspective","perspektive"],
+    "a playful illustrated cartoon mascot": ["illustrated","mascot","illustration","maskottchen","illustriert"],
+    "oversized bold headline typography": ["headline","typography","typografie","bold"],
+    "a full bleed lifestyle photograph of people": ["lifestyle","photography","fotografie"],
+    "a minimalist smartphone mockup with lots of whitespace": ["minimalist","minimal","minimalistisch","clean"],
+    "a dashboard with charts and graphs": ["graphs","dashboard","charts","diagramme","statistiken"],
+    "a collage of multiple overlapping phones": ["collage","multiple phones","mehrere geräte"]
+  }
+}

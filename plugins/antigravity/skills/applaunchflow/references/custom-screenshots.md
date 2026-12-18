@@ -37,11 +37,16 @@ this section.
    confirmed values. Read it again in later sessions and for every variant.
 2. Call `search_screenshot_inspiration` with the app's purpose and the
    desired look, for example `"biological age and lab results, premium,
-   clinical"`. The contact sheet mixes domain matches, visual analogies and
-   one divergent idea. Open two or three with `get_screenshot_inspiration` and
-   write down what you take from each: structure, device treatment, type or
-   color strategy. Never copy their screens, copy, awards, ratings or claims.
-   Store the chosen references in the profile.
+   clinical"`. Inspect the actual images. For a promising result, use its
+   `appId` and zero-based `matchedScreen` (default 0) in `similarTo`. The
+   default balances app purpose and layout. Use `mode: "purpose"` to study
+   peers or `mode: "design"` for composition across categories. Check
+   `reviewedDeviceExamples` for specific handheld, perspective and tilted
+   screens. Other style tags apply to the set. Open two or three sequences
+   with `get_screenshot_inspiration` and identify the hierarchy, device
+   treatment or narrative rhythm worth exploring. Keep the project's palette.
+   Never copy another app's UI, wording, awards, ratings or claims.
+   When authorized, store chosen references in the profile.
 3. Build three clearly different unsaved concepts of the first three screens.
    Vary the idea, not just the color. Use `get_editor_options` for magnifier,
    3D device, handheld, text and shadow settings and presets before setting

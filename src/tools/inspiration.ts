@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import fingerprints from "../resources/visual-index.json" with { type: "json" };
+import { deviceExample, inspirationRanker } from "./inspiration-ranking.js";
 import generated from "../resources/inspiration-catalog.generated.json" with { type: "json" };
 import { ToolInputError } from "../telemetry.js";
 import { fail } from "./utils.js";
@@ -112,7 +112,7 @@ interface Scored {
 }
 
 export interface InspirationQuery {
-  similarTo?: {appId:string; screen?:number};
+  similarTo?: {appId:string; screen?:number; mode?:"design"|"purpose"|"balanced"};
   query?: string;
   categories?: string[];
   prefer?: string[];
@@ -130,32 +130,16 @@ export function searchInspiration(input: InspirationQuery) {
   const excluded = new Set(input.excludeAppIds ?? []);
   const limit = Math.min(Math.max(input.limit ?? 6, 1), 12);
 
-  const visual = fingerprints as Record<string,string>;
   const ref = input.similarTo;
-  const key = ref && visual[ref.appId+"/"+(ref.screen??0)];
-  if(ref && !key) throw new ToolInputError("INVALID_TOOL_INPUT","No indexed image at that position.");
-  const target = key && Buffer.from(key,"base64");
+  const ranker = inspirationRanker(input, appsById, INSPIRATION.version, categories.size > 0);
   if(ref) excluded.add(ref.appId);
   const scored: Scored[] = INSPIRATION.apps
     .filter((app) => !excluded.has(app.id))
     .map((app) => {
       const reasons: string[] = [];
-      let score = 0;
-      let matchedScreen: number | undefined;
-      if(target){
-        let best=Infinity, screen=-1;
-        app.screens.forEach((_,i)=>{
-          const bytes=visual[app.id+"/"+i]; if(!bytes)return;
-          const rgb=Buffer.from(bytes,"base64");
-          let sum=0;
-          for(let k=0;k<rgb.length;k++)sum+=(rgb[k]-target[k])**2;
-          if(sum<best){best=sum;screen=i}
-        });
-        if(screen<0)return {app,score:0,reasons,domain:false,styleHits:[]};
-        matchedScreen=screen;
-        score=100-Math.sqrt(best/target.length)/3;
-        reasons.push("similar spatial color distribution on screen "+screen);
-      }
+      const match = ranker.rank(app, reasons);
+      let score = match.score;
+      const matchedScreen = match.matchedScreen;
       const domain = categories.has(app.category);
       if (domain) {
         score += input.categories?.includes(app.category) ? 6 : 4;
@@ -172,12 +156,12 @@ export function searchInspiration(input: InspirationQuery) {
         score += textHits.length * 1.5;
         reasons.push(`mentions ${[...new Set(textHits)].slice(0, 3).join(", ")}`);
       }
-      if (app.note) {
+      if (!ref && app.note) {
         score += 1;
         reasons.push("has an editorial design note");
       }
-      if (app.award) score += 0.5;
-      if (app.chart) score += 0.5;
+      if (!ref && app.award) score += 0.5;
+      if (!ref && app.chart) score += 0.5;
       return { app, score, reasons, domain, styleHits, matchedScreen };
     })
     .filter((item) => item.score > 0)
@@ -200,7 +184,13 @@ export function searchInspiration(input: InspirationQuery) {
 
   const domainPool = scored.filter((item) => item.domain);
   const analogyPool = scored.filter((item) => !item.domain && item.styleHits.length);
-  if (target || limit < 4) take(scored, "domain", limit);
+  if (ref || ranker.intents.length) {
+    const domain = ref ? appsById.get(ref.appId)?.category : undefined;
+    for (const item of scored.slice(0, limit)) {
+      const analogy = domain ? item.app.category !== domain : categories.size > 0 && !item.domain;
+      picked.push({ ...item, role: analogy ? "visual-analogy" : "domain" });
+    }
+  } else if (limit < 4) take(scored, "domain", limit);
   else {
     const domainCount = categories.size ? Math.ceil(limit / 2) : 0;
     const analogyCount = prefer.size ? Math.max(1, Math.floor(limit / 3)) : 0;
@@ -234,6 +224,7 @@ export function searchInspiration(input: InspirationQuery) {
   if (!picked.length) relaxed.push("No catalog app matched. Try broader words or a category id.");
 
   return {
+    matchedIntents: ranker.intents,
     matchedCategories: [...categories],
     matchedStyles: [...prefer],
     relaxed,
@@ -259,6 +250,10 @@ function describeApp(app: InspirationApp) {
     styles: app.tags,
     orientation: app.orientation,
     screenshotCount: app.screens.length,
+    reviewedDeviceExamples: app.screens.flatMap((_, screen) => {
+      const treatment = deviceExample(app.id + "/" + screen);
+      return treatment ? [{ screen, treatment }] : [];
+    }),
     closestTemplate: template
       ? { templateId: template.id, name: template.name, description: template.description, lesson: template.lesson }
       : { templateId: app.templateId },
@@ -332,7 +327,11 @@ const USAGE =
   "Inspiration is reference material only. Study structure, hierarchy, device treatment, rhythm and color strategy. Build with the project's own captures, approved assets and AppLaunchFlow editor elements. Never copy another app's screens, copy, awards, ratings, medical or performance claims, mascots or brand colors. Category, awards and charts do not prove conversion.";
 
 const searchSchema = z.object({
-  similarTo:z.strictObject({appId:z.string(),screen:z.number().int().nonnegative().optional()}).optional().describe("Rank by visual similarity to a catalog screenshot (zero-based), using spatial color distribution."),
+  similarTo: z.strictObject({
+    appId: z.string(),
+    screen: z.number().int().nonnegative().optional(),
+    mode: z.enum(["balanced", "design", "purpose"]).optional(),
+  }).optional().describe("Use a catalog app and zero-based screenshot. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking)."),
   query: z
     .string()
     .max(300)
@@ -345,7 +344,7 @@ const searchSchema = z.object({
     .optional()
     .describe("Visual styles to favor: illustrated, dark-mode, minimalist, gradients, typography, cinematic, 3d, panoramic, handheld."),
   limit: z.number().int().min(1).max(12).optional().describe("Apps to return, default 6."),
-  screensPerApp: z.number().int().min(1).max(5).optional().describe("Opening screenshots per app, default 3."),
+  screensPerApp: z.number().int().min(1).max(5).optional().describe("Screenshots per app, match first, default 3."),
   includeImages: z.boolean().optional().describe("Default true. Set false for metadata only."),
   excludeAppIds: z.array(z.string()).max(50).optional().describe("Apps already reviewed."),
 });
@@ -366,7 +365,7 @@ export function registerInspirationTools(server: McpServer) {
     "search_screenshot_inspiration",
     {
       title: "Search Screenshot Inspiration",
-      description: `Searches AppLaunchFlow's curated library of ${INSPIRATION.apps.length} real App Store screenshot sets (${INSPIRATION.apps.reduce((n, a) => n + a.screens.length, 0)} screenshots, ${Object.keys(INSPIRATION.categories).length} categories, editorial design notes) and returns a labeled contact sheet: each app's opening screenshots as images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Results mix domain matches, visual analogies from other categories and one divergent idea. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.`,
+      description: `Searches AppLaunchFlow's curated library of ${INSPIRATION.apps.length} real App Store screenshot sets (${INSPIRATION.apps.reduce((n, a) => n + a.screens.length, 0)} screenshots, ${Object.keys(INSPIRATION.categories).length} categories, editorial design notes) and returns a labeled contact sheet: each app's best matching screenshot first when available, then opening screenshots as images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.`,
       inputSchema: searchSchema,
     },
     async (args, context) => {
@@ -387,10 +386,11 @@ export function registerInspirationTools(server: McpServer) {
         );
         const data = {
           catalogVersion: INSPIRATION.version,
+          matchedIntents: found.matchedIntents,
           matchedCategories: found.matchedCategories,
           matchedStyles: found.matchedStyles,
           relaxed: found.relaxed,
-          results: found.results.map(({ app, role, reason }) => ({ ...describeApp(app), role, reason })),
+          results: found.results.map(({ app, role, reason, matchedScreen }) => ({ ...describeApp(app), role, reason, matchedScreen })),
           missingImages: sheet.missing,
           usage: USAGE,
           next: "Pick 2-3 references, call get_screenshot_inspiration for their full sequence, then name what you take from each (structure, device treatment, typography, color strategy) before composing.",
@@ -434,11 +434,10 @@ export function registerInspirationTools(server: McpServer) {
           args.includeImages ?? true,
           context?.mcpReq?.signal,
         );
-        const similar = INSPIRATION.apps
-          .filter((other) => other.id !== app.id && (other.templateId === app.templateId || (other.category === app.category && other.tags.some((t) => app.tags.includes(t)))))
-          .sort((a, b) => Number(Boolean(b.note)) - Number(Boolean(a.note)) || a.name.localeCompare(b.name))
-          .slice(0, 4)
-          .map((other) => ({ appId: other.id, name: other.name, category: other.category, styles: other.tags }));
+        const similar = searchInspiration({ similarTo: { appId: app.id, screen: indexes[0] }, limit: 4 })
+          .results.map(({ app: other, matchedScreen, reason }) => ({
+            appId: other.id, name: other.name, category: other.category, styles: other.tags, matchedScreen, reason,
+          }));
         const data = {
           ...describeApp(app),
           shownScreens: indexes,
