@@ -1,3 +1,4 @@
+import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -80,8 +81,15 @@ const AREAS: Area[] = [
     label: "App Store / Google Play screenshots",
     tools: [
       "get_editing_reference",
+      "get_editor_options",
       "browse_editor_catalog",
       "preview_editor_catalog",
+      "search_screenshot_inspiration",
+      "get_screenshot_inspiration",
+      "get_design_profile",
+      "save_design_profile",
+      "get_project_artwork",
+      "review_screenshot_design", "screenshot_draft", "compare_screenshot_designs", "suggest_magnifier", "fit_device", "fit_headline",
       "list_source_screenshots",
       "compose_screenshot_layout",
       "prepare_screenshot_styles",
@@ -103,6 +111,7 @@ const AREAS: Area[] = [
       "cancel_release_render",
     ],
     notes: [
+      CREATIVE_FLOW,
       "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 82 calibrated handheld poses (164 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
       "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
       "Use preview_layout for saved variants or complete unsaved drafts. The client widget renders up to six screens. Set review:true and pass the returned review object to view_review_snapshot. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. Without widgets, use browserPreview:true instead. Open previewUrl privately once in a browser within five minutes. Snapshot reads delete the PNG immediately.",

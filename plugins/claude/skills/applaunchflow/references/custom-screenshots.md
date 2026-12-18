@@ -24,6 +24,16 @@ to a saved variant and localization. A custom draft does not need a picker.
    Keep real UI prominent, especially on the first screen. If a cover needs
    unavailable art, lead with a device panel or choose another direction.
 
+## Art direction
+
+Use available tools autonomously. Inspect captures, get_design_profile and infer missing choices. Separate brand and status colors. Save only when authorized and mark inferred choices as agent. Search screenshot inspiration by product use case and open two relevant sequences. For follow-ups, use `similarTo` with the catalog app ID and zero-based matched screen. Use `purpose` for peers, `design` for composition across categories or the balanced default for both. Inspect the images and check `reviewedDeviceExamples` before choosing a device treatment. Borrow principles and preserve only requested reference attributes.
+
+Build three distinct unsaved openings of three screens. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Fix and rerender. Show two or three polished visual choices with a recommendation. Let users pick or mix unless they delegate. Review the full set again. Never claim visual verification without images.
+
+Anchor artwork to the UI or headline. Remove stray stickers. For linked 3D crops use `presentation: "perspective"` with `rotation: 0` unless a floating card is requested.
+
+Artwork is optional. Inspect get_project_artwork before starting its four-image pack. Poll by generationJobId and use composeArtwork unchanged. Alternatively generate transparent assets with a consistent style reference and use upload_asset.
+
 ## Choose the dashboard target and source
 
 - Call `compose_screenshot_layout` with `{}` to see the available templates,

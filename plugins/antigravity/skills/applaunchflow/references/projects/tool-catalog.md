@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## get_editing_reference
 
-Returns the built-in editing reference for screenshots, social graphics, or promo videos. Includes a symbol index and complete field, enum, coordinate, validator and catalog definitions. Read-only and available without project access or external resource browsing.
+Returns the built-in editing reference for screenshots, social graphics, or promo videos. Includes a symbol index and complete field, enum, coordinate, validator and catalog definitions. Provide symbols with compact:true to fetch several definitions without the workflow notes. For one element's settings, presets and dependencies there is a separate editor options tool. Read-only and available without project access or external resource browsing.
 
 Input schema:
 
@@ -25,6 +25,20 @@ Input schema:
     "symbol": {
       "description": "Exact type/schema/catalog name from the index, e.g. ScreenshotNode, Model3DConfig, SceneDeviceSchema or DeviceCustomMotionSchema.",
       "type": "string"
+    },
+    "symbols": {
+      "description": "Several exact names from the index, fetched in one call.",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "compact": {
+      "description": "With symbol or symbols: return only the definitions, without workflow instructions.",
+      "type": "boolean"
     }
   },
   "required": [

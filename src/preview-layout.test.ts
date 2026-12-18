@@ -281,3 +281,90 @@ test("widgetless preview uses only a one-use link on the configured dashboard", 
     await server.close();
   }
 });
+
+test("visual design review hands a private widget snapshot to the client and never marks unseen pixels reviewed", async (t) => {
+  const worker = process.env.ALF_PREVIEW_WORKER;
+  delete process.env.ALF_PREVIEW_WORKER;
+  t.after(() => {
+    if (worker !== undefined) process.env.ALF_PREVIEW_WORKER = worker;
+  });
+  let blocked = false;
+  let snapshotId = "";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: unknown, init?: RequestInit) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/api/v1/review-snapshots") {
+        const body = JSON.parse(String(init?.body));
+        assert.equal(body.snapshotId, snapshotId);
+        assert.equal(body.projectId, projectId);
+        assert.equal(body.waitForPreview, true);
+        return Response.json({ mimeType: "image/png", png: "iVBORw0KGgo=" });
+      }
+      if (path !== "/api/v1/screenshots/preview")
+        return Response.json({ profile: null });
+      return Response.json({
+        projectId,
+        draft: true,
+        variantId: null,
+        device: "phone",
+        platform: "ios",
+        language: "default",
+        size: "canvas",
+        formatId: null,
+        screens: [0, 1],
+        clientLayout: layout,
+        assetIssues: blocked ? ["missing image"] : [],
+      });
+    },
+  );
+  const server = createAppLaunchFlowServer(
+    { baseUrl: "https://dashboard.test", token: "synthetic" },
+    { hosted: true },
+  );
+  const client = new Client({ name: "visual-review", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  try {
+    const run = (visual = true) =>
+      client.callTool({
+        name: "review_screenshot_design",
+        arguments: { projectId, layout, visual },
+      });
+    const result = await run();
+    const data = (result.structuredContent as any).data;
+    assert.equal(data.visual.status, "widget-pending");
+    assert.equal(data.visual.inspectionRequired, true);
+    assert.doesNotMatch(JSON.stringify(result.content), /dawn.jpg/);
+    snapshotId = data.review.snapshotId;
+    const widget = JSON.parse(
+      gunzipSync(
+        Buffer.from(
+          (result._meta?.layoutResult as any).payloadGzipBase64,
+          "base64",
+        ),
+      ).toString(),
+    );
+    assert.equal(widget.previewReview.snapshotId, snapshotId);
+    assert.deepEqual(widget.layouts.mobile, layout);
+    const review = await client.callTool({
+      name: "view_review_snapshot",
+      arguments: data.review,
+    });
+    assert.equal((review.content as any[])[0].type, "image");
+    const off = await run(false);
+    assert.equal((off.structuredContent as any).data.visual.status, "disabled");
+    assert.equal(off._meta?.layoutResult, undefined);
+    blocked = true;
+    const missing = await run();
+    assert.equal(
+      (missing.structuredContent as any).data.visual.status,
+      "blocked",
+    );
+    assert.equal(missing._meta?.layoutResult, undefined);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});

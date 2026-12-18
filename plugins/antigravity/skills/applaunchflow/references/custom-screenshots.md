@@ -24,6 +24,63 @@ to a saved variant and localization. A custom draft does not need a picker.
    Keep real UI prominent, especially on the first screen. If a cover needs
    unavailable art, lead with a device panel or choose another direction.
 
+## Set the art direction once per project
+
+Connectors with the art-direction tools let you work like an art director
+rather than a layout editor. Check the tool list first. Older connectors skip
+this section.
+
+1. Call `get_design_profile`. If it is empty, derive brand roles from the icon
+   and the captures. Keep `statusColors` separate: good/bad ranges and alerts
+   in the UI keep their meaning and never become the brand accent. Propose
+   personality, headline font, device treatment and artwork stance. Use inferred choices provisionally. Only when authorized, `save_design_profile` with `source: "user"` for
+   confirmed values. Read it again in later sessions and for every variant.
+2. Call `search_screenshot_inspiration` with the app's purpose and the
+   desired look, for example `"biological age and lab results, premium,
+   clinical"`. Inspect the actual images. For a promising result, use its
+   `appId` and zero-based `matchedScreen` (default 0) in `similarTo`. The
+   default balances app purpose and layout. Use `mode: "purpose"` to study
+   peers or `mode: "design"` for composition across categories. Check
+   `reviewedDeviceExamples` for specific handheld, perspective and tilted
+   screens. Other style tags apply to the set. Open two or three sequences
+   with `get_screenshot_inspiration` and identify the hierarchy, device
+   treatment or narrative rhythm worth exploring. Keep the project's palette.
+   Never copy another app's UI, wording, awards, ratings or claims.
+   When authorized, store chosen references in the profile.
+3. Build three clearly different unsaved concepts of the first three screens.
+   Vary the idea, not just the color. Use `get_editor_options` for magnifier,
+   3D device, handheld, text and shadow settings and presets before setting
+   them by hand.
+4. For iOS phone concepts use `screenshot_draft` with a native layout or
+   composition. Keep the returned draft ID and revision together. Apply
+   operations to the latest revision or fork an older one. These references
+   expire and are local to a worker. Retain the inputs for recovery.
+5. Run `review_screenshot_design` on each draft. Inspect the returned pictures.
+   When the tool returns a widget review, pass it to `view_review_snapshot`
+   or combine up to three snapshot IDs with `compare_screenshot_designs`.
+   Each snapshot can only be read once. Check spacing, hierarchy and background
+   seams at store size. Inspect magnifiers individually at detail size for
+   repeated UI, hidden controls and cut-off labels. Fix and render again.
+   A technical check alone cannot establish visual quality.
+6. Show the strongest two or three rendered options as A/B/C with short names.
+   Explain the difference in one plain sentence and recommend one for the app.
+   Let the person pick or mix ideas. If they delegated the decision, proceed.
+   Follow a specific edit or a chosen direction directly. Recheck the whole set
+   after changes and save only on request.
+
+Anchor artwork to the UI or headline. Remove stray stickers. For linked 3D crops use `presentation: "perspective"` with `rotation: 0` unless a floating card is requested.
+
+Artwork is optional. Use it when the concept needs it, not by default.
+Clinical, data-first and photo-led sets often work better without it.
+`get_project_artwork` shows the project's four-asset AI pack and can start it
+once with `generate: true` and a `direction` that matches the profile. It runs
+in the background; keep composing and check back with the returned
+`generationJobId`. Use the returned `composeArtwork` unchanged, one hero asset per screen at
+most. If the pack is unavailable or does not fit, generate assets with the
+host's image model as described below and upload them.
+
+Use a consistent character, palette and style across scenes. Reuse the first chosen transparent asset as a visual reference. Keep this brief under artwork in the profile when persistence is authorized. Check existing packs before requesting generation. Hosted uploads accept HTTPS or base64. Only stdio accepts local paths. Compare concepts at the same scale and rerender the complete sequence after type changes. Save only the selected result when requested. Full export uses allowance and is separate from review.
+
 ## Choose the dashboard target and source
 
 - Call `compose_screenshot_layout` with `{}` to see the available templates,
@@ -134,8 +191,7 @@ available paths, supported benefits and the customer's brand colors.
    `mobileLayout` and `tabletLayout`. Use the exact reviewed Layout or the
    same compact gallery wrapper for any matching slot. Use `desktopLayout`
    for desktop. For `formatLayouts`, preserve the complete existing map and
-   replace just the requested key. Omit the map to keep all overrides. After manual edits always send the full
-   reviewed Layout. Only for a **new empty iOS variant with no tablet design**,
+   replace just the requested key. Omit the map to keep all overrides. For a reviewed iOS phone revision use `mobileLayout: {draft}` if supported. Otherwise send the full reviewed layout. Only for a **new empty iOS variant with no tablet design**,
    the unused tablet canvas can be
    `{"template":"default","platform":"ios","canvasWidth":2048,"canvasHeight":2732,"backgroundColor":"#ffffff","screens":[]}`.
    For existing designs read `get_layout` first, prefer scoped edits, preserve
