@@ -19,7 +19,7 @@ const target = z.union([
   z.strictObject({ track, versionCode: code }),
 ]);
 export const releaseViews = ["versions", "builds", "experiments"] as const;
-export const releaseChanges = [
+const releaseChanges = [
   z.strictObject({
     action: z.literal("rename-page"),
     pageId: id,

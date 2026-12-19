@@ -7,7 +7,7 @@ import {
 import { ok, fail } from "./utils.js";
 
 import {
-  releaseChanges,
+  releaseSchema,
   releaseViews,
   storeActions,
 } from "./release-contract.js";
@@ -66,7 +66,7 @@ const change = z.discriminatedUnion("action", [
     reviewId: id,
     replyText: z.string().trim().min(1).max(4000),
   }),
-  ...releaseChanges,
+  ...releaseSchema.options,
   z.strictObject({
     action: z.literal("archive-asset"),
     asset: z.strictObject({ mediaType, id }),

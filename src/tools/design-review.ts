@@ -216,6 +216,48 @@ export function reviewLayout(
   const usedColors = new Set<string>();
   screens.forEach((screen, index) => {
     const summary = summaries[index];
+    const height = num(layout.canvasHeight, 2796);
+    for (const card of list(screen.magnifiers)) {
+      const report = (code:string, severity:Severity, message:string, fix:string) =>
+        findings.push({code, severity, screens:[index], message:`Magnifier ${card.id}: ${message}`, fix});
+      const shot = list(screen.screenshots).find(s => s.id === card.screenshotId);
+      const separate = isRecord(card.detachedSource) && card.presentation === "flat" && card.detachedSource.id === card.screenshotId;
+      if (!shot && !separate)
+        report("missing-anchor","error","No linked device on this screen.","Use a screenshotId from the same screen.");
+      const r = card.sourceRegion;
+      if (!isRecord(r) || num(r.width)<=0 || num(r.height)<=0 || num(r.x,-1)<0 || num(r.y,-1)<0 ||
+          num(r.x)+num(r.width)>1.000001 || num(r.y)+num(r.height)>1.000001)
+        report("invalid-crop","error","The crop is empty or outside its source.","Use normalized bounds within 0–1.");
+      if (!isRecord(card.position) || !Number.isFinite(card.position.x) || !Number.isFinite(card.position.y) ||
+          num(card.scale)<=0 || (card.spotlightWidth!==undefined && num(card.spotlightWidth)<=0) ||
+          (card.rotation!==undefined && !Number.isFinite(card.rotation))) {
+        report("invalid-geometry","error","Invalid position, rotation, scale or width.","Use finite coordinates and a positive scale and width.");
+        continue;
+      }
+      const x=num(card.position.x), y=num(card.position.y);
+      const w=Math.min(4096,num(card.spotlightWidth)*num(card.scale));
+      const edge=Math.min(x,width-x);
+      if (!card.overflow && (edge<0 || y<0 || y>height || (card.presentation==="perspective" && w>width*1.4 && edge<width*0.1)))
+        report("clipped-magnifier","error","Center outside canvas or severe clipping.","Move inward, reduce width or enable intentional overflow.");
+      else if (!card.overflow && w/2 > edge + width*0.04)
+        report("magnifier-edge","warning","Estimated width extends past the edge.","Inspect the projected edges in the preview.");
+      if (w>width*1.05 && !card.overflow)
+        report("oversized-magnifier","warning","Wider than the canvas at this scale.","Reduce scale or spotlightWidth.");
+      if (shot && card.presentation==="perspective") {
+        if (Math.abs(num(card.rotation))>1)
+          report("extra-rotation","warning","Adds rotation to inherited perspective.","Use zero rotation for a parallel card.");
+        if (isRecord(shot.position) && Math.abs(x-num(shot.position.x))>width*0.32)
+          report("offset-magnifier","warning","Far from the device center.","Inspect alignment against the projected screen at this height.");
+      }
+    }
+    for (const art of list(screen.illustrations)) {
+      if (!art.rotation || art.overflow || art.hidden || !isRecord(art.position)) continue;
+      const angle=num(art.rotation)*Math.PI/180, c=Math.abs(Math.cos(angle)), s=Math.abs(Math.sin(angle));
+      const w=num(art.width)*num(art.scale,1), h=num(art.height)*num(art.scale,1);
+      const x=num(art.position.x),y=num(art.position.y);
+      if (Math.min(x,width-x)<(w*c+h*s)/2-2 || Math.min(y,height-y)<(w*s+h*c)/2-2)
+        findings.push({code:"rotated-artwork-edge",severity:"warning",screens:[index],message:`Rotated artwork ${art.id} may be clipped.`,fix:"Inspect the corners and adjacent screen. Keep intentional crops."});
+    }
     if (!summary.headline)
       findings.push({ code: "no-headline", severity: "info", screens: [index], message: "No visible headline. Fine for a deliberate visual-only screen, otherwise add one benefit headline." });
     const texts = list(screen.texts).filter((t) => !t.hidden).map(textInfo).filter((t) => t.text);
@@ -313,6 +355,7 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
 }
 
 export const VISUAL_CHECKLIST = [
+  "Check each handheld in isolation and beside its neighbors for disconnected fingers, seams, centered callouts and inherited perspective.",
   "Screen 1 states the core value in under two seconds at search-result size (about 300 px tall).",
   "Each headline matches what its capture shows.",
   "Captures stay legible: key UI is not hidden behind artwork, magnifiers or text.",
