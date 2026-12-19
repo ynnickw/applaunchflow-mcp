@@ -1983,7 +1983,7 @@ Input schema:
 
 ## search_screenshot_inspiration
 
-Searches AppLaunchFlow's curated library of 378 real App Store screenshot sets (2901 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: each app's best matching screenshot first when available, then opening screenshots as images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
+Searches AppLaunchFlow's curated library of 378 real App Store screenshot sets (2901 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
 
 Input schema:
 
@@ -1992,7 +1992,7 @@ Input schema:
   "type": "object",
   "properties": {
     "similarTo": {
-      "description": "Use a catalog app and zero-based screenshot. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking).",
+      "description": "Omit screen to compare entire ordered sets by appId. Specify a zero-based screen to focus similarity on one example. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking).",
       "type": "object",
       "properties": {
         "appId": {
@@ -2070,16 +2070,16 @@ Input schema:
       }
     },
     "limit": {
-      "description": "Apps to return, default 6.",
+      "description": "Sets to return, default 3.",
       "type": "integer",
       "minimum": 1,
       "maximum": 12
     },
     "screensPerApp": {
-      "description": "Screenshots per app, match first, default 3.",
+      "description": "Optional limit to the first N screens per set. Omit for the complete story in store order.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 5
+      "maximum": 10
     },
     "includeImages": {
       "description": "Default true. Set false for metadata only.",

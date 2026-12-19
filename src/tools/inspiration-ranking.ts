@@ -67,6 +67,22 @@ function affinity(matches: Matches, id: string) {
   );
 }
 
+function similarity(a: string, b: string) {
+  return 0.8 * dot(image(a), image(b)) + 0.2 * dot(layout(a), layout(b));
+}
+
+export function orderedSimilarity(a: Entry, b: Entry) {
+  const count = Math.max(a.screens.length, b.screens.length);
+  let total = 0;
+  for (let i = 0; i < count; i++) {
+    const progress = i / Math.max(1, count - 1);
+    const at = (app: Entry) =>
+      app.id + "/" + Math.round(progress * (app.screens.length - 1));
+    total += similarity(at(a), at(b));
+  }
+  return total / count;
+}
+
 export function inspirationRanker(
   input: InspirationQuery,
   apps: Map<string, Entry>,
@@ -106,12 +122,18 @@ export function inspirationRanker(
     if (requested.has(label))
       return purposes.length || hasDomain || ref ? 5 : 16;
     if (requested.size && label === "tilted" && requested.has("3d")) return 2;
-    if (!requested.size && visual && label === deviceExample(key))
+    if (
+      !requested.size &&
+      visual &&
+      ref?.screen !== undefined &&
+      label === deviceExample(key)
+    )
       return mode === "design" ? 9 : 4;
     return 0;
   };
   const visual = seed && mode !== "purpose";
   const functional = seed && mode !== "design";
+  const sequence = visual && ref?.screen === undefined;
   return {
     intents: [...purposes, ...designs]
       .map(([name]) => name)
@@ -133,12 +155,8 @@ export function inspirationRanker(
         let best = -Infinity;
         for (let i = 0; i < app.screens.length; i++) {
           const candidate = app.id + "/" + i;
-          const similarity = visual
-            ? 0.8 * dot(image(key), image(candidate)) +
-              0.2 * dot(layout(key), layout(candidate))
-            : 0;
           const value =
-            32 * similarity +
+            (visual && !sequence ? 32 * similarity(key, candidate) : 0) +
             1.5 * affinity(designs, candidate) +
             deviceBoost(deviceExample(candidate));
           if (value > best) {
@@ -147,6 +165,10 @@ export function inspirationRanker(
           }
         }
         score += best;
+        if (sequence && seed) {
+          score += 32 * orderedSimilarity(seed, app);
+          if (!designs.length && !requested.size) matchedScreen = undefined;
+        }
         const example = deviceExample(app.id + "/" + matchedScreen);
         if (example) reasons.push("reviewed device example: " + example);
         if (visual && seed) {
@@ -157,7 +179,9 @@ export function inspirationRanker(
           score += Math.min(2, shared.length) * 2;
           if (shared.length) reasons.push("shared style: " + shared.join(", "));
           reasons.push(
-            "grayscale image and layout match on screen " + matchedScreen,
+            sequence
+              ? "grayscale composition across the ordered set"
+              : "grayscale image and layout match on screen " + matchedScreen,
           );
         }
         const cues = designs.filter(

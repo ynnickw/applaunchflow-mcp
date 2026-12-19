@@ -1,3 +1,4 @@
+import { renderSet } from "./inspiration-strip.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { deviceExample, inspirationRanker } from "./inspiration-ranking.js";
@@ -128,7 +129,7 @@ export function searchInspiration(input: InspirationQuery) {
   ]);
   const prefer = new Set([...(input.prefer ?? []), ...inferred(words, STYLE_HINTS)]);
   const excluded = new Set(input.excludeAppIds ?? []);
-  const limit = Math.min(Math.max(input.limit ?? 6, 1), 12);
+  const limit = Math.min(Math.max(input.limit ?? 3, 1), 12);
 
   const ref = input.similarTo;
   const ranker = inspirationRanker(input, appsById, INSPIRATION.version, categories.size > 0);
@@ -289,38 +290,38 @@ export async function contactSheet(
   size: "small" | "large",
   includeImages: boolean,
   signal?: AbortSignal,
+  asSets = false,
 ) {
   const missing: string[] = [];
-  const jobs = entries.flatMap((entry) =>
-    entry.indexes.map((index) => ({
-      entry,
-      index,
-      url: imageUrl(entry.app.screens[index], size, entry.app.orientation),
-    })),
-  );
-  const images = includeImages
-    ? await Promise.all(
-        jobs.map((job) =>
-          fetchImage(job.url, signal).catch((error: Error) => {
-            missing.push(`${job.entry.app.name} #${job.index + 1}: ${error.message}`);
-            return null;
-          }),
-        ),
-      )
-    : [];
   const content: Content[] = [];
-  let cursor = 0;
+  const unavailable = new Map<string, number[]>();
   for (const entry of entries) {
     content.push({ type: "text", text: entry.label });
-    for (const index of entry.indexes) {
-      const image = images[cursor++];
-      if (image) {
-        content.push({ type: "text", text: `${entry.app.name} · screenshot ${index + 1} of ${entry.app.screens.length}` });
-        content.push({ type: "image", ...image });
+    if (!includeImages || !entry.indexes.length) continue;
+    const failed: number[] = [];
+    unavailable.set(entry.app.id, failed);
+    const images = await Promise.all(entry.indexes.map(async index => {
+      try {
+        return await fetchImage(imageUrl(entry.app.screens[index], size, entry.app.orientation), signal);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        failed.push(index);
+        missing.push(`${entry.app.name} #${index + 1}: ${(error as Error).message}`);
+        return null;
       }
+    }));
+    if (asSets && images.some(Boolean)) {
+      const strip = await renderSet(images.map(img => img ? Buffer.from(img.data, "base64") : null), entry.app.orientation === "landscape");
+      content.push({ type: "image", mimeType: "image/jpeg", data: strip.toString("base64") });
+    } else {
+      images.forEach((img, i) => {
+        if (!img) return;
+        content.push({ type: "text", text: `${entry.app.name} · screenshot ${entry.indexes[i] + 1} of ${entry.app.screens.length}` });
+        content.push({ type: "image", ...img });
+      });
     }
   }
-  return { content, missing };
+  return { content, missing, unavailable };
 }
 
 const USAGE =
@@ -331,7 +332,7 @@ const searchSchema = z.object({
     appId: z.string(),
     screen: z.number().int().nonnegative().optional(),
     mode: z.enum(["balanced", "design", "purpose"]).optional(),
-  }).optional().describe("Use a catalog app and zero-based screenshot. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking)."),
+  }).optional().describe("Omit screen to compare entire ordered sets by appId. Specify a zero-based screen to focus similarity on one example. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking)."),
   query: z
     .string()
     .max(300)
@@ -343,8 +344,8 @@ const searchSchema = z.object({
     .max(5)
     .optional()
     .describe("Visual styles to favor: illustrated, dark-mode, minimalist, gradients, typography, cinematic, 3d, panoramic, handheld."),
-  limit: z.number().int().min(1).max(12).optional().describe("Apps to return, default 6."),
-  screensPerApp: z.number().int().min(1).max(5).optional().describe("Screenshots per app, match first, default 3."),
+  limit: z.number().int().min(1).max(12).optional().describe("Sets to return, default 3."),
+  screensPerApp: z.number().int().min(1).max(10).optional().describe("Optional limit to the first N screens per set. Omit for the complete story in store order."),
   includeImages: z.boolean().optional().describe("Default true. Set false for metadata only."),
   excludeAppIds: z.array(z.string()).max(50).optional().describe("Apps already reviewed."),
 });
@@ -365,7 +366,7 @@ export function registerInspirationTools(server: McpServer) {
     "search_screenshot_inspiration",
     {
       title: "Search Screenshot Inspiration",
-      description: `Searches AppLaunchFlow's curated library of ${INSPIRATION.apps.length} real App Store screenshot sets (${INSPIRATION.apps.reduce((n, a) => n + a.screens.length, 0)} screenshots, ${Object.keys(INSPIRATION.categories).length} categories, editorial design notes) and returns a labeled contact sheet: each app's best matching screenshot first when available, then opening screenshots as images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.`,
+      description: `Searches AppLaunchFlow's curated library of ${INSPIRATION.apps.length} real App Store screenshot sets (${INSPIRATION.apps.reduce((n, a) => n + a.screens.length, 0)} screenshots, ${Object.keys(INSPIRATION.categories).length} categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.`,
       inputSchema: searchSchema,
     },
     async (args, context) => {
@@ -373,16 +374,17 @@ export function registerInspirationTools(server: McpServer) {
         if (!args.similarTo && !args.query && !args.categories?.length && !args.prefer?.length)
           throw new ToolInputError("INVALID_TOOL_INPUT", "Pass a query, categories or prefer.");
         const found = searchInspiration(args);
-        const perApp = args.screensPerApp ?? 3;
+        const indexesFor = (app: InspirationApp) => app.screens.map((_,i)=>i).slice(0,args.screensPerApp);
         const sheet = await contactSheet(
           found.results.map(({ app, role, reason, matchedScreen }, i) => ({
             app,
-            indexes: [...new Set([...(matchedScreen===undefined?[]:[matchedScreen]), ...app.screens.map((_,index)=>index)])].slice(0,perApp),
-            label: `${i + 1}. ${app.name} (appId ${app.id}) · ${role} · ${app.category} · ${app.tags.join(", ")} · closest template ${app.templateId}. ${reason}.${app.note ? ` Note: ${app.note}` : ""}`,
+            indexes: indexesFor(app),
+            label: `${i + 1}. ${app.name} · 1–${indexesFor(app).length} of ${app.screens.length} in store order${matchedScreen===undefined?"":" · match #"+(matchedScreen+1)} (appId ${app.id}) · ${role} · ${app.category} · ${app.tags.join(", ")} · closest template ${app.templateId}. ${reason}.${app.note ? ` Note: ${app.note}` : ""}`,
           })),
           "small",
           args.includeImages ?? true,
           context?.mcpReq?.signal,
+          true,
         );
         const data = {
           catalogVersion: INSPIRATION.version,
@@ -390,10 +392,12 @@ export function registerInspirationTools(server: McpServer) {
           matchedCategories: found.matchedCategories,
           matchedStyles: found.matchedStyles,
           relaxed: found.relaxed,
-          results: found.results.map(({ app, role, reason, matchedScreen }) => ({ ...describeApp(app), role, reason, matchedScreen })),
+          results: found.results.map(({ app, role, reason, matchedScreen }) => ({ ...describeApp(app), role, reason, matchedScreen,
+            shownScreens: args.includeImages === false ? [] : indexesFor(app).filter(i=>!sheet.unavailable.get(app.id)?.includes(i)),
+          })),
           missingImages: sheet.missing,
           usage: USAGE,
-          next: "Pick 2-3 references, call get_screenshot_inspiration for their full sequence, then name what you take from each (structure, device treatment, typography, color strategy) before composing.",
+          next: "Read each set in order. Identify the opening promise, how later screens demonstrate it, and the closing benefit. Compare transitions and repetition across sets. Missing frames are marked X. Use get_screenshot_inspiration for individual images at larger size.",
         };
         return {
           content: [
@@ -434,7 +438,7 @@ export function registerInspirationTools(server: McpServer) {
           args.includeImages ?? true,
           context?.mcpReq?.signal,
         );
-        const similar = searchInspiration({ similarTo: { appId: app.id, screen: indexes[0] }, limit: 4 })
+        const similar = searchInspiration({ similarTo: { appId: app.id, screen: args.screens?.length === 1 ? indexes[0] : undefined }, limit: 4 })
           .results.map(({ app: other, matchedScreen, reason }) => ({
             appId: other.id, name: other.name, category: other.category, styles: other.tags, matchedScreen, reason,
           }));
