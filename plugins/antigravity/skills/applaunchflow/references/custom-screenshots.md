@@ -47,12 +47,31 @@ this section.
    treatment or narrative rhythm worth exploring. Keep the project's palette.
    Never copy another app's UI, wording, awards, ratings or claims.
    When authorized, store chosen references in the profile.
-3. Build three clearly different unsaved concepts of the first three screens.
-   Vary the idea, not just the color. Use `get_editor_options` for magnifier,
-   3D device, handheld, text and shadow settings and presets before setting
-   them by hand.
-4. For iOS phone concepts use `screenshot_draft` with a native layout or
-   composition. Keep the returned draft ID and revision together. Apply
+3. Begin each concept from a different dashboard template. The search returns
+   three `startingTemplates` with previews, the templates closest to the
+   matched sets; any template from `compose_screenshot_layout` with `{}` works
+   too. Call `compose_screenshot_layout` with its `templateId` and the
+   project's captures as ordered `sources`. The template is a reference, not a
+   rule. Keep what serves the idea and freely change layout, devices, type,
+   color, elements and rhythm until each concept of the first three screens is
+   clearly its own. Vary the idea, not just the color.
+   Know the whole toolbox and pick only what the concept needs:
+   - 3D iPhone, Pixel, iPhone Duo (folded or unfolded), iPad and MacBook at
+     preset or free angles, 82 calibrated hand poses for iPhone, Android and
+     Duo, Apple Watch frames, a widescreen TV, frameless UI, and Android tablet
+     and desktop Play formats.
+   - Social proof as stars, score, laurel rating, laurel award, quote or
+     milestone (substantiated claims only), plus App Store and Google Play
+     badges.
+   - Magnifier spotlights, 182 vector elements, 31 curated illustrations such
+     as chat bubbles, message cards, notifications, play buttons, stat cards
+     and progress rings, artwork effects, expressive text, gradients, panoramas
+     and seamless overflow across screens.
+   Browse them with `browse_editor_catalog` and `preview_editor_catalog`, and
+   use `get_editor_options` for magnifier, 3D device, handheld, text and shadow
+   settings and presets before setting them by hand.
+4. For iOS phone concepts pass the template draft to `screenshot_draft` as
+   its native layout. Keep the returned draft ID and revision together. Apply
    operations to the latest revision or fork an older one. These references
    expire and are local to a worker. Retain the inputs for recovery.
 5. Run `review_screenshot_design` on each draft. Inspect the returned pictures.

@@ -67,8 +67,8 @@ test("the visual index covers this catalog at screen and product level", () => {
 });
 test("design and purpose can be explored independently", () => {
   const appId = INSPIRATION.apps[0].id;
-  const matches = searchInspiration({ similarTo: { appId } });
-  assert.equal(matches.results.length, 6);
+  const matches = searchInspiration({ similarTo: { appId, screen: 0 } });
+  assert.equal(matches.results.length, 3);
   assert.ok(
     matches.results.every(
       (r) =>
@@ -89,7 +89,8 @@ test("design and purpose can be explored independently", () => {
   assert.ok(
     design.results.every(
       (r) =>
-        r.reason.includes("grayscale") &&
+        r.reason.includes("ordered set") &&
+        r.matchedScreen === undefined &&
         r.app.id !== matches.results[0].app.id,
     ),
   );
@@ -148,4 +149,25 @@ test("product terms retrieve specific use cases in English and German", () => {
       query,
     );
   }
+});
+test("every search proposes three distinct dashboard templates to start from", () => {
+  const ids = new Set(INSPIRATION.templates.map((t) => t.id));
+  for (const input of [
+    { query: "social fitness workout tracking, playful, illustrated" },
+    { query: "budget and savings, clean" },
+    { similarTo: { appId: INSPIRATION.apps[0].id } },
+    { prefer: ["dark-mode"] },
+  ]) {
+    const { results, startingTemplates } = searchInspiration(input);
+    assert.equal(startingTemplates.length, 3, JSON.stringify(input));
+    assert.equal(new Set(startingTemplates.map((t) => t.templateId)).size, 3);
+    assert.ok(startingTemplates.every((t) => ids.has(t.templateId) && t.lesson && t.why));
+    const closest = new Set(results.map((r) => r.app.templateId));
+    assert.ok(startingTemplates.some((t) => closest.has(t.templateId)), "led by the matched sets' templates");
+  }
+});
+test("the creative flow names the whole toolbox from the live catalog", async () => {
+  const { CREATIVE_FLOW } = await import("./tools/creative-flow.js");
+  for (const part of ["reference, not a rule", "Pixel 10 Pro", "iPhone Duo", "Apple Watch 46 mm", "82 calibrated hand poses", "37 Android", "laurel award", "milestone", "Google Play badges", "182 vector elements", "31 curated illustrations", "chat bubbles", "play button"])
+    assert.ok(CREATIVE_FLOW.includes(part), part);
 });

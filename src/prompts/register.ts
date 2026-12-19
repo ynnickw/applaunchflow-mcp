@@ -53,7 +53,7 @@ export function registerPrompts(server: McpServer): void {
     },
     async ({ projectId, brief }) => ({
       description:
-        "Use this prompt when the user wants a custom, high-quality screenshot set instead of picking a template.",
+        "Use this prompt when the user wants a high-quality screenshot set art-directed for their app: three concepts built from dashboard templates and adapted with research, instead of browsing the template gallery.",
       messages: [
         {
           role: "user",
@@ -65,7 +65,7 @@ export function registerPrompts(server: McpServer): void {
               "1. Analyze: get_project, list_source_screenshots and view_screenshot on the most important captures. Summarize the app's value in one line, its brand colors and any status colors in the UI that must keep their meaning.",
               "2. Profile: get_design_profile. If none exists, propose brand roles, headline font, personality, device treatment and artwork stance, use inferred choices provisionally and save_design_profile only when authorized.",
               "3. Research: search_screenshot_inspiration for my domain and the desired look, then get_screenshot_inspiration for the two or three strongest references. Use the research internally and never copy their screens, copy, claims or colors.",
-              "4. Concepts: compose three clearly different unsaved concepts of the first three screens with compose_screenshot_layout, using get_editor_options for magnifiers, 3D devices, handhelds and text. Use artwork only if it fits the concept: get_project_artwork, or an external image model plus upload_asset.",
+              "4. Concepts: begin each concept from a different dashboard template, usually the startingTemplates from the research, via compose_screenshot_layout with its templateId and my captures as ordered sources. The template is only a reference: take full creative freedom and reshape each draft into a clearly different concept of the first three screens with my copy, profile colors and font, devices, components and the story ideas from the research, using get_editor_options for magnifiers, 3D devices, handhelds and text. Use artwork only if it fits the concept: get_project_artwork, or an external image model plus upload_asset.",
               CREATIVE_FLOW,
             ]
               .filter(Boolean)
