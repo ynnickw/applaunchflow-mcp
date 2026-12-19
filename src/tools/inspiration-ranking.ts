@@ -146,7 +146,10 @@ export function inspirationRanker(
         const relevance =
           0.6 * dot(product(seed.id), product(app.id)) +
           0.4 * dot(title(seed.id), title(app.id));
-        score += (mode === "purpose" ? 45 : 24) * relevance + (same ? 7 : 0);
+        score +=
+          mode === "purpose"
+            ? 45 * relevance + (same ? 7 : 0)
+            : 14 * relevance + (same ? 2 : 0);
         reasons.push(
           same ? "same app category" : "compared app purpose across categories",
         );

@@ -110,7 +110,7 @@ the same capabilities and authorization surface.
 
 ## Release notes
 
-Adds optional connected-store access to manage releases, listing publication, review replies and Apple experiments. Existing authoring connections must reauthorize for store tools.
+MCP 0.21.0: Screenshot inspiration now shows complete App Store sets in store order from a curated library of designed sets, and suggests three dashboard templates to start each concept from. Concepts treat the template as a loose reference, and the creative flow lists every available device, hand pose, social proof badge and design element. No new permissions or data access.
 
 ## Negative and safety tests
 

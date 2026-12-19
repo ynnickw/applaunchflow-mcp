@@ -1983,7 +1983,7 @@ Input schema:
 
 ## search_screenshot_inspiration
 
-Searches AppLaunchFlow's curated library of 378 real App Store screenshot sets (2901 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched. Common English and German purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
+Searches AppLaunchFlow's curated library of 341 real App Store screenshot sets (2647 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched, followed by three startingTemplates with dashboard previews: AppLaunchFlow templates to begin concepts from and then reshape freely. Write the query in English: common purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
 
 Input schema:
 
@@ -2018,7 +2018,7 @@ Input schema:
       "additionalProperties": false
     },
     "query": {
-      "description": "What the app does, its audience or the look you want, e.g. \"biological age and health tracking, premium\".",
+      "description": "In English, whatever language the user writes in: what the app does and the look you want, e.g. \"biological age and health tracking, premium, dark\". The search matches design and app purpose, not screenshot copy.",
       "type": "string",
       "maxLength": 300
     },
@@ -2092,6 +2092,15 @@ Input schema:
       "items": {
         "type": "string"
       }
+    },
+    "templateDevice": {
+      "description": "Device for the starting template previews, default phone.",
+      "type": "string",
+      "enum": [
+        "phone",
+        "tablet",
+        "desktop"
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema"

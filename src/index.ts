@@ -93,7 +93,7 @@ Art direction for original screenshot sets (default for open-ended screenshot cr
 1. Analyze: get_project, list_source_screenshots, view_screenshot on the key captures. Note the app's value, brand colors and status colors (UI value colors that must keep their meaning).
 2. Profile: get_design_profile. If empty, derive brand, type, personality, device and artwork stance, use inferred choices provisionally and persist only when authorized via save_design_profile with source agent. Follow it in every later step and variant.
 3. Research: search_screenshot_inspiration with the app's domain and desired look, read each full set in order and compare opening promise, proof, transitions and ending. Use get_screenshot_inspiration for details. Carry that story into the concepts and check the whole sequence before saving. Never copy another app's screens, copy, claims or colors.
-4. Concepts: build three distinct unsaved concepts of the first three screens with compose_screenshot_layout (get_editor_options for element settings). Use artwork only if it fits: get_project_artwork shows or generates the project's four-asset pack; otherwise create assets with an external image model and upload_asset.
+4. Concepts: begin each concept from a different dashboard template, usually the startingTemplates from the research: compose_screenshot_layout with its templateId and the project's captures as ordered sources. Treat the template as a reference with full creative freedom. Reshape each draft into a distinct concept of the first three screens with your own copy, profile colors and font, devices, components and the story ideas from the sets (get_editor_options for element settings, screenshot_draft for revisions). Use artwork only if it fits: get_project_artwork shows or generates the project's four-asset pack; otherwise create assets with an external image model and upload_asset.
 5. ${CREATIVE_FLOW}
 
 Social graphics workflows (mirror the screenshot flow):
@@ -191,7 +191,7 @@ export function createAppLaunchFlowServer(
   registerKeywordTools(server, client);
   registerStoreListingTools(server, client);
   registerWebsiteTools(server, client);
-  registerInspirationTools(server);
+  registerInspirationTools(server, credentials.baseUrl);
   registerArtDirectionTools(server, client);
   registerStudio(server,client);
   registerCapabilityTools(server, client, agentTools, packageJson.version);

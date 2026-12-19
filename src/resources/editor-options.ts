@@ -350,7 +350,10 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       colorRefs: "Theme links for backgroundColor / gradient stops.",
       backgroundImage: "{url, storagePath, blur, ...}; use storagePath.",
     },
-    internal: { autoFitGeometry: "Editor fit cache. Leave untouched." },
+    internal: {
+      autoFitGeometry: "Editor fit cache. Leave untouched.",
+      pendingMagnifier: "Magnifier suggestions the editor offers before one is placed. Leave untouched.",
+    },
     dependencies: ["A backgroundImage or backgroundGradient on a screen hides the panorama behind it."],
     visualExamples: [{ tool: "browse_editor_catalog", args: { section: "settings_and_backgrounds" }, shows: "background options" }],
     example: { type: "update_node", target: { nodeType: "screen", screens: [0] }, changes: { backgroundColor: "#FFF3DD" } },
