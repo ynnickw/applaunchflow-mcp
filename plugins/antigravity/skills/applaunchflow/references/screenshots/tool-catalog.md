@@ -2437,7 +2437,7 @@ Input schema:
 
 ## review_screenshot_design
 
-Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes review images or a temporary client snapshot request by default. Visual judgment requires inspecting the returned pixels.
+Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes review images or a temporary client snapshot request by default. Visual judgment requires inspecting the returned pixels.
 
 Input schema:
 

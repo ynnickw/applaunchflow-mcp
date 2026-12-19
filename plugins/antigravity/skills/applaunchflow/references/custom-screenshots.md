@@ -1,5 +1,9 @@
 # Custom store screenshots
 
+<!-- hosted-flow -->
+Check get_capabilities. Allow handheld overflow across seams. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
+<!-- /hosted-flow -->
+
 Use this route for an original composition, an illustrated set, a design based
 on the examples, or a brief that gives you art direction. Use the
 [screenshot guide](screenshots.md) for personalized template browsing, edits

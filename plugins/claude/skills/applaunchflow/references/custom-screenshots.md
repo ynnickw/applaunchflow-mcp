@@ -1,5 +1,9 @@
 # Custom store screenshots
 
+<!-- hosted-flow -->
+Check get_capabilities. Allow handheld overflow across seams. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
+<!-- /hosted-flow -->
+
 Use this route for an original composition, an illustrated set, a design based
 on the examples, or a brief that gives you art direction. Use the
 [screenshot guide](screenshots.md) for personalized template browsing, edits
@@ -28,9 +32,9 @@ to a saved variant and localization. A custom draft does not need a picker.
 
 Use available tools autonomously. Inspect captures, get_design_profile and infer missing choices. Separate brand and status colors. Save only when authorized and mark inferred choices as agent. Search screenshot inspiration by product use case and open two relevant sequences. For follow-ups, use `similarTo` with the catalog app ID and zero-based matched screen. Use `purpose` for peers, `design` for composition across categories or the balanced default for both. Inspect the images and check `reviewedDeviceExamples` before choosing a device treatment. Borrow principles and preserve only requested reference attributes.
 
-Begin each concept from a different template, usually the search's `startingTemplates`, via `compose_screenshot_layout` with `templateId` and ordered `sources`. It is a reference, not a rule: reshape it freely into a distinct opening of three screens. Use only what fits: 3D iPhone, Pixel, Duo, iPad, MacBook, hand poses, Apple Watch, TV, ratings, laurels, quotes, store badges, magnifiers, vector and curated elements. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Fix and rerender. Show two or three polished visual choices with a recommendation. Let users pick or mix unless they delegate. Review the full set again. Never claim visual verification without images.
+Begin each concept from a different template, usually the search's `startingTemplates`, via `compose_screenshot_layout` with `templateId` and ordered `sources`. Reshape the first three screens freely. Use only what fits: 3D iPhone, Pixel, Duo, iPad, MacBook, hand poses, Apple Watch, TV, ratings, laurels, quotes, store badges, magnifiers, vector and curated elements. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Show two or three options and recommend one. Let users pick or mix unless they delegate. Review the full set. Visual verification requires images.
 
-Anchor artwork to the UI or headline. Remove stray stickers. For linked 3D crops use `presentation: "perspective"` with `rotation: 0` unless a floating card is requested.
+Anchor artwork to the UI or headline. Remove stray stickers.
 
 Artwork is optional. Inspect get_project_artwork before starting its four-image pack. Poll by generationJobId and use composeArtwork unchanged. Alternatively generate transparent assets with a consistent style reference and use upload_asset.
 

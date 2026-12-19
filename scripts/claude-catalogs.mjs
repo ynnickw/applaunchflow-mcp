@@ -43,6 +43,15 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
     let count = 0;
     for (const plugin of ["claude", "antigravity"]) {
       const references = skillReferences(plugin);
+      const guide = path.join(references, "custom-screenshots.md");
+      const prose = await fs.readFile(guide, "utf8");
+      const { HOSTED_SCREENSHOT_GUIDANCE } = await import("../build/tools/creative-flow.js");
+      const section = "<!-- hosted-flow -->\n" + HOSTED_SCREENSHOT_GUIDANCE + "\n<!-- /hosted-flow -->";
+      const expectedGuide = prose.includes("<!-- hosted-flow -->")
+        ? prose.replace(/<!-- hosted-flow -->[\s\S]*?<!-- \/hosted-flow -->/, () => section)
+        : prose.replace(/^(# [^\n]+)/, (_, title) => title + "\n\n" + section);
+      if (check) assert.ok(prose.includes(section), "Stale hosted flow in " + guide);
+      else await fs.writeFile(guide, expectedGuide);
       const documented = new Set();
       for (const entry of await fs.readdir(references, {
         withFileTypes: true,
