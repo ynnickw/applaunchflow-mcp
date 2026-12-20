@@ -157,8 +157,9 @@ ${SERVER_INSTRUCTIONS}
 
 export function createAppLaunchFlowServer(
   credentials: McpCredentials,
-  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean } = {},
+  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean; reader?:boolean } = {},
 ): McpServer {
+  if(options.reader)options={...options,compact:false};
   const client = new AppLaunchFlowClient(credentials, { framePolicy: "modern" });
   const hosted = options.hosted ?? false;
 
@@ -168,7 +169,7 @@ export function createAppLaunchFlowServer(
       version: packageJson.version,
     },
     {
-      instructions: options.compact?compactInstructions(hosted?HOSTED_SERVER_INSTRUCTIONS:SERVER_INSTRUCTIONS): hosted ? HOSTED_SERVER_INSTRUCTIONS : SERVER_INSTRUCTIONS,
+      instructions: options.reader?"Read-only connection. Inspect saved projects with list_projects, list_variants and get_layout. Render saved screenshots with preview_screenshot_set. Reconnect with the authoring bundle for private editing or saves.":options.compact?compactInstructions(hosted?HOSTED_SERVER_INSTRUCTIONS:SERVER_INSTRUCTIONS): hosted ? HOSTED_SERVER_INSTRUCTIONS : SERVER_INSTRUCTIONS,
     },
   );
 

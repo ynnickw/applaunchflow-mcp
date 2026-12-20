@@ -453,6 +453,8 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
+**0.25.0** supports a standalone `projects:read` OAuth grant for saved designs and previews. Omit the scope to retain the authoring default. Use dashboard commit `8624aa5c5` or later. [Revision workflows](STUDIO.md) cover grouped titles and partial comparisons. Ready revision previews can be reused on the same MCP worker for 30 seconds after access is checked. The private dashboard preview cache still applies across workers.
+
 **0.24.0** requires the private design revisions API and conditional screenshot saves in dashboard commit `11bb28dc7` or later. [Session workflow and compact catalog](STUDIO.md).
 
 **0.23.0** requires the preview Lambda and the dashboard server preview endpoint. Deploy them before the connector.

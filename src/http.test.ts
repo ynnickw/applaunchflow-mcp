@@ -334,7 +334,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
     res.setHeader("content-type", "application/json");
     if (req.url === "/api/auth/mcp/introspect") {
       res.end(JSON.stringify({ active: true, userId: projectId, clientId: "fixture",
-        scopes: ["projects:read", "projects:write", "assets:write", "generations:write"] }));
+        scopes: req.headers.authorization==="Bearer reader"?["projects:read"]:["projects:read", "projects:write", "assets:write", "generations:write"] }));
       return;
     }
     if (req.url === "/api/v1/screenshots/preview") {
@@ -353,6 +353,15 @@ test("a client with a cached catalog rediscovers the current tools and old previ
   process.env.APPLAUNCHFLOW_BASE_URL = `http://127.0.0.1:${(dashboard.address() as AddressInfo).port}`;
   try {
     await withServer(async (baseUrl) => {
+      const reader = new Client({name:"reader",version:"1"});
+      await reader.connect(new StreamableHTTPClientTransport(new URL(baseUrl+"/mcp?profile=compact"),{requestInit:{headers:{authorization:"Bearer reader"}}}));
+      try{
+        const listed=(await reader.listTools()).tools;
+        assert.ok(listed.some(t=>t.name==="preview_screenshot_set"));
+        assert.ok(listed.some(t=>t.name==="get_layout"));
+        assert.ok(!listed.some(t=>["save_design","open_design","edit_design","render_screenshots","save_layout"].includes(t.name)));
+        assert.ok(listed.every(t=>JSON.stringify(t._meta?.securitySchemes)===JSON.stringify([{type:"oauth2",scopes:["projects:read"]}])));
+      }finally{await reader.close()}
       const events: string[] = [];
       const transport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
         requestInit: { headers: { authorization: "Bearer cached-catalog-test" } },
