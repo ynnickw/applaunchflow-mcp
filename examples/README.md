@@ -16,13 +16,13 @@ The job validates setup before rendering, uses read-only repository permissions,
 
 The concurrency group serializes this example within one repository. Give other workflows targeting the same project the same group; separate repositories need their own coordination. GitHub may replace an older pending run with a newer one, so this is not a durable release queue. Major-version action tags are used for readability; pin them to reviewed commit SHAs if required by your repository policy.
 
-## Pro allowance and Automation
+## Export allowance and Growth
 
-API and MCP exports require an active Pro subscription. Pro includes **5 export jobs per month**, shared across all API keys, projects and MCP clients. One job includes its requested languages and device formats. Annual Pro also receives a monthly allowance. Editor exports keep their existing limits.
+Create and edit with the Claude and ChatGPT MCP extensions. Unlimited includes **5 automated export jobs per month** shared across projects, API keys and MCP clients. One job covers its requested languages and device formats. Editor downloads are separate.
 
-Add **Automation for €19/month on top of Pro** for unlimited API exports. Rate limits, job-size limits and AI generation credits still apply.
+Growth includes Unlimited, competitor keyword research and server-side API and MCP exports without a monthly job cap. Rate, job-size and AI generation limits still apply. Existing Automation subscribers retain their add-on. [See availability and regional pricing](https://www.applaunchflow.com/pricing).
 
-Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without Pro. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
+Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without an eligible subscription. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
 
 1. Create and save a design in the editor. CI edits this same variant directly.
 2. Create a project-restricted key with `projects:read`, `assets:read`, `assets:write`, `designs:read`, `designs:write`, `exports:read`, `exports:write`. Store it as `APPLAUNCHFLOW_API_KEY` in the CI secret store.

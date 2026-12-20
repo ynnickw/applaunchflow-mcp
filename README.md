@@ -166,13 +166,13 @@ Once connected, ask your assistant to work with a project you choose.
 
 > Create a device demo using my screen recording and open it in the video editor.
 
-## Export allowance and Automation
+## Export allowance and Growth
 
-API and MCP exports require an active Unlimited subscription. Unlimited includes **5 export jobs per month**, shared across all API keys, projects and MCP clients. One job includes its requested languages and device formats. Annual Pro also receives a monthly allowance. Editor exports keep their existing limits.
+Create and edit with the Claude and ChatGPT MCP extensions. Unlimited includes **5 automated export jobs per month** shared across projects, API keys and MCP clients. One job covers its requested languages and device formats. Editor downloads are separate.
 
-Add **Automation for €19/month on top of Unlimited** for unlimited API exports. Rate limits, job-size limits and AI generation credits still apply.
+Growth includes Unlimited, competitor keyword research and server-side API and MCP exports without a monthly job cap. Rate, job-size and AI generation limits still apply. Existing Automation subscribers retain their add-on. [See availability and regional pricing](https://www.applaunchflow.com/pricing).
 
-Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without Pro. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
+Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without an eligible subscription. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
 
 ## Official API and CI releases
 
