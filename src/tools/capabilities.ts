@@ -298,6 +298,15 @@ export function buildCapabilities(
   availableTools: ReadonlySet<string>,
 ) {
   return {
+    previewWorkflow: {
+      saved: "preview_screenshot_set",
+      ...(availableTools.has("open_design") ? {
+        privateEdit: ["open_design", "edit_design", "preview_design"],
+        comparison: "Pass the earlier revision first and the new revision in compare. Save only with approval.",
+        olderClients: "If session tools are missing, use screenshot_draft with preview_screenshot_set or compare_screenshot_designs."
+      } : {}),
+      display: "Inspect the returned JPEG. If the gallery is hidden, use preview_layout when available. Never fabricate an image URL."
+    },
     areas: AREAS.map((area) => {
       const editorUrl = area.editor
         ? link(baseUrl, area.editor, projectId)

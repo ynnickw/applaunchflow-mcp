@@ -302,7 +302,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             warnings: result.warnings,
             ...(read || a.includeLayout ? { layout: parsed } : {}),
           },
-          "Pass draft to review_screenshot_design or preview_screenshot_set. For save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
+          "Inspect draft with preview_screenshot_set. Compare earlier and later drafts in order with compare_screenshot_designs. If the gallery is hidden, use preview_layout. Only with save approval, for save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
         );
       } catch (e) {
         return fail(e);
@@ -334,6 +334,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         const height =
           a.mode === "store" ? 360 : a.mode === "detail" ? 1320 : 600;
         let rows: string[][] = [];
+        const comparisonRows = [];
         if (a.drafts) {
           const file = process.env.ALF_PREVIEW_WORKER;
           const inputs = [];
@@ -357,6 +358,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
                   "Preview unavailable. Retry comparison when rendering completes.",
                 );
               rows.push([rendered.image]);
+              comparisonRows.push({sessionId:d.draftId, revision:d.revision, image:rendered.image, screens:rendered.screens});
               continue;
             }
             const p = await client.prepareScreenshotPreview({
@@ -405,6 +407,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         }
         const jpeg = await designSheet(rows, height);
         return {
+          ...(comparisonRows.length ? { _meta: { comparisonRows } } : {}),
           content: [
             {
               type: "image" as const,

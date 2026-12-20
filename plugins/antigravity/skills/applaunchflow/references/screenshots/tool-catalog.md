@@ -910,7 +910,7 @@ Input schema:
 
 ## preview_screenshot_set
 
-Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. No widget, browser, save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.
+Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. Includes a zoomable gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.
 
 Input schema:
 

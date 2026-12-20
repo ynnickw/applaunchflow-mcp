@@ -6,6 +6,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createRequire } from "node:module";
 import { AppLaunchFlowClient, type McpCredentials } from "./client/api.js";
 import { registerPrompts } from "./prompts/register.js";
+import { registerGallery } from "./ui/preview-gallery.js";
 import { registerResources } from "./resources/register.js";
 import { registerAssetTools } from "./tools/assets.js";
 import { registerAssetManagementTools } from "./tools/asset-management.js";
@@ -61,7 +62,7 @@ User authorization:
 
 Look before you report, then deliver:
 - Optional interactive widget (zero server rendering): for screenshots and social graphics, read and edit tools (get_layout, transform_layout, save_layout, get_graphics, get_graphics_format, save_graphics, save_graphics_format, transform_graphics) render the current state or saved edit in the preview widget on compatible hosts. Use the image in model context when available. The widget never starts a chat turn. Do not wait for a follow-up. When the widget supplies a snapshotId, call view_review_snapshot with that snapshotId and inspect the returned image before assessing the current design or reporting an edit. Fix overlaps or misplacements before telling the user the edit is done. Re-reading JSON is not a visual check.
-- Prefer preview_screenshot_set for direct visual inspection of a saved variant or unsaved screenshot design. If pending, call again with only projectId and previewId until the JPEG arrives. Use preview_layout for an interactive client preview. Pass projectId and either a saved variantId or a complete unsaved layout with project-relative assets. Omit both for the active variant. Choose up to ten zero-based screens on the server or six in the widget. Without a widget, use browserPreview:true on preview_layout or get_graphics_format if you can open a private browser. Inspect previewUrl once within five minutes. Never publish the link. A successful view_review_snapshot deletes its PNG immediately. If neither path works, share the saved editor link and report missing inspection. Never save, export or repeat an edit to get a preview. A fallback font is approximate.
+- Prefer preview_screenshot_set for direct visual inspection of a saved variant or unsaved screenshot design. If pending, call again with only projectId and previewId until the JPEG arrives. The JPEG also appears in a gallery on supported hosts. Never invent an image URL or assume the user saw it. If hidden, use preview_layout for an interactive client preview. Pass projectId and either a saved variantId or a complete unsaved layout with project-relative assets. Omit both for the active variant. Choose up to ten zero-based screens on the server or six in the widget. Without a widget, use browserPreview:true on preview_layout or get_graphics_format if you can open a private browser. Inspect previewUrl once within five minutes. Never publish the link. A successful view_review_snapshot deletes its PNG immediately. If neither path works, share the saved editor link and report missing inspection. Never save, export or repeat an edit to get a preview. A fallback font is approximate.
 - For social graphics use render_graphics mode "preview" only when neither client preview is available or when verifying a specific display size.
 - Use review_promo_video for local playback and frame strips. For video reviews and motion proposals, immediately call view_review_snapshot with the returned review object. It waits for the browser-rendered PNG automatically. Only describe frames you actually receive. Use preview_promo_video only for an explicitly requested server still.
 - Before requested exports check get_plan_usage. If apiExports.eligible is false or the requested jobs exceed the remaining allowance, send the user to the saved variant in the dashboard and tell them to choose Export. Never substitute a preview or local recreation. Otherwise use render_screenshots (store screenshots), render_graphics with mode "export" (social graphics), or export_promo_video then get_promo_video_export (videos under 30 seconds). An accepted video export consumes one API export allowance. Reuse its idempotencyKey on retries. Recover a lost screenshot job ID with list_release_renders and refresh its download with get_release_render. Only cancel a queued job on explicit request. Download URLs expire.
@@ -82,7 +83,7 @@ Screenshot workflows:
 - For explicit template browsing, call list_source_screenshots, choose 3-7 real screenshots in story order, then call prepare_screenshot_styles. This generates or reuses one personalized catalog containing every template for phone, tablet, and desktop.
 - browse_templates displays the personalized gallery after preparation. The user compares the real v1/v2 renders there; confirming a style creates a new variant from cache and opens the editor. Do not ask the user to paste a template id back into chat. Use apply_screenshot_style only when a template id was supplied directly in chat or by an API client. Never overwrite an existing variant.
 - get_layout is mandatory before every direct transform_layout call. Do not edit a layout without a fresh read of the current state first.
-- Use transform_layout as the primary tool for editing current screens once you have enough layout context. Inspect the layout first for any composition-sensitive edit (adding screens, reusing screenshots, moving text, spacing).
+- Prefer open_design, edit_design and preview_design for private revisions. Compare the original and edited revisions before saving with authorization. If unavailable, use screenshot_draft and preview_screenshot_set. Reserve transform_layout for explicitly requested direct saves. Inspect the layout first for any composition-sensitive edit (adding screens, reusing screenshots, moving text, spacing).
 - transform_layout defaults to layouts: ["mobile"]. Only include tablet/desktop if the user explicitly asks. When editing a single screen, put screens inside each operation target (e.g. target: {nodeType: "screen", screens: [2]}). Focus get_layout previews with previewLayout and up to six zero-based previewScreens. Preview focus does not limit edits.
 - In transform_layout a null value removes a field. nodeType "layout" edits theme colors (themeColors, themePaletteMode v1/v2), orientation and backgrounds the way the editor does. zIndex is one stacking order per screen across all node types; use bring_to_front / send_to_back.
 - Setting a screenshot node's path replaces the image on both platforms; pass platform only for a platform-specific replacement.
@@ -177,6 +178,7 @@ export function createAppLaunchFlowServer(
 
   registerPrompts(server);
   registerResources(server, client);
+  registerGallery(server, credentials.baseUrl);
   registerEditingReferenceTool(server);
   registerEditorCatalogTools(server, client);
   registerProjectTools(server, client);
@@ -184,7 +186,7 @@ export function createAppLaunchFlowServer(
   registerAssetTools(server, client, { hosted });
   registerAssetManagementTools(server, client);
   registerScreenshotTools(server, client);
-  registerLayoutTools(server, client);
+  registerLayoutTools(server, client, options.reader);
   registerReviewSnapshotTools(server, client);
   registerTemplateTools(server, client);
   registerGraphicsTools(server, client);

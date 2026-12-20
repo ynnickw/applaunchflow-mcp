@@ -369,7 +369,7 @@ test("visual design review hands a private widget snapshot to the client and nev
   }
 });
 
-test("server inspection returns JPEG content without a widget and resumes without creating a second job", async (t) => {
+test("server inspection returns JPEG content and a gallery and resumes without creating a second job", async (t) => {
   const previewId = "a".repeat(64);
   const calls: unknown[] = [];
   t.mock.method(
@@ -401,12 +401,15 @@ test("server inspection returns JPEG content without a widget and resumes withou
   try {
     const tool = (await client.listTools()).tools.find((x) => x.name === name)!;
     assert.equal(tool.outputSchema, undefined);
+    assert.match(String(tool._meta?.["openai/outputTemplate"]), /preview-gallery/);
     assert.equal(tool.annotations?.readOnlyHint, true);
     for (const args of [
       { projectId, layout },
       { projectId, previewId },
     ]) {
       const result = await client.callTool({ name, arguments: args });
+      assert.equal((result._meta?.previewGallery as any).rows[0].image, "/9j/2Q==");
+      assert.ok(!JSON.stringify(result.structuredContent).includes("/9j/"));
       assert.deepEqual((result.content as any[])[0], {
         type: "image",
         mimeType: "image/jpeg",
@@ -465,6 +468,7 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
       name,
       arguments: { projectId, layout },
     });
+    assert.equal((result._meta?.previewGallery as any).rows[0].previewId, previewId);
     assert.deepEqual((result.structuredContent as {data: unknown}).data, {
       projectId,
       previewId,
@@ -476,6 +480,7 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
         arguments: { projectId, previewId },
       });
       assert.equal(error.isError, true);
+      assert.equal((error._meta?.previewGallery as any).rows[0].state, "failed");
       assert.ok(error.content.every((block) => block.type !== "image"));
     }
     assert.equal(replies.length, 0);

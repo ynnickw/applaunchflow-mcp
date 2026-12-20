@@ -7,6 +7,7 @@ import {
   runWithRequestSignal,
   needsWidgetFallback,
 } from "./request-context.js";
+import { galleryResult, galleryToolMeta, galleryTools } from "./ui/preview-gallery.js";
 import { cursorWidgetResult } from "./widget-result.js";
 import { captureMcpTool } from "./mcp-analytics.js";
 import { toolErrorCategory } from "./telemetry.js";
@@ -317,7 +318,8 @@ export function installToolMetadataPolicy(
           durationMs: Math.round(performance.now() - startedAt),
           ...(isError ? { category: toolErrorCategory(result) } : {}),
         });
-        return needsWidgetFallback() ? cursorWidgetResult(result) : result;
+        const displayed = galleryResult(name, result, args[0] as Record<string, unknown>, options.compact);
+        return needsWidgetFallback() ? cursorWidgetResult(displayed) : displayed;
       } catch (error) {
         console.error(
           JSON.stringify({
@@ -363,6 +365,8 @@ export function installToolMetadataPolicy(
           : { outputSchema: config.outputSchema || GENERIC_OUTPUT_SCHEMA }),
         _meta: {
           ...existingMeta,
+          ...(galleryTools.has(name) ? galleryToolMeta : {}),
+          ...(name === "preview_screenshot_set" || name === "list_translations" ? { "openai/widgetAccessible": true } : {}),
           ...(options.hosted
             ? { securitySchemes: [options.reader?{type:"oauth2",scopes:["projects:read"]}:securitySchemeFor(name)] }
             : {}),

@@ -275,6 +275,7 @@ async function present(
     const response = ok({
       ...ref,
       ...data,
+      target: s.target,
       preview,
       ...(preview.status === "failed" || preview.status === "expired"
         ? { revisionPreserved: !data.dryRun, next: previewAdvice(preview) }
@@ -511,6 +512,7 @@ export function registerDesignSessions(
           return {
             ...refs[i],
             label: String.fromCharCode(65 + i),
+            target: data.target,
             preview: data.preview,
             next: data.next,
             ...(image ? { imageIndex: imageIndex++ } : {}),

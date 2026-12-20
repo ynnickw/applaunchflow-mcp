@@ -96,7 +96,7 @@ export function registerScreenshotExtraTools(
     {
       title: "Inspect screenshot set",
       description:
-        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. No widget, browser, save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
+        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. Includes a zoomable gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
       inputSchema: previewSchema
         .omit({ review: true, browserPreview: true })
         .extend({
@@ -165,6 +165,7 @@ export function registerScreenshotExtraTools(
             )
               throw new Error("Missing or invalid preview JPEG.");
             return {
+              structuredContent: { success: true, data: { status: "ready", screens: result.screens } },
               content: [
                 { type: "image" as const, mimeType: "image/jpeg", data: image },
                 {
@@ -172,7 +173,7 @@ export function registerScreenshotExtraTools(
                   text:
                     "Preview of screens " +
                     result.screens.map((i) => i + 1).join(", ") +
-                    " in design order. No export or design change.",
+                    " in design order. No export or design change. Inspect the JPEG directly. Gallery visibility depends on the host. Do not invent image links.",
                 },
               ],
             };

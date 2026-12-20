@@ -388,7 +388,11 @@ async function handleMcp(
             request.headers["mcp-name"] = "preview_layout";
           }
           if (typeof protocolVersion !== "string" || protocolVersion < "2026-07-28") {
-            notifyCatalogChange = refreshCatalog(token, message.method, normalized !== parsedBody);
+            notifyCatalogChange = refreshCatalog(
+              token, message.method,
+              normalized !== parsedBody || message.params?.name === "screenshot_draft",
+              new URL(request.url ?? "/mcp", "https://localhost").searchParams.get("profile") === "compact" ? "compact" : "full",
+            );
           }
           parsedBody = normalized;
         }
