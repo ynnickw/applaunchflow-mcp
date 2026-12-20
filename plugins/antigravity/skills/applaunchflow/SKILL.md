@@ -18,8 +18,7 @@ needed for the hosted workflow. If disconnected, ask the user to authenticate
 AppLaunchFlow from Antigravity's MCP settings. Use a project-list read to
 verify the connection and keep credentials out of chat.
 
-Read the project brief, font families, linked stores, capture counts and missing
-items before planning. Check store publication status in the hub. Legacy ready flags can be stale.
+Check project metadata, fonts, stores and sources. Check store publication status in the hub. Legacy ready flags can be stale.
 Resolve the project with `list_projects` and `get_project`. Use returned IDs,
 not guessed IDs or names. For existing work, inspect `list_variants` for its
 content type and keep the explicit variant ID through reads, edits and previews.
@@ -99,7 +98,9 @@ For new framed phone, tablet and desktop designs, use the dashboard's
 unrelated edits. Use the [editor guide](references/editor.md) for Pexels,
 Unsplash, panoramic backgrounds and visual comparisons.
 
-Inspect revisions with `preview_screenshot_set` and `projectId` plus a saved `variantId`, `draft` or complete `layout`. Resume pending jobs with only `projectId` and `previewId`. Check the JPEG across neighboring screens (up to ten). Use `preview_layout` as fallback.
+For edits, use `open_design` on the exact target. Batch `edit_design` operations, inspect the JPEG and retry only the preview on failure. Compare with `preview_design`. Commit with `save_design` when authorized. Reopen after saving. Revisions expire in 24 hours.
+
+For other drafts and saved sets use `preview_screenshot_set`. Check adjacent screens. Resume with only `projectId` and `previewId`.
 
 On widget hosts with app tool calls, request `review: true` on `preview_layout`
 or `get_graphics_format` for visual inspection. Provide the returned

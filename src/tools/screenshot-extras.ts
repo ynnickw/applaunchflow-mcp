@@ -36,7 +36,7 @@ export const PREVIEW_DISPLAY_SIZES = [
   "preview",
 ] as const;
 
-import { draftRef, readDraft } from "./studio.js";
+import { draftRef, loadDraft } from "./studio.js";
 const previewSchema = z.strictObject({
   draft: draftRef.optional(),
   browserPreview: browserPreviewOption,
@@ -127,7 +127,7 @@ export function registerScreenshotExtraTools(
             "INVALID_TOOL_INPUT",
             "Choose one layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
           );
-        if (draft) layout = readDraft(client, args.projectId, draft);
+        if (draft) layout = await loadDraft(client, args.projectId, draft);
         if (layout && "composition" in layout) {
           const expanded = await expandComposition(client, layout, {
             device: args.device,
@@ -214,7 +214,7 @@ export function registerScreenshotExtraTools(
               "INVALID_TOOL_INPUT",
               "Choose only one draft, layout or variant.",
             );
-          args.layout = readDraft(client, args.projectId, args.draft);
+          args.layout = await loadDraft(client, args.projectId, args.draft);
           delete args.draft;
         }
         if (review && args.browserPreview)

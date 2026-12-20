@@ -1,3 +1,4 @@
+import {compactCatalog,grouped,type Member} from "./compact-catalog.js";
 import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
@@ -37,6 +38,7 @@ const openWorldCreate: ToolAnnotations = {
 };
 
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
+  open_design:createOrAppend,inspect_design:readOnly,edit_design:createOrAppend,preview_design:readOnly,review_design:readOnly,save_design:overwriteOrDelete,
   inspect_store: { ...readOnly, openWorldHint: true },
   prepare_store_change: { ...readOnly, openWorldHint: true, idempotentHint: false },
   apply_store_change: { ...overwriteOrDelete, openWorldHint: true },
@@ -203,6 +205,7 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 }
 
 const IMAGE_RESULT_TOOLS = new Set([
+  "edit_design","preview_design",
   "preview_screenshot_set",
   "view_review_snapshot",
   "compare_screenshot_designs",
@@ -247,8 +250,9 @@ const GENERIC_OUTPUT_SCHEMA = {
 
 export function installToolMetadataPolicy(
   server: McpServer,
-  options: { hosted?: boolean; notifyCatalogChange?: boolean } = {},
-): ReadonlySet<string> {
+  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean } = {},
+) {
+  const members=new Map<string,Member>();
   const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
 
@@ -333,6 +337,13 @@ export function installToolMetadataPolicy(
       }
     };
 
+    if(options.compact&&grouped(name)&&agentTools.has(name)){
+      agentTools.delete(name);
+      const input=alias.schema??config.inputSchema;
+      const schema=input instanceof z.ZodType?input:z.object((input??{}) as z.ZodRawShape);
+      members.set(name,{schema,handler:instrumentedCallback,description:String(config.description),annotations});
+      return;
+    }
     return registerTool(
       name,
       {
@@ -358,5 +369,5 @@ export function installToolMetadataPolicy(
       instrumentedCallback as never,
     );
   }) as typeof server.registerTool;
-  return agentTools;
+  return {agentTools,finish:()=>{if(options.compact)compactCatalog(registerTool,agentTools,members,options.hosted?{securitySchemes:[OAUTH_SECURITY_SCHEME]}:{})}};
 }

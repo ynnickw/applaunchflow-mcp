@@ -336,7 +336,7 @@ async function handleMcp(
     () =>
       createAppLaunchFlowServer(
         { baseUrl: dashboardBaseUrl(), token },
-        { hosted: true, notifyCatalogChange },
+        { hosted: true, notifyCatalogChange, compact:new URL(request.url??"/mcp","https://localhost").searchParams.get("profile")==="compact" },
       ),
     {
       legacy: "stateless",

@@ -1,4 +1,4 @@
-import { draftRef, readDraft } from "./studio.js";
+import { draftRef, loadDraft } from "./studio.js";
 import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -121,6 +121,7 @@ export function registerLayoutTools(
           ),
         variantId: z.string().uuid().optional(),
         sign: z.boolean().optional(),
+        widget:z.boolean().optional().describe("Set false for a document-only read without a second signed widget fetch."),
         previewLayout: z.enum(["mobile", "tablet", "desktop", ...phoneFormatIds]).optional()
           .describe("Focus the widget on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document."),
         previewScreens: z.array(z.number().int().nonnegative()).min(1).max(6)
@@ -128,7 +129,7 @@ export function registerLayoutTools(
           .optional().describe("Preview one to six zero-based screen positions in design order. Use for later screens in long sets. Requires language."),
       }),
     },
-    async ({ generationId, language, variantId, sign, previewLayout, previewScreens }, ctx) => {
+    async ({ generationId, language, variantId, sign, widget, previewLayout, previewScreens }, ctx) => {
       try {
         const focus = previewLayout ?? (previewScreens ? "mobile" : undefined);
         if (focus && !language) throw new ToolInputError("INVALID_TOOL_INPUT", "Provide a language for a focused preview.");
@@ -143,7 +144,7 @@ export function registerLayoutTools(
         const editorUrl = buildEditorUrl({ generationId, language, variantId, device: focus, formatId });
         const previewUrl = focus && focus !== "mobile" ? null : buildVariantPreviewUrl({ language, variantId });
         let metadata;
-        if (hasEditReceipt && hasAnyRenderableScreenshotLayout(layout)) {
+        if (widget!==false && hasEditReceipt && hasAnyRenderableScreenshotLayout(layout)) {
           try {
             const signed = sign
               ? layout
@@ -296,7 +297,7 @@ export function registerLayoutTools(
         if ("draft" in args.mobileLayout) {
           if (!args.variantId || Object.keys(args.mobileLayout).length !== 1)
             throw new ToolInputError("INVALID_TOOL_INPUT", "Use an explicit variantId and only {draft} for mobileLayout.");
-          args.mobileLayout = readDraft(client, args.generationId, draftRef.parse(args.mobileLayout.draft));
+          args.mobileLayout = await loadDraft(client, args.generationId, draftRef.parse(args.mobileLayout.draft));
         }
         args.mobileLayout = await expand(args.mobileLayout, "phone");
         args.tabletLayout = await expand(args.tabletLayout, "tablet");
