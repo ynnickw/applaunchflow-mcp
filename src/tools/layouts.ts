@@ -30,6 +30,7 @@ import {
 export function registerLayoutTools(
   server: McpServer,
   client: AppLaunchFlowClient,
+  reader = false,
 ): void {
   registerPickerResource(server, client, {
     name: "layout-result",
@@ -187,7 +188,7 @@ export function registerLayoutTools(
           previewScreens: selection,
         };
         let readReceipt: string | undefined;
-        if (language && layout) {
+        if (!reader && language && layout) {
           const receiptKey = buildReadReceiptKey({
             generationId,
             language,
@@ -207,16 +208,17 @@ export function registerLayoutTools(
           editorUrl,
           previewUrl,
           previewTarget,
-          readBeforeEditSatisfied: hasEditReceipt,
+          readBeforeEditSatisfied: !reader && hasEditReceipt,
           readReceipt,
-          editTarget: hasEditReceipt
+          editTarget: !reader && hasEditReceipt
             ? { generationId, language, variantId }
             : undefined,
           nextStep: !language
-            ? "This is a translation list, not an editable layout. Choose a language from these translations and call get_layout again with that language and the same variantId. Then pass its readReceipt to transform_layout."
+            ? "This is a translation list, not an editable layout. Choose a language from these translations and call get_layout again with that language and the same variantId."
             : !layout
               ? "No layout exists for this language and variant. Read an existing translation before editing."
-              : "Pass readReceipt and editTarget unchanged to transform_layout. Do not show the receipt to the user.",
+              : reader ? "Inspect this saved variant and language with preview_screenshot_set. Editing requires an authoring connection."
+              : "Prefer open_design with this project, variant and language, then edit_design and preview_design for a private comparison. If unavailable, use screenshot_draft and preview_screenshot_set. Only save when authorized. Pass readReceipt and editTarget unchanged to transform_layout. Do not show the receipt to the user.",
         };
 
         return {
@@ -229,9 +231,7 @@ export function registerLayoutTools(
                 metadata ? CURRENT_LAYOUT_REVIEW_GUIDANCE : null,
                 `Editor URL: ${editorUrl}`,
                 previewUrl ? `Preview URL: ${previewUrl}` : null,
-                hasEditReceipt
-                  ? "A fresh get_layout read is now recorded for this generation/language/variant and can be used for one transform_layout call."
-                  : data.nextStep,
+                data.nextStep,
                 JSON.stringify(data, null, 2),
               ]
                 .filter(Boolean)

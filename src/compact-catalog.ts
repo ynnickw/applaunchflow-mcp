@@ -129,7 +129,7 @@ export function compactCatalog(
       name,
       {
         title,
-        _meta: meta,
+        _meta: name==="read_design"?{...meta,"openai/widgetAccessible":true}:meta,
         description:
           "Select an action and supply its arguments in input. Set describe:true to inspect its schema without executing.",
         annotations: { ...first.annotations, title },
