@@ -45,7 +45,14 @@ function button(
 ) {
   const b = el("button", box, title);
   b.onclick = action;
-  if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
+  if (pressed !== undefined) {
+    b.setAttribute("aria-pressed", String(pressed));
+    b.className =
+      "ui-press rounded px-2 py-1.5 text-xs font-semibold transition-control " +
+      (pressed
+        ? "bg-white text-slate-900 shadow-sm"
+        : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/50");
+  }
   return b;
 }
 function valid(image?: string) {
@@ -65,7 +72,12 @@ function render() {
   const { rows } = gallery;
   root.replaceChildren();
   const header = el("header", root);
-  el("strong", header, rows.length > 1 ? "Compare designs" : label(rows[0]));
+  header.className = "justify-between border-b border-slate-200 px-4 py-3";
+  const controls = el("section", header);
+  const group = "inline-flex rounded-lg bg-slate-100 p-1";
+  if (rows.length === 1 && !gallery.saved)
+    el("strong", controls, label(rows[0])).className =
+      "text-base font-bold tracking-tight";
   const nav = el("nav", header);
   const pair =
     rows.length === 2 &&
@@ -78,12 +90,16 @@ function render() {
     render();
   };
   if (pair) {
-    button(nav, "Side by side", () => choose(false), !sliding);
-    button(nav, "Slider", () => choose(true), sliding);
+    const modes = el("div", controls);
+    modes.className = group;
+    button(modes, "Side by side", () => choose(false), !sliding);
+    button(modes, "Slider", () => choose(true), sliding);
   }
   if (rows.some((r) => valid(r.image))) {
+    const scale = el("div", nav);
+    scale.className = group;
     button(
-      nav,
+      scale,
       "Fit",
       () => {
         zoom = 1;
@@ -92,7 +108,7 @@ function render() {
       zoom === 1,
     );
     button(
-      nav,
+      scale,
       zoom === 1 ? "Zoom in" : zoom + "×",
       () => {
         zoom = zoom === 1 ? 2 : zoom === 2 ? 4 : 1;
@@ -101,7 +117,7 @@ function render() {
       zoom > 1,
     ).ariaLabel = "Change zoom";
   }
-  const controls = el("section", root);
+
   const screens = rows.find((r) => r.screens?.length)?.screens;
   const same = rows.every(
     (r) => JSON.stringify(r.screens) === JSON.stringify(screens),
@@ -123,6 +139,7 @@ function render() {
   if (gallery.saved && rows[0].state === "ready")
     savedControls(controls, gallery.saved);
   const main = el("main", root);
+  main.className = "bg-slate-50 p-4 gap-3";
   const stacked =
     (selected < 0 && rows.some((r) => (r.screens?.length ?? 0) > 1)) ||
     (rows.length === 3 && innerWidth < 520);
@@ -138,7 +155,7 @@ function render() {
         "figcaption",
         fig,
         sliding ? rows.map(label).join("  /  ") : label(row),
-      );
+      ).className = "text-center text-xs font-semibold text-slate-600 mb-2";
     if (!valid(row.image)) {
       const message = el(
         "p",
@@ -219,9 +236,21 @@ function render() {
         }
     };
   const footer = el("footer", root);
+  footer.className =
+    "justify-end border-t border-slate-200 bg-slate-50 px-4 py-3";
+  const action =
+    "inline-flex h-10 items-center justify-center rounded-xl px-4 text-sm font-semibold transition-control ";
   const last = rows.at(-1)!;
   const ref = last.revisionRef;
-  if (ref && valid(last.image) && rows.every((r) => valid(r.image))) {
+  if (
+    ref &&
+    rows.every(
+      (r) =>
+        valid(r.image) &&
+        r.revisionRef?.sessionId === ref.sessionId &&
+        r.revisionRef?.revision <= ref.revision,
+    )
+  ) {
     const save = button(footer, "Request save · r" + last.revision, () => {
       save.disabled = true;
       const prompt =
@@ -242,6 +271,7 @@ function render() {
         });
       save.textContent = "Confirm in chat · r" + last.revision;
     });
+    save.className = action + "bg-blue-600 text-white hover:bg-blue-700";
   }
   const target = ref?.target ?? gallery.saved;
   if (target) {
@@ -254,30 +284,25 @@ function render() {
     for (const key of ["variantId", "language", "device", "format"])
       if (target[key]) url.searchParams.set(key, target[key]);
     url.searchParams.set("projectId", ref?.projectId ?? target.projectId);
-    button(footer, "Open saved design", () => {
-      const api = (window as any).openai;
-      if (api?.openExternal) api.openExternal({ href: url.href });
-      else
-        send({ id: ++seq, method: "ui/open-link", params: { url: url.href } });
-    });
+    const editor = button(
+      footer,
+      ref ? "Open saved design" : "Open in editor",
+      () => {
+        const api = (window as any).openai;
+        if (api?.openExternal) api.openExternal({ href: url.href });
+        else
+          send({
+            id: ++seq,
+            method: "ui/open-link",
+            params: { url: url.href },
+          });
+      },
+    );
+    footer.prepend(editor);
+    editor.className =
+      action +
+      "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
   }
-  el(
-    "span",
-    footer,
-    [
-      gallery.language,
-      gallery.device,
-      selected >= 0 && screens
-        ? "Screen " + (screens[selected] + 1)
-        : screens?.length && same
-          ? (screens.length === 1 ? "Screen " : "Screens ") +
-            screens.map((i) => i + 1).join(", ")
-          : "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  );
-  el("span", footer, "AppLaunchFlow");
 }
 function parse(value: Envelope): Gallery | undefined {
   if (!value) return;
@@ -397,37 +422,45 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
   device.value = saved.device ?? "phone";
   device.onchange = () =>
     show({ device: device.value, displaySize: undefined });
-  const languages = button(controls, saved.language ?? "Language", () => {
-    languages.disabled = true;
-    const input = { generationId: saved.projectId, variantId: saved.variantId };
-    call(
-      saved.compact ? "read_design" : "list_translations",
-      saved.compact ? { action: "list_translations", input } : input,
-      (r) => {
-        const data = r?.structuredContent?.data ?? r?.data;
-        const list = data?.translations ?? data;
-        const options = Array.isArray(list)
-          ? list
-              .map((t) => (typeof t === "string" ? t : t?.language))
-              .filter(Boolean)
-          : [];
-        if (!options.length) {
-          languages.disabled = false;
-          status.textContent = "Ask in chat for another language.";
-          return;
-        }
-        const selector = el("select", controls);
-        selector.ariaLabel = "Language";
-        selector.add(new Option("Language", ""));
-        for (const l of options) selector.add(new Option(l, l));
-        selector.value = saved.language ?? "";
-        languages.remove();
-        selector.onchange = () => {
-          if (selector.value) show({ language: selector.value });
-        };
-      },
-    );
-  });
+  const languageName = (code: string) => (code === "default" ? "Source" : code);
+  const languages = button(
+    controls,
+    languageName(saved.language ?? "Language"),
+    () => {
+      languages.disabled = true;
+      const input = {
+        generationId: saved.projectId,
+        variantId: saved.variantId,
+      };
+      call(
+        saved.compact ? "read_design" : "list_translations",
+        saved.compact ? { action: "list_translations", input } : input,
+        (r) => {
+          const data = r?.structuredContent?.data ?? r?.data;
+          const list = data?.translations ?? data;
+          const options = Array.isArray(list)
+            ? list
+                .map((t) => (typeof t === "string" ? t : t?.language))
+                .filter(Boolean)
+            : [];
+          if (!options.length) {
+            languages.disabled = false;
+            status.textContent = "Ask in chat for another language.";
+            return;
+          }
+          const selector = el("select", controls);
+          selector.ariaLabel = "Language";
+          selector.add(new Option("Language", ""));
+          for (const l of options) selector.add(new Option(languageName(l), l));
+          selector.value = saved.language ?? "";
+          languages.remove();
+          selector.onchange = () => {
+            if (selector.value) show({ language: selector.value });
+          };
+        },
+      );
+    },
+  );
 }
 function globals() {
   receive((window as any).openai);

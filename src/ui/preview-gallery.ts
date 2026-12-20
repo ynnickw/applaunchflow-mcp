@@ -1,3 +1,4 @@
+import { loadPickerBundle } from "./picker-bundle.js";
 import { readFile } from "node:fs/promises";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { composePickerHtml, pickerToolMeta } from "./picker-resource.js";
@@ -9,7 +10,7 @@ import {
 } from "./widget-metadata.js";
 
 export const GALLERY_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/preview-gallery-v1.html",
+  "ui://applaunchflow/preview-gallery-v2.html",
 );
 export const galleryToolMeta = pickerToolMeta(GALLERY_URI);
 export const galleryTools = new Set([
@@ -35,7 +36,18 @@ export function galleryResult(
     )
     .map((c: RecordValue) => c.data);
   const legacy = r._meta?.comparisonRows;
-  const items: RecordValue[] = data.items ?? legacy ?? [data];
+  const source: RecordValue[] = data.items ?? legacy ?? [data];
+  const sameSession =
+    source.length > 1 &&
+    source.every(
+      (item) =>
+        item.sessionId &&
+        item.sessionId === source[0].sessionId &&
+        Number.isInteger(item.revision),
+    );
+  const items = sameSession
+    ? [...source].sort((a, b) => a.revision - b.revision)
+    : source;
   const rows = items.map((item, i) => {
     const index = items.length === 1 ? 0 : item.imageIndex;
     const image =
@@ -167,9 +179,17 @@ export function registerGallery(server: McpServer, baseUrl: string) {
   const origin = new URL(baseUrl).origin;
   const description =
     "AppLaunchFlow screenshot previews. Inspect, zoom or compare the rendered designs directly in this card.";
-  for (const uri of [GALLERY_URI, previousWidgetResourceUri(GALLERY_URI)!]) {
+  const legacyUri = versionWidgetResourceUri(
+    "ui://applaunchflow/preview-gallery-v1.html",
+  );
+  for (const [name, uri] of [
+    ["preview-gallery", GALLERY_URI],
+    ["preview-gallery-previous-uri", previousWidgetResourceUri(GALLERY_URI)!],
+    ["preview-gallery-v1", legacyUri],
+    ["preview-gallery-v1-previous-uri", previousWidgetResourceUri(legacyUri)!],
+  ]) {
     server.registerResource(
-      uri === GALLERY_URI ? "preview-gallery" : "preview-gallery-previous-uri",
+      name,
       uri,
       { mimeType: MCP_APP_MIME_TYPE },
       async () => {
@@ -186,7 +206,7 @@ export function registerGallery(server: McpServer, baseUrl: string) {
                 origin,
                 "Screenshot preview",
                 script,
-                styles,
+                (await loadPickerBundle("project-list")).style + styles,
               ),
               _meta: widgetResourceMetadata(origin, description),
             },
@@ -197,24 +217,21 @@ export function registerGallery(server: McpServer, baseUrl: string) {
   }
 }
 const styles = `
-:root{color-scheme:light dark;--bg:#fff;--ink:#181a20;--muted:#626670;--line:#e4e6eb;--soft:#f5f6f8;--active:#e5edff;--accent:#1651cc}
-@media(prefers-color-scheme:dark){:root{--bg:#1e1f22;--ink:#f5f6f9;--muted:#bec2cb;--line:#383b42;--soft:#141518;--active:#283c5d;--accent:#abccff}}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.4 system-ui,sans-serif}
-header,nav,footer,figcaption{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-header{padding:12px 14px;border-bottom:1px solid var(--line);justify-content:space-between}
-strong{font-size:15px;letter-spacing:-.02em}small,footer{font-size:12px;color:var(--muted)}
-button{color:inherit;font:inherit;font-weight:550;font-size:13px;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-height:34px}
-select{color:inherit;background:var(--bg);font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;max-width:100%}section{padding:8px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}section:empty{display:none}button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--active);color:var(--accent);border-color:transparent}
-button:focus-visible,input:focus-visible,.view:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-main{background:var(--soft);display:grid;gap:12px;padding:12px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
-figure{margin:0;min-width:0}figcaption{justify-content:center;margin:0 0 8px;font-size:13px;font-weight:600}
-.view{overflow:auto;border-radius:9px;overscroll-behavior:contain;max-height:440px}
-.stage{position:relative;width:100%;margin:auto}
-img{display:block;width:100%;height:auto;border-radius:8px}
-.top{position:absolute;inset:0;height:100%;clip-path:inset(0 0 0 var(--cut,50%))}
+header,section,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header:empty,section:empty,nav:empty,footer:empty,small:empty{display:none}
+button,select{cursor:pointer}
+button:disabled{cursor:default}
+select,section button{max-width:100%;min-width:0;font-size:14px;font-weight:500;color:var(--color-slate-600);padding:6px 4px;border-radius:8px}
+select:hover,section button:hover{background:var(--color-slate-100)}
+:focus-visible{outline:2px solid var(--color-blue-500);outline-offset:-2px}
+main{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
+figure{min-width:0}
+.view{overflow:auto;overscroll-behavior:contain;max-height:440px}
+.stage{position:relative;margin:auto;border-radius:8px}
+.stage img{display:block;width:100%;height:auto;max-width:none}
+.top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}
 .divider{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:white;box-shadow:0 0 3px #0008}
-input{width:100%;height:30px;accent-color:var(--accent);cursor:ew-resize;margin:6px 0 0}
-footer{padding:10px 14px;justify-content:space-between;border-top:1px solid var(--line)}
-p{padding:16px;margin:0;text-align:center;color:var(--muted);overflow-wrap:anywhere}
-@media(max-width:485px){header{padding:10px}main{padding:8px;gap:8px}button{padding:5px 8px}.view{max-height:380px}}
+input[type=range]{display:block;width:100%;height:28px;accent-color:var(--color-blue-600);cursor:ew-resize;margin:6px auto 0}
+p{padding:16px;text-align:center;color:var(--color-slate-600);overflow-wrap:anywhere}
+@media(max-width:485px){.view{max-height:380px}header,footer{padding:8px 12px}main{padding:12px;gap:8px}select,section button{font-size:12px}}
 `;
