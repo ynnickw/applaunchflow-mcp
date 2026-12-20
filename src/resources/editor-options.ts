@@ -185,7 +185,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     example: { type: "update_node", target: { nodeType: "text", nodeId: "<id>" }, changes: { lineHeight: 1.05, letterSpacing: -1 } },
   },
   magnifier: {
-    summary: "Spotlight that enlarges a measured region of a screenshot on the same screen, or a standalone flat UI card (detachedSource).",
+    summary: "Spotlight a feature for emphasis or legibility with a linked crop of the real UI, or use a standalone flat UI card (detachedSource).",
     symbols: ["MagnifierNode", "ShadowConfig"],
     fields: {
       ...BASE_FIELDS,

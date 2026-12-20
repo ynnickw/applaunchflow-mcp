@@ -385,7 +385,7 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
 }
 
 export const VISUAL_CHECKLIST = [
-  "At thumbnail size, can you see the detail that proves each claim? If needed compare a larger device, tighter crop or linked magnifier.",
+  "At thumbnail size, what draws the eye first? Compare a linked magnifier with the plain view for feature emphasis as well as legibility. Preserve enough UI to understand the feature.",
   "Check full-bleed artwork for native backgroundImage or panoramaBackground fit. Keep separately movable overlays independent.",
   "Check each handheld in isolation and beside its neighbors for disconnected fingers, seams, centered callouts and inherited perspective.",
   "Screen 1 states the core value in under two seconds at search-result size (about 300 px tall).",

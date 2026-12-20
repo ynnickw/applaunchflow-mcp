@@ -3667,7 +3667,7 @@ Input schema:
 
 ## suggest_magnifier
 
-After viewing the capture choose one meaningful UI detail. Convert a measured pixel crop to native magnifier fields. Use dimensions of the image measured.
+Spotlight a key feature for emphasis or readability. Convert a measured pixel crop to native magnifier fields using the dimensions of the image measured.
 
 Input schema:
 

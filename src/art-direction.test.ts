@@ -162,7 +162,7 @@ test("review checks solid contrast only where a panorama or gradient is not visi
 
 test("creative guidance distinguishes background roles and offers optional measured details", async () => {
   const { CREATIVE_FLOW } = await import("./tools/creative-flow.js");
-  for (const hint of ["backgroundImage", "panoramaBackground", "screenIds", "independently movable art", "suggest_magnifier", "screenshotId", "gesture"]) {
+  for (const hint of ["backgroundImage", "panoramaBackground", "screenIds", "independently movable art", "suggest_magnifier", "screenshotId", "gesture", "already readable", "with and without"]) {
     assert.ok(CREATIVE_FLOW.includes(hint), hint);
   }
 });

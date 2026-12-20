@@ -22,7 +22,7 @@ matching direction for a brief. Adapt it freely.
 
 Use available tools autonomously. Inspect captures, get_design_profile and infer missing choices. Separate brand and status colors. Save only when authorized and mark inferred choices as agent. Search screenshot inspiration by product use case and open two relevant sequences. For follow-ups, use `similarTo` with the catalog app ID and zero-based matched screen. Use `purpose` for peers, `design` for composition across categories or the balanced default for both. Inspect the images and check `reviewedDeviceExamples` before choosing a device treatment. Borrow principles and preserve only requested reference attributes.
 
-Begin each concept from a different template, usually the search's `startingTemplates`, via `compose_screenshot_layout` with `templateId` and ordered `sources`. Reshape the first three screens freely. Use only what fits: 3D iPhone, Pixel, Duo, iPad, MacBook, hand poses, Apple Watch, TV, ratings, laurels, quotes, store badges, magnifiers, vector and curated elements. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and duplicate UI. Show two or three options and recommend one. Let users pick or mix unless they delegate. Review the full set. Visual verification requires images.
+Begin each concept from a different template, usually the search's `startingTemplates`, via `compose_screenshot_layout` with `templateId` and ordered `sources`. Reshape the first three screens freely. Use only what fits: 3D iPhone, Pixel, Duo, iPad, MacBook, hand poses, Apple Watch, TV, ratings, laurels, quotes, store badges, magnifiers, vector and curated elements. Use screenshot_draft revisions, get_editor_options, fit_headline, fit_device and suggest_magnifier. Run review_screenshot_design on each. Inspect compare_screenshot_designs or use preview_layout with review enabled and pass its review object to view_review_snapshot. Check actual pixels for readability, repetition, clipping, fingers and competing copies. Show two or three options and recommend one. Let users pick or mix unless they delegate. Review the full set. Visual verification requires images.
 
 Anchor artwork to the UI or headline. Remove stray stickers.
 
@@ -77,10 +77,10 @@ screenIds, masking gradients, contrast and both sides of seams. Keep attribution
 ## Choose the frame and detail
 
 Choose model3D and finish from 3d_devices. Use zero rotations for front views.
-Compare a hand with a clean device if fingers take space. If a key detail
-is tiny, compare cropping closer with a linked magnifier above the device.
+Compare a hand with a clean device if fingers take space. Consider a linked
+magnifier above the device to spotlight a feature even when already readable.
 Measure the complete label and value on the capture for suggest_magnifier.
-Keep whichever reads better at store size. Check again after pose changes.
+Compare with and without it for emphasis and clarity at store size. Check again after pose changes.
 
 For multiple creative directions, follow the [editor guide](editor.md)
 to review each contact sheet before choosing a layout.

@@ -88,7 +88,7 @@ this section.
    or combine up to three snapshot IDs with `compare_screenshot_designs`.
    Each snapshot can only be read once. Check spacing, hierarchy and background
    seams at store size. Inspect magnifiers individually at detail size for
-   repeated UI, hidden controls and cut-off labels. Fix and render again.
+   confusing duplicates, hidden controls and cut-off labels. Fix and render again.
    A technical check alone cannot establish visual quality.
 6. Show the strongest two or three rendered options as A/B/C with short names.
    Explain the difference in one plain sentence and recommend one for the app.
@@ -178,16 +178,20 @@ For a hand crossing a seam, enable overflow and check both screens. Do not creat
 presets. For a copied layout, check conversion warnings and inspect every
 changed pose. Keep the original saved variant untouched during exploration.
 
-At store size, can you see the evidence for the headline? If a small control,
-result or chart matters, try a larger crop or a native magnifier. For example,
-a weekly tally may explain a challenge better than enlarging the whole phone.
+Choose what should catch the eye first. Consider a linked magnifier during
+composition, even when the feature is already readable. For example, lift
+a tied score out of the dashboard so the rivalry is clear at a glance, or
+bring a one-tap action forward while leaving the surrounding workflow visible.
+For small details, also try a tighter crop or a larger device.
+
 Measure a complete detail including units on the actual capture. Give
 `suggest_magnifier` the pixel crop, dimensions of the image measured, device
 `screenshotId` and target width in canvas units. Inspect `spotlights_and_effects`
 and `get_editor_options` for styling. Place the linked node above the device
 with perspective and rotation 0. Check the projected position after pose
-changes. Compare with the unmodified view at the same size. Drop the callout
-if it repeats readable UI, obscures context or draws attention away from the point.
+changes. Compare both versions at store size. Keep the spotlight if it makes
+the feature stand out or easier to read. Reposition or remove it if the two
+copies compete, context disappears or a different element steals attention.
 
 For multiple creative directions, follow the [editor guide](editor.md)
 to review each contact sheet before choosing a layout.
