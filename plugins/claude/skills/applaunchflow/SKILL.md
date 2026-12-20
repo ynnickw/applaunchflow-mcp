@@ -16,8 +16,7 @@ Use the connected AppLaunchFlow tools. If disconnected, guide the user
 through Claude's normal sign-in flow. Keep credentials out of chat and
 avoid creating content to test authentication.
 
-Read the project brief, font families, linked stores, capture counts and missing
-items before planning. Check store publication status in the hub. Legacy ready flags can be stale.
+Check project metadata, fonts, stores and sources. Check store publication status in the hub. Legacy ready flags can be stale.
 Resolve the project with `list_projects` and `get_project`. Use returned IDs,
 not guessed IDs or names. For existing work, inspect `list_variants` for its
 content type and keep the explicit variant ID through reads, edits and previews.
@@ -29,8 +28,7 @@ schemas actually exposed by this Claude session take precedence. A tool in
 these references may be unavailable or newer than the hosted service. Use a
 documented equivalent only if it has matching behavior; otherwise provide the
 relevant returned dashboard link. Don't invent calls or use a paid export to
-work around a missing preview. Check live account allowances with
-`get_plan_usage` when relevant; check the connected account for plan limits.
+work around a missing preview. Check limits with `get_plan_usage`.
 
 ## Choose the feature guide
 
@@ -89,7 +87,9 @@ For new framed phone, tablet and desktop designs, use the dashboard's
 unrelated edits. Use the [editor guide](references/editor.md) for Pexels,
 Unsplash, panoramic backgrounds and visual comparisons.
 
-Inspect revisions with `preview_screenshot_set` and `projectId` plus a saved `variantId`, `draft` or complete `layout`. Resume pending jobs with only `projectId` and `previewId`. Check the JPEG across neighboring screens (up to ten). Use `preview_layout` as fallback.
+For edits, use `open_design` on the exact target. Batch `edit_design` operations, inspect the JPEG and retry only the preview on failure. Compare with `preview_design`. Commit with `save_design` when authorized. Reopen after saving. Revisions expire in 24 hours.
+
+For other drafts and saved sets use `preview_screenshot_set`. Check adjacent screens. Resume with only `projectId` and `previewId`.
 
 On widget hosts with app tool calls, request `review: true` on `preview_layout`
 or `get_graphics_format` for visual inspection. Provide the returned

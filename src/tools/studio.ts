@@ -10,7 +10,8 @@ import {
   expandComposition,
 } from "./screenshot-composition.js";
 import { transformOperationSchema } from "./layout-schema.js";
-import { ok, fail } from "./utils.js";
+import { appendRevision, readRevision } from "./revisions.js";
+import { ok, fail, hostedMcpEnabled } from "./utils.js";
 import { ToolInputError } from "../telemetry.js";
 
 type Layout = z.infer<typeof draftSchema>;
@@ -70,6 +71,36 @@ export function putDraft(
     layout: structuredClone(layout),
   });
   return next;
+}
+export async function loadDraft(
+  client: AppLaunchFlowClient,
+  projectId: string,
+  draft: Ref,
+) {
+  if (!hostedMcpEnabled()) return readDraft(client, projectId, draft);
+  const result = await readRevision(client, {
+    projectId,
+    sessionId: draft.draftId,
+    revision: draft.revision,
+  });
+  return z.object({ layout: draftSchema }).parse(result).layout;
+}
+async function storeDraft(
+  client: AppLaunchFlowClient,
+  projectId: string,
+  layout: Layout,
+  previous?: Ref,
+) {
+  if (!hostedMcpEnabled()) return putDraft(client, projectId, layout, previous);
+  const saved = await appendRevision(
+    client,
+    projectId,
+    { layout },
+    previous
+      ? { projectId, sessionId: previous.draftId, revision: previous.revision }
+      : undefined,
+  );
+  return { draftId: saved.sessionId, revision: saved.revision };
 }
 const pos = z.number().positive();
 const box = z.strictObject({
@@ -216,7 +247,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Screenshot Draft",
       description:
-        "Ephemeral native iOS phone draft on this worker for up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
+        "Private iOS phone draft. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
       inputSchema: z.strictObject({
         projectId: id,
         draft: ref.optional(),
@@ -233,9 +264,9 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     async (a) => {
       try {
         if (!!a.draft === !!a.layout) invalid("Choose draft or layout.");
-        await client.getProject(a.projectId);
+        if (!hostedMcpEnabled()) await client.getProject(a.projectId);
         const source = a.draft
-          ? readDraft(client, a.projectId, a.draft)
+          ? await loadDraft(client, a.projectId, a.draft)
           : a.layout!;
         const layout =
           "composition" in source
@@ -258,7 +289,12 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         const parsed = draftSchema.parse(result.layout);
         const draft = read
           ? a.draft
-          : putDraft(client, a.projectId, parsed, a.fork ? undefined : a.draft);
+          : await storeDraft(
+              client,
+              a.projectId,
+              parsed,
+              a.fork ? undefined : a.draft,
+            );
         return ok(
           {
             draft,
@@ -266,7 +302,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             warnings: result.warnings,
             ...(read || a.includeLayout ? { layout: parsed } : {}),
           },
-          "Pass draft to review_screenshot_design or preview_layout. For save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
+          "Pass draft to review_screenshot_design or preview_screenshot_set. For save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
         );
       } catch (e) {
         return fail(e);
@@ -278,7 +314,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Compare Screenshot Designs",
       description:
-        "Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
+        "Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with server rendering, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
       inputSchema: z.strictObject({
         projectId: id,
         drafts: z.array(ref).min(1).max(3).optional(),
@@ -300,17 +336,29 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         let rows: string[][] = [];
         if (a.drafts) {
           const file = process.env.ALF_PREVIEW_WORKER;
-          if (!file)
-            invalid(
-              "Use preview_layout(review:true) per draft and pass the returned snapshotIds here.",
-            );
           const inputs = [];
           for (const d of a.drafts) {
-            const layout = readDraft(client, a.projectId, d);
+            const layout = await loadDraft(client, a.projectId, d);
             const screens =
               a.screens ?? layout.screens.slice(0, 3).map((_, i) => i);
             if (a.mode === "detail" && screens.length !== 1)
               invalid("Select one screen for detail.");
+            if (!file) {
+              const { renderDraft } = await import("./session-preview.js");
+              const rendered = await renderDraft(client, {
+                projectId: a.projectId,
+                layout,
+                screens,
+                device: "phone",
+                platform: "ios",
+              });
+              if (!rendered.image)
+                invalid(
+                  "Preview unavailable. Retry comparison when rendering completes.",
+                );
+              rows.push([rendered.image]);
+              continue;
+            }
             const p = await client.prepareScreenshotPreview({
               projectId: a.projectId,
               layout,
@@ -329,8 +377,10 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
               );
             inputs.push({ layout: p.clientLayout, indices: p.screens, height });
           }
-          const worker = await import(pathToFileURL(file).href);
-          rows = await worker.render(inputs);
+          if (file) {
+            const worker = await import(pathToFileURL(file).href);
+            rows = await worker.render(inputs);
+          }
         } else {
           if (a.screens) invalid("Choose screens when requesting snapshots.");
           if (new Set(a.snapshotIds).size !== a.snapshotIds!.length)

@@ -1,3 +1,4 @@
+import {groups} from "../compact-catalog.js";
 import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -15,6 +16,7 @@ type Area = {
 };
 
 const AREAS: Area[] = [
+ {id:"sessions",label:"Design revisions",tools:["open_design","inspect_design","edit_design","preview_design","review_design","save_design"],notes:["Open one target. Edit in batches, review the returned image and save the chosen revision. Revisions expire after 24 hours. Exports and publication remain separate."]},
   {
     id: "stores",
     label: "Store management",
@@ -303,7 +305,7 @@ export function buildCapabilities(
       return {
         id: area.id,
         label: area.label,
-        tools: area.tools.filter((tool) => availableTools.has(tool)),
+        tools: [...new Set(area.tools.map(tool=>availableTools.has(tool)?tool:Object.keys(groups).find(g=>availableTools.has(g)&&groups[g].includes(tool))).filter(tool=>tool!==undefined))],
         notes: area.notes,
         ...(editorUrl ? { editorUrl } : {}),
         ...(area.dashboardOnly ? { dashboardOnly: area.dashboardOnly } : {}),

@@ -126,7 +126,7 @@ function sharedPath(url: string) {
   return ARTWORK_HOSTS.test(url) ? url.replace(ARTWORK_HOSTS, "") : undefined;
 }
 
-import {draftRef,readDraft} from "./studio.js";
+import {draftRef,loadDraft} from "./studio.js";
 const reviewSchema = z.strictObject({
   draft:draftRef.optional(),
   visual: z.boolean().optional().describe("Default true. Return rendered review images or a client widget snapshot request. False runs only structural checks."),
@@ -334,7 +334,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
       try {
         if(args.draft){
           if(args.layout||args.variantId)throw new ToolInputError("INVALID_TOOL_INPUT","Choose only one draft, layout or variant.")
-          args.layout=readDraft(client,args.projectId,args.draft)
+          args.layout=await loadDraft(client,args.projectId,args.draft)
           delete args.draft
         }
         if (args.layout && args.variantId)

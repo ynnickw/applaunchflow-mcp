@@ -1,10 +1,32 @@
-# Screenshot design review
+# Iterative design editing
 
-Start with real project captures. The MCP server instructions describe the autonomous workflow. A gallery composition or a native iOS phone layout can start a temporary draft. Pass the returned draft object unchanged to review or preview. Apply scoped operations to create revisions. Use fork to branch. Recover by resubmitting the layout if the process restarts or the request is routed to another worker. References are scoped to a credential and project, expire after 30 minutes and may be evicted under memory pressure.
+Open a saved variant with `open_design` and the exact project, variant and language. Select one device or independent phone format for screenshots, one format for graphics, or a video. A screenshot source layout or gallery composition starts a replacement concept against that target. For a new project with no saved translation, use the template or composition workflow first.
 
-Widget hosts can combine up to three one-use review snapshots. For local development without a widget, set ALF_PREVIEW_WORKER in the MCP server environment to the absolute path of the dashboard's scripts/mcp/preview.mjs. It requires the dashboard development dependencies, Playwright Chromium and local Supabase storage on 127.0.0.1 port 54321. The worker is opt-in and runs trusted code. Keep its path under operator control. It supports bundled fonts and rejects unrecognized remote asset hosts. Inspect custom fonts separately in the editor.
+Keep the returned `projectId`, `sessionId` and `revision`. Each immutable revision is private to the user and project and expires after 24 hours. The size limit is 512 KiB. Use `inspect_design` with zero-based screens and a node ID to retrieve only the elements needed. Set detail to `document` only when required.
 
-Use compare_screenshot_designs with drafts in row order and ascending screen indexes. Store mode renders 360 px tall, compare mode 600 px and detail mode one screen at 1320 px. These are review JPEGs. A store export needs a saved locale, export allowance, the cloud renderer and package bundler.
+An example batch for `edit_design` follows. Add the revision fields and substitute the actual element ID.
+
+```json
+{
+  "operations": [
+    { "action": "set_headline", "screen": 0, "text": "Forecast at a glance", "autoFit": true },
+    { "action": "move_by", "screen": 0, "nodeId": "phone0", "dy": 32 }
+  ],
+  "preview": "affected"
+}
+```
+
+A batch creates one revision. Use `dryRun` to calculate without writing. Text fitting estimates one or two lines. Supply explicit rich content for mixed emphasis. Alignment and distribution use position anchors in canvas units. Fit devices with measured display bounds. Top-level patches replace each supplied field and null removes it. Keep nested siblings when changing objects.
+
+The default preview covers edited panels and conservatively includes the set for overflowing elements. Up to ten panels render at once. For pending jobs, poll `preview_screenshot_set` with the project ID and preview ID. If a revision exists and its preview fails, retry just the preview. Compare up to three revisions with `preview_design`. Use `review_design` for structural feedback and inspect the actual image before judging the result. Video sessions support scene and theme patches. Video stills require a saved configuration.
+
+Select an earlier or later revision with history set to `undo` or `redo`. Set `fork` to branch from an earlier revision and keep the original sequence. With authorization, send `save_design` the revision and its exact target. Reopen after saving or on conflicts. Screenshots have an atomic database version check. Graphics and video recheck content before the existing save call. Keep exports separate and use the existing format, quota and idempotency checks.
+
+## Compact catalog
+
+Use `https://mcp.applaunchflow.com/mcp?profile=compact` to opt into grouped actions. The regular endpoint keeps the existing tool names and widget bindings. For example, call `asset_catalog` with `action` set to `list_source_screenshots` and `input` containing the project ID. Set `describe` to true to inspect the original schema without executing. Grouped calls retain original argument validation and permission checks. Use the regular endpoint for interactive widget workflows.
+
+Legacy hosted screenshot drafts also use the private revision store. Local legacy drafts last up to 30 minutes on their worker. Draft comparisons use server previews when no local preview worker is configured.
 
 ## Inspiration search
 

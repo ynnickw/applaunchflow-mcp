@@ -1,0 +1,397 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { createAppLaunchFlowServer } from "./index.js";
+import {
+  editDocument,
+  operation,
+  type Doc,
+} from "./tools/design-operations.js";
+import { groups } from "./compact-catalog.js";
+const projectId = "00000000-0000-4000-8000-000000000001",
+  variantId = "00000000-0000-4000-8000-000000000002";
+const target = { variantId, language: "en" };
+const layout = {
+  template: "default",
+  canvasWidth: 1320,
+  canvasHeight: 2868,
+  platform: "ios",
+  backgroundColor: "#fff",
+  screens: [0, 1, 2].map((index) => ({
+    index,
+    id: "s" + index,
+    texts: [
+      {
+        id: "t",
+        type: "title",
+        position: { x: 10, y: 20 },
+        width: 1200,
+        richContent: {
+          type: "doc",
+          attrs: { defaultFontSize: 180 },
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Demo", marks: [{ type: "bold" }] },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+    screenshots: [
+      {
+        id: "p",
+        position: { x: 300, y: 100 },
+        scale: 1,
+        iosPath: "a.png",
+        androidPath: "b.png",
+      },
+    ],
+    illustrations: [{ id: "i", position: { x: 20, y: 40 } }],
+  })),
+};
+const move = { action: "move_by", nodeId: "t", screen: 0, dx: 3 };
+async function connect(compact = false) {
+  const s = createAppLaunchFlowServer(
+    { baseUrl: "https://test.invalid", token: "fixture" },
+    { hosted: true, compact },
+  );
+  const c = new Client({ name: "sessions", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([s.connect(a), c.connect(b)]);
+  return {
+    c,
+    call: async (name: string, args: Doc) =>
+      (await c.callTool({ name, arguments: args })) as Doc,
+    close: async () => {
+      await c.close();
+      await s.close();
+    },
+  };
+}
+test("compact profile preserves action validation, discoverability, read-only boundaries and reduces catalog size", async () => {
+  const a = await connect(),
+    b = await connect(true);
+  try {
+    const full = await a.c.listTools(),
+      small = await b.c.listTools();
+    assert.ok(JSON.stringify(small).length < 0.7 * JSON.stringify(full).length);
+    const visible = small.tools.filter(
+      (t) => t._meta?.["openai/visibility"] !== "private",
+    );
+    assert.ok(visible.length <= 75);
+    const caps = (await b.call("get_capabilities", {})).structuredContent.data;
+    assert.deepEqual(
+      new Set(caps.areas.flatMap((area: Doc) => area.tools)),
+      new Set(visible.map((t) => t.name)),
+    );
+    for (const [name, actions] of Object.entries(groups)) {
+      const group = small.tools.find((t) => t.name === name)!;
+      for (const action of actions) {
+        const original = full.tools.find((t) => t.name === action)!;
+        assert.equal(
+          group.annotations?.destructiveHint,
+          original.annotations?.destructiveHint,
+        );
+        const described = await b.call(name, { action, describe: true });
+        assert.equal(described.structuredContent?.success, true, action);
+      }
+    }
+    assert.equal(
+      (await b.call("measure_design", { action: "fit_device", input: {} }))
+        .isError,
+      true,
+    );
+    const fit = await b.call("measure_design", {
+      action: "fit_headline",
+      input: {
+        text: "Hello",
+        width: 300,
+        height: 200,
+        maxSize: 40,
+        font: "Inter",
+      },
+    });
+    assert.equal(
+      fit.structuredContent.data.richContent.attrs.defaultFontSize,
+      40,
+    );
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+test("semantic batches preserve rich text, coordinates, source captures and overflow dependencies", () => {
+  const run = (...ops: Doc[]) =>
+    editDocument(
+      layout,
+      ops.map((o) => operation.parse(o)),
+    );
+  const out = run(
+    move,
+    { action: "set_headline", screen: 0, text: "Hello world", autoFit: true },
+    { action: "replace_capture", screen: 0, nodeId: "p", path: "c.png" },
+    { action: "distribute", screen: 0, nodeIds: ["p", "i", "t"], axis: "x" },
+    { action: "align", screen: 0, nodeIds: ["p", "t"], axis: "y" },
+  );
+  const s = out.doc.screens[0];
+  assert.equal(
+    s.texts[0].richContent.content[0].content[0].marks[0].type,
+    "bold",
+  );
+  assert.equal(s.illustrations[0].position.x, 156.5);
+  assert.equal(s.screenshots[0].iosPath, undefined);
+  assert.equal(s.texts[0].position.y, 100);
+  assert.equal(layout.screens[0].texts[0].position.x, 10);
+  assert.deepEqual(out.affected, [0]);
+  assert.deepEqual(
+    run({ action: "extend_across_screens", screen: 1, nodeId: "p" }).affected,
+    [0, 1, 2],
+  );
+  assert.deepEqual(
+    run({ action: "reorder_screens", order: [2, 1, 0] }).doc.screens.map(
+      (s: Doc) => [s.id, s.index],
+    ),
+    [
+      ["s2", 0],
+      ["s1", 1],
+      ["s0", 2],
+    ],
+  );
+  assert.throws(() => run(move, { ...move, nodeId: "absent" }));
+  assert.throws(() => run({ action: "reorder_screens", order: [0, 0, 1] }));
+  assert.throws(() =>
+    run({
+      action: "replace_capture",
+      screen: 0,
+      nodeId: "p",
+      path: "../escape",
+    }),
+  );
+  assert.throws(() =>
+    run({
+      action: "update_node",
+      screen: 0,
+      nodeId: "t",
+      changes: { id: "other" },
+    }),
+  );
+});
+test("shared revisions survive worker changes, reject concurrent edits and stale saves, and retry previews without another mutation", async (t) => {
+  const snapshots = new Map<string, Doc>(),
+    writes: Doc[] = [];
+  let stale = false,
+    failRender = false;
+  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    const body = JSON.parse(String(init.body ?? "{}"));
+    if (url.pathname.endsWith("/designs/revisions")) {
+      const key = [body.projectId, body.sessionId, body.revision].join("/");
+      if (body.snapshot) {
+        if (snapshots.has(key))
+          return Response.json({ error: "conflict" }, { status: 409 });
+        snapshots.set(key, body.snapshot);
+        return Response.json({ saved: true });
+      }
+      return snapshots.has(key)
+        ? Response.json({ snapshot: snapshots.get(key) })
+        : Response.json({ error: "missing" }, { status: 404 });
+    }
+    if (url.pathname.endsWith("/screenshots/preview")) {
+      if (failRender)
+        return Response.json({ error: "unavailable" }, { status: 503 });
+      return Response.json({
+        previewId: "a".repeat(64),
+        status: "ready",
+        image: "/9j/2Q==",
+        screens: body.screens ?? [0],
+      });
+    }
+    if (init.method === "POST") {
+      writes.push(body);
+      return Response.json({ success: true });
+    }
+    if (url.pathname.endsWith("/graphics"))
+      return Response.json({
+        variantId,
+        language: "en",
+        graphics: [
+          {
+            format: "app_store_header",
+            layout: { ...layout, screens: layout.screens.slice(0, 1) },
+          },
+        ],
+      });
+    if (url.pathname.endsWith("/promovideo/load"))
+      return Response.json({
+        project: {
+          remotion_code: { scenes: [{ type: "hook", id: "demo" }], theme: {} },
+        },
+      });
+    return Response.json({
+      language: "en",
+      variant_id: variantId,
+      mobile_layout: layout,
+      tablet_layout: { keep: true },
+      format_layouts: { "ios-6.5": layout, "ios-6.1": layout },
+      updated_at: stale ? "new" : "old",
+    });
+  });
+  const a = await connect(),
+    b = await connect();
+  const data = (r: Doc) => {
+    assert.ok(!r.isError, r.content[0].text);
+    return r.structuredContent.data;
+  };
+  try {
+    const opened = data(await a.call("open_design", { projectId, ...target }));
+    assert.equal(opened.document, undefined);
+    const ref = { projectId, sessionId: opened.sessionId, revision: 1 };
+    const edit = await b.call("edit_design", { ...ref, operations: [move] });
+    assert.equal(data(edit).revision, 2);
+    assert.equal(edit.content[1].type, "image");
+    assert.ok(
+      (await a.call("edit_design", { ...ref, operations: [move] })).isError,
+    );
+    const second = { ...ref, revision: 2 };
+    assert.equal(
+      data(
+        await b.call("edit_design", {
+          ...second,
+          history: "undo",
+          preview: "none",
+        }),
+      ).revision,
+      1,
+    );
+    assert.equal(
+      data(
+        await a.call("edit_design", {
+          ...ref,
+          history: "redo",
+          preview: "none",
+        }),
+      ).revision,
+      2,
+    );
+    assert.notEqual(
+      data(await b.call("edit_design", { ...ref, fork: true, preview: "none" }))
+        .sessionId,
+      ref.sessionId,
+    );
+    const count = snapshots.size;
+    data(
+      await b.call("edit_design", {
+        ...second,
+        operations: [move],
+        dryRun: true,
+      }),
+    );
+    assert.equal(snapshots.size, count);
+    failRender = true;
+    assert.equal(
+      data(await b.call("edit_design", { ...second, operations: [move] }))
+        .revision,
+      3,
+    );
+    failRender = false;
+    const compared = await b.call("preview_design", {
+      ...second,
+      compare: [{ sessionId: ref.sessionId, revision: 3 }],
+    });
+    assert.equal(
+      compared.content.filter((c: Doc) => c.type === "image").length,
+      2,
+    );
+    assert.ok(
+      (
+        await a.call("save_design", {
+          ...second,
+          target: { ...target, language: "de" },
+        })
+      ).isError,
+    );
+    stale = true;
+    assert.ok((await a.call("save_design", { ...second, target })).isError);
+    assert.equal(writes.length, 0);
+    stale = false;
+    data(await a.call("save_design", { ...second, target }));
+    assert.equal(writes[0].mobileLayout.screens[0].texts[0].position.x, 13);
+    assert.deepEqual(writes[0].tabletLayout, { keep: true });
+    assert.equal(writes[0].expectedUpdatedAt, "old");
+    assert.equal(writes[0].formatLayouts, undefined);
+    const formatTarget = { ...target, format: "ios-6.5" };
+    const independent = data(
+      await a.call("open_design", { projectId, ...formatTarget }),
+    );
+    const custom = { projectId, sessionId: independent.sessionId, revision: 1 };
+    data(
+      await b.call("edit_design", {
+        ...custom,
+        operations: [move],
+        preview: "none",
+      }),
+    );
+    data(
+      await a.call("save_design", {
+        ...custom,
+        revision: 2,
+        target: formatTarget,
+      }),
+    );
+    const formatSave = writes.pop()!;
+    assert.deepEqual(formatSave.mobileLayout, layout);
+    assert.deepEqual(formatSave.formatLayouts["ios-6.1"], layout);
+    assert.equal(
+      formatSave.formatLayouts["ios-6.5"].screens[0].texts[0].position.x,
+      13,
+    );
+    const inspection = data(
+      await b.call("inspect_design", {
+        ...second,
+        screens: [0],
+        nodeId: "t",
+        detail: "nodes",
+      }),
+    );
+    assert.equal(inspection.screens.length, 1);
+    assert.equal(inspection.screens[0].elements.length, 1);
+    assert.equal(inspection.screens[0].elements[0].node.position.x, 13);
+    data(await b.call("review_design", second));
+
+    for (const kind of ["video", "graphics"]) {
+      const scope = {
+        ...target,
+        kind,
+        ...(kind === "graphics" ? { format: "app_store_header" } : {}),
+      };
+      const x = data(await a.call("open_design", { projectId, ...scope }));
+      const session = { projectId, sessionId: x.sessionId, revision: 1 };
+      data(
+        await b.call("edit_design", {
+          ...session,
+          operations:
+            kind === "video"
+              ? [
+                  {
+                    action: "update_scene",
+                    scene: 0,
+                    changes: { durationInFrames: 60 },
+                  },
+                ]
+              : [move],
+          preview: "none",
+        }),
+      );
+      data(
+        await a.call("save_design", { ...session, revision: 2, target: scope }),
+      );
+    }
+    assert.equal(writes[1].config.scenes[0].durationInFrames, 60);
+    assert.equal(writes[2].layout.screens[0].texts[0].position.x, 13);
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});

@@ -453,6 +453,8 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
+**0.24.0** requires the private design revisions API and conditional screenshot saves in dashboard commit `11bb28dc7` or later. [Session workflow and compact catalog](STUDIO.md).
+
 **0.23.0** requires the preview Lambda and the dashboard server preview endpoint. Deploy them before the connector.
 
 **0.18.0** needs the dashboard store gateway and OAuth scope support deployed first. See [Connected stores](#connected-stores).
