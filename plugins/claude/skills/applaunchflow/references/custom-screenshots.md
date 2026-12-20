@@ -117,13 +117,7 @@ Supply these entries in `panels` in story order.
 
 ## Inspect, revise and save
 
-1. Call `preview_layout` with `projectId`, `platform`, `device` and the full draft as `layout`. When
-   working only with composition inputs, you can send `{"composition": inputs}`
-   as `layout` instead. Keep all panels in the draft. The client widget renders up to six
-   screens per call. When supported, set `review:true` and provide `review` in `data` to `view_review_snapshot`. Without widgets use `browserPreview:true` instead and inspect the private link in a browser. Inspect the image in context when available. If the host
-   supplies a snapshot ID, use `view_review_snapshot`. Never wait for a chat
-   prompt, ask the user to click Review, or infer visual quality from JSON.
-   Check the first three as a strip, line wraps, contrast, clipping, device
+1. Call `preview_screenshot_set` with `projectId` and the complete `layout` or `{"composition": inputs}` as `layout`. Resume with `projectId` and `previewId`. Inspect the JPEG. For fallback use the [editor workflow](editor.md). Check the first three as a strip, line wraps, contrast, clipping, device
    edges, adjacent seams and whether each claim matches the screen.
 2. Fix issues in memory, re-preview changed zero-based `screens` and any
    neighbors, then check the full set. For comparison or preview requests,
@@ -142,7 +136,7 @@ Supply these entries in `panels` in story order.
    `{"template":"default","platform":"ios","canvasWidth":2048,"canvasHeight":2732,"backgroundColor":"#ffffff","screens":[]}`.
    For existing designs read `get_layout` first, prefer scoped edits, preserve
    every untouched layout and omit independent format and desktop overrides.
-5. Use `preview_layout` with the saved variant ID for further inspection.
+5. Use `preview_screenshot_set` with the saved variant ID for further inspection.
    If the host supplies no pixels or snapshot, say so briefly and share the
    editor link. Never repeat a save just to get an image.
    For requested exports check `get_plan_usage` and follow the screenshot

@@ -9,12 +9,12 @@
 
 ## Compare unsaved screenshot drafts
 
-Use `preview_layout` for both saved screenshots and drafts. The dashboard validates the request and signs assets. The widget draws the images locally.
+Inspect revisions with `preview_screenshot_set` and `projectId` plus a saved `variantId`, `draft` or complete `layout`. Resume pending jobs with only `projectId` and `previewId`. Check the JPEG across neighboring screens (up to ten). Use `preview_layout` as fallback.
 
 Keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `mobile_layout` in `layout` in `data` and change the headline on that copy. Do not send the translation wrapper.
 
 1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
-2. Request the same zero-based `screens` for each option, up to six per call. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas or set it to inspect a store size.
+2. Request the same zero-based `screens` for each option, up to six for the widget. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas or set it to inspect a store size.
 3. Inspect the rendered image in model context, or use `view_review_snapshot` if a snapshot ID is available. The widget does not send follow-up messages. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
 4. Stop after showing the options for a comparison request. To apply a selected change to an existing design, read its latest state again and make a scoped edit. Never create a temporary variant just to preview.
 
@@ -93,7 +93,7 @@ with periods as one key and set its value to “Breathe at your pace”.
 
 ## Inspect the result
 
-For a saved design, call `preview_layout` with `projectId`, `variantId` and `language`. Add `"platform":"android","displaySize":"play-high","screens":[0,1]` for the first two Google Play screens. Use **Refresh preview** if assets expire. Read `get_layout` with `generationId` before editing to obtain a fresh receipt.
+For a saved design, call `preview_screenshot_set` with `projectId`, `variantId` and `language`. Add `"platform":"android","displaySize":"play-high","screens":[0,1]` for the first two Google Play screens. Use **Refresh preview** if assets expire. Read `get_layout` with `generationId` before editing to obtain a fresh receipt.
 
 Inspect the actual rendering before claiming a visual check. When the widget supplies a snapshot ID, use `view_review_snapshot`. If neither widget nor browser preview works, link the saved design in the dashboard or explain that the unsaved draft could not be inspected. Never repeat a write or export to get a preview. Check typography in the editor if a fallback font appears. Social graphics can still use `render_graphics` in preview mode.
 

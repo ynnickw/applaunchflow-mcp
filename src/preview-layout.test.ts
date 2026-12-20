@@ -166,7 +166,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /layout-result-v10/,
+      /layout-result-v11/,
     );
     assert.ok(
       !tools.some((t) =>
@@ -363,6 +363,122 @@ test("visual design review hands a private widget snapshot to the client and nev
       "blocked",
     );
     assert.equal(missing._meta?.layoutResult, undefined);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("server inspection returns JPEG content without a widget and resumes without creating a second job", async (t) => {
+  const previewId = "a".repeat(64);
+  const calls: unknown[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: unknown, init?: RequestInit) => {
+      assert.equal(
+        new URL(String(url)).pathname,
+        "/api/v1/screenshots/preview",
+      );
+      const body = JSON.parse(String(init?.body));
+      calls.push(body);
+      return Response.json({
+        previewId,
+        status: "ready",
+        screens: [0, 1],
+        image: "/9j/2Q==",
+      });
+    },
+  );
+  const server = createAppLaunchFlowServer({
+    baseUrl: "https://dashboard.test",
+    token: "fixture",
+  });
+  const client = new Client({ name: "inspect", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  const name = "preview_screenshot_set";
+  try {
+    const tool = (await client.listTools()).tools.find((x) => x.name === name)!;
+    assert.equal(tool.outputSchema, undefined);
+    assert.equal(tool.annotations?.readOnlyHint, true);
+    for (const args of [
+      { projectId, layout },
+      { projectId, previewId },
+    ]) {
+      const result = await client.callTool({ name, arguments: args });
+      assert.deepEqual((result.content as any[])[0], {
+        type: "image",
+        mimeType: "image/jpeg",
+        data: "/9j/2Q==",
+      });
+    }
+    assert.equal(
+      (
+        await client.callTool({
+          name,
+          arguments: { projectId, previewId, layout },
+        })
+      ).isError,
+      true,
+    );
+    assert.deepEqual(calls, [
+      { projectId, layout, clientPreview: true, serverPreview: true },
+      { projectId, previewId, clientPreview: true, serverPreview: true },
+    ]);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("slow previews return a resumable ID and reject invalid results", async (t) => {
+  const previewId = "c".repeat(64);
+  let clock = Date.now();
+  t.mock.method(Date, "now", () => clock);
+  const replies = [
+    { previewId, status: "pending" },
+    { previewId, status: "expired" },
+    { previewId, status: "failed" },
+    { previewId, status: "ready", screens: [0], image: "invalid" },
+    {
+      previewId: "b".repeat(64),
+      status: "ready",
+      screens: [0],
+      image: "/9j/2Q==",
+    },
+  ];
+  t.mock.method(globalThis, "fetch", async () => {
+    clock += 20000;
+    return Response.json(replies.shift());
+  });
+  const server = createAppLaunchFlowServer({
+    baseUrl: "https://dashboard.test",
+    token: "fixture",
+  });
+  const client = new Client({ name: "inspect", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([client.connect(a), server.connect(b)]);
+  const name = "preview_screenshot_set";
+  try {
+    const result = await client.callTool({
+      name,
+      arguments: { projectId, layout },
+    });
+    assert.deepEqual((result.structuredContent as {data: unknown}).data, {
+      projectId,
+      previewId,
+      status: "pending",
+    });
+    for (let i = 0; i < 4; i++) {
+      const error = await client.callTool({
+        name,
+        arguments: { projectId, previewId },
+      });
+      assert.equal(error.isError, true);
+      assert.ok(error.content.every((block) => block.type !== "image"));
+    }
+    assert.equal(replies.length, 0);
   } finally {
     await client.close();
     await server.close();
