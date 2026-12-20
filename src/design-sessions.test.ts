@@ -341,7 +341,7 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       data(reversed).items.map((item: Doc) => [item.revision, item.imageIndex]),
       [[2, 0], [3, 1]],
     );
-    assert.equal(reversed._meta.previewGallery.rows[1].revisionRef.revision, 3);
+    assert.equal(reversed._meta.previewGallery.rows[1].revision, 3);
     assert.deepEqual(
       reversed.structuredContent.previewManifest.rows.map((row: Doc) => row.label),
       ["Before", "After"],

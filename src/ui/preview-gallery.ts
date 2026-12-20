@@ -95,19 +95,6 @@ export function galleryResult(
             : undefined));
     return {
       label,
-      ...(item.target &&
-      item.sessionId &&
-      !args.dryRun &&
-      (image || state === "pending")
-        ? {
-            revisionRef: {
-              projectId: args.projectId,
-              sessionId: item.sessionId,
-              revision,
-              target: item.target,
-            },
-          }
-        : {}),
       revision,
       screens,
       state,
@@ -178,7 +165,7 @@ export function galleryResult(
 export function registerGallery(server: McpServer, baseUrl: string) {
   const origin = new URL(baseUrl).origin;
   const description =
-    "AppLaunchFlow screenshot previews. Inspect, zoom or compare the rendered designs directly in this card.";
+    "AppLaunchFlow screenshot previews. Inspect or compare the rendered designs directly in this card.";
   const legacyUri = versionWidgetResourceUri(
     "ui://applaunchflow/preview-gallery-v1.html",
   );
@@ -217,8 +204,8 @@ export function registerGallery(server: McpServer, baseUrl: string) {
   }
 }
 const styles = `
-header,section,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-header:empty,section:empty,nav:empty,footer:empty,small:empty{display:none}
+header,section{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+small:empty{display:none}
 button,select{cursor:pointer}
 button:disabled{cursor:default}
 select,section button{max-width:100%;min-width:0;font-size:14px;font-weight:500;color:var(--color-slate-600);padding:6px 4px;border-radius:8px}
@@ -226,12 +213,8 @@ select:hover,section button:hover{background:var(--color-slate-100)}
 :focus-visible{outline:2px solid var(--color-blue-500);outline-offset:-2px}
 main{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
 figure{min-width:0}
-.view{overflow:auto;overscroll-behavior:contain;max-height:440px}
 .stage{position:relative;margin:auto;border-radius:8px}
 .stage img{display:block;width:100%;height:auto;max-width:none}
-.top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}
-.divider{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:white;box-shadow:0 0 3px #0008}
-input[type=range]{display:block;width:100%;height:28px;accent-color:var(--color-blue-600);cursor:ew-resize;margin:6px auto 0}
 p{padding:16px;text-align:center;color:var(--color-slate-600);overflow-wrap:anywhere}
-@media(max-width:485px){.view{max-height:380px}header,footer{padding:8px 12px}main{padding:12px;gap:8px}select,section button{font-size:12px}}
+@media(max-width:485px){header{padding:8px 12px}main{padding:12px;gap:8px}select,section button{font-size:12px}}
 `;

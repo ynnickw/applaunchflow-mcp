@@ -64,7 +64,7 @@ test("resuming a pending edit exposes only preview identifiers, never operations
   assert.ok(!JSON.stringify(result).includes("private copy"));
 });
 
-test("reversed same-session inputs compare chronologically without reassigning JPEGs or save targets", () => {
+test("reversed same-session inputs compare chronologically without reassigning JPEGs or revision labels", () => {
   const items = [2, 1].map((revision, imageIndex) => ({
     revision,
     imageIndex,
@@ -86,7 +86,7 @@ test("reversed same-session inputs compare chronologically without reassigning J
     result._meta.previewGallery.rows.map((r: any) => [
       r.label,
       r.image,
-      r.revisionRef.revision,
+      r.revision,
     ]),
     [
       ["Before", "original", 1],
