@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "applaunchflow",
   "displayName": "AppLaunchFlow",
-  "version": "0.22.0",
+  "version": "0.22.1",
   "description": "Create launch assets, manage store listings, reply to reviews and release apps with approval.",
   "author": {
     "name": "Yannick Westermann Labs",
