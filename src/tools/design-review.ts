@@ -136,13 +136,18 @@ export interface ScreenSummary {
   headline?: string;
   headlineZone?: string;
   artwork: number;
-  background: "image" | "gradient" | "color";
+  background: "image" | "gradient" | "panorama" | "color";
   signature: string;
 }
 
 export function summarizeScreens(layout: UnknownRecord): ScreenSummary[] {
   const height = num(layout.canvasHeight, 2796);
-  return list(layout.screens).map((screen, index) => {
+  const screens = list(layout.screens);
+  const panorama = isRecord(layout.panoramaBackground) ? layout.panoramaBackground : undefined;
+  const selected = new Set(Array.isArray(panorama?.screenIds) ? panorama.screenIds : []);
+  const all = !screens.some((screen) => selected.has(screen.id));
+  return screens.map((screen, index) => {
+    const inPanorama = panorama && (all || selected.has(screen.id));
     const shots = list(screen.screenshots).filter((s) => !s.hidden);
     const texts = list(screen.texts)
       .filter((t) => !t.hidden)
@@ -161,7 +166,8 @@ export function summarizeScreens(layout: UnknownRecord): ScreenSummary[] {
       headline: headline?.text,
       headlineZone,
       artwork,
-      background: screen.backgroundImage ? "image" : screen.backgroundGradient ? "gradient" : "color",
+      background: screen.backgroundImage ? "image" : screen.backgroundGradient ? "gradient"
+        : inPanorama ? "panorama" : !screen.backgroundColor && layout.backgroundGradient ? "gradient" : "color",
       signature: [device.replace("-frontal", ""), shots.length, headlineZone ?? "no-text", shotZone, artwork ? "art" : "plain"].join("|"),
     };
   });
@@ -208,7 +214,27 @@ export function reviewLayout(
       code: "flat-opening",
       severity: "info",
       screens: opening.map((s) => s.index),
-      message: "Every device in the opening screens faces the camera straight on. That is the clean default; one angled 3D hero or handheld adds depth if the concept wants energy.",
+      message: "Every device in the opening screens faces the camera straight on. Keep this treatment if the UI reads clearly. Check whether each panel demonstrates a distinct benefit.",
+    });
+
+  const possibleBackdrops = screens.flatMap((screen, index) => {
+    if (summaries[index].background !== "color") return [];
+    const behindDevice = list(screen.illustrations).some((art) =>
+      !art.hidden && !art.rotation && !art.overflow && isRecord(art.position) &&
+      Math.abs(num(art.position.x) - width / 2) <= 1 &&
+      Math.abs(num(art.position.y) - num(layout.canvasHeight, 2796) / 2) <= 1 &&
+      num(art.width) * num(art.scale, 1) >= width &&
+      list(screen.screenshots).some(shot => !shot.hidden && num(shot.zIndex) > num(art.zIndex)),
+    );
+    return behindDevice ? [index] : [];
+  });
+  if (possibleBackdrops.length)
+    findings.push({
+      code: "possible-backdrop",
+      severity: "info",
+      screens: possibleBackdrops,
+      message: "Centered artwork spans the canvas behind a device.",
+      fix: "If it is a backdrop, consider backgroundImage or panoramaBackground for a shared scene. Keep movable overlays separate.",
     });
 
   const seenCaptures = new Map<string, number[]>();
@@ -243,7 +269,11 @@ export function reviewLayout(
         report("magnifier-edge","warning","Estimated width extends past the edge.","Inspect the projected edges in the preview.");
       if (w>width*1.05 && !card.overflow)
         report("oversized-magnifier","warning","Wider than the canvas at this scale.","Reduce scale or spotlightWidth.");
-      if (shot && card.presentation==="perspective") {
+      if (shot && !card.hidden && num(card.zIndex, Infinity) < num(shot.zIndex, -Infinity))
+        report("magnifier-behind-device", "warning", "The device may cover this detail.", "Inspect overlap and raise the magnifier above the device if needed.");
+      const inheritsPose = shot && card.presentation === undefined && !card.detachedSource &&
+        (isRecord(shot.model3D) || deviceOf(shot) === "handheld");
+      if (shot && (card.presentation === "perspective" || inheritsPose)) {
         if (Math.abs(num(card.rotation))>1)
           report("extra-rotation","warning","Adds rotation to inherited perspective.","Use zero rotation for a parallel card.");
         if (isRecord(shot.position) && Math.abs(x-num(shot.position.x))>width*0.32)
@@ -269,7 +299,7 @@ export function reviewLayout(
       if (headline.size / width < 0.055)
         findings.push({ code: "small-headline", severity: "warning", screens: [index], message: `Largest text is ${Math.round(headline.size)}px on a ${width}px canvas and will be hard to read in search results.`, fix: `Use at least ${Math.round(width * 0.065)}px for the headline.` });
       const background = typeof screen.backgroundColor === "string" ? screen.backgroundColor : typeof layout.backgroundColor === "string" ? layout.backgroundColor : undefined;
-      if (headline.color && background && HEX.test(background) && !screen.backgroundImage && !screen.backgroundGradient && contrast(headline.color, background) < 3)
+      if (headline.color && background && HEX.test(background) && summary.background === "color" && contrast(headline.color, background) < 3)
         findings.push({ code: "low-contrast-headline", severity: "warning", screens: [index], message: `Headline ${headline.color} on ${background} has contrast ${contrast(headline.color, background).toFixed(1)}:1.`, fix: "Use the text role color or darken/lighten the background." });
     }
     for (const shot of list(screen.screenshots)) {
@@ -355,12 +385,14 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
 }
 
 export const VISUAL_CHECKLIST = [
+  "At thumbnail size, what draws the eye first? Compare a linked magnifier with the plain view for feature emphasis as well as legibility. Preserve enough UI to understand the feature.",
+  "Check full-bleed artwork for native backgroundImage or panoramaBackground fit. Keep separately movable overlays independent.",
   "Check each handheld in isolation and beside its neighbors for disconnected fingers, seams, centered callouts and inherited perspective.",
   "Screen 1 states the core value in under two seconds at search-result size (about 300 px tall).",
   "Each headline matches what its capture shows.",
   "Captures stay legible: key UI is not hidden behind artwork, magnifiers or text.",
   "Type scale, alignment and margins are consistent across screens.",
   "Artwork shares one style and sits behind or beside the device, not on top of key UI.",
-  "Colors follow the brand: one accent, neutral surfaces, status colors only where they carry meaning.",
-  "The sequence tells a story: hero, top features, proof or detail, closing benefit.",
+  "Colors support the brand and preserve the meaning of status colors.",
+  "View the full strip and each panel alone. What connects neighboring panels, and what does each add?",
 ];

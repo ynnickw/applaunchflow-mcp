@@ -142,3 +142,42 @@ test("design profile schema validates colors and stays strict", () => {
   assert.equal(designProfileSchema.safeParse({ brand: { primary: "teal" } }).success, false);
   assert.equal(designProfileSchema.safeParse({ extra: true }).success, false);
 });
+
+test("review checks solid contrast only where a panorama or gradient is not visible", () => {
+  const layout = {
+    panoramaBackground: { storagePath: "panoramas/sky.jpg", screenIds: ["screen-0", "screen-2", "screen-3"] },
+    screens: [ {}, {}, { backgroundGradient: {} }, { backgroundImage: {} } ].map((extra, index) =>
+      screen(index, { texts: [text("Weekly wins", 120, 100, "#F4F1EA")], ...extra })),
+  };
+  const palette = { brand: [], status: [] };
+  const review = reviewLayout(layout, palette);
+  assert.deepEqual(review.screens.map(s => s.background), ["panorama", "color", "gradient", "image"]);
+  assert.deepEqual(review.findings.filter(f => f.code === "low-contrast-headline").map(f => f.screens), [[1]]);
+  for (const screenIds of [undefined, [], ["stale-id"]]) {
+    const all = reviewLayout({ ...layout, panoramaBackground: { ...layout.panoramaBackground, screenIds } }, palette);
+    assert.equal(all.screens[1].background, "panorama");
+    assert.ok(!all.findings.some(f => f.code === "low-contrast-headline"));
+  }
+});
+
+test("creative guidance distinguishes background roles and offers optional measured details", async () => {
+  const { CREATIVE_FLOW } = await import("./tools/creative-flow.js");
+  for (const hint of ["backgroundImage", "panoramaBackground", "screenIds", "independently movable art", "suggest_magnifier", "screenshotId", "gesture", "already readable", "with and without"]) {
+    assert.ok(CREATIVE_FLOW.includes(hint), hint);
+  }
+});
+
+test("full-width artwork behind the UI gets one optional suggestion, never an automatic change", () => {
+  const art = { width: 1320, position: { x: 660, y: 1434 }, zIndex: 1 };
+  const layout = {
+    canvasWidth: 1320, canvasHeight: 2868,
+    screens: [art, { ...art, width: 400 }, { ...art, zIndex: 8 }, { ...art, hidden: true }].map((node, i) =>
+      screen(i, { screenshots: [shot(i + ".png", { zIndex: 5 })], illustrations: [node] })),
+  };
+  const before = structuredClone(layout);
+  const result = reviewLayout(layout, { brand: [], status: [] });
+  const hint = result.findings.find(f => f.code === "possible-backdrop");
+  assert.deepEqual(hint?.screens, [0]);
+  assert.equal(hint?.severity, "info");
+  assert.deepEqual(layout, before);
+});

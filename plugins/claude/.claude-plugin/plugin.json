@@ -1,7 +1,7 @@
 {
   "name": "applaunchflow",
   "displayName": "AppLaunchFlow",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Create launch assets, manage store listings, reply to reviews and release apps with approval.",
   "author": {
     "name": "Yannick Westermann Labs",

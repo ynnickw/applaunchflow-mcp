@@ -125,7 +125,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Suggest Magnifier",
       description:
-        "After viewing the capture choose one meaningful UI detail. Convert a measured pixel crop to native magnifier fields. Use dimensions of the image measured.",
+        "Spotlight a key feature for emphasis or readability. Convert a measured pixel crop to native magnifier fields using the dimensions of the image measured.",
       inputSchema: z.strictObject({
         crop: box,
         width: pos,
@@ -146,7 +146,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             rotation: 0,
             shadowEnabled: true,
           },
-          "Place clear of fingers and labels. Remove if duplicated UI or occlusion persists.",
+          "Check what draws the eye first. Keep the source recognizable and avoid competing copies, covered labels or fingers.",
         );
       } catch (e) {
         return fail(e);

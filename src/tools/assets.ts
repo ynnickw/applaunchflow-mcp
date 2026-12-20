@@ -720,7 +720,7 @@ export function registerAssetTools(
             "promo-media",
           ])
           .describe(
-            "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or an image category. Use list_video_recordings with includeMetadata to check a recording for cloud rendering.",
+            "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or choose background for a screen backdrop, panorama for a continuous strip, illustration for movable artwork and logo for a logo. Use list_video_recordings with includeMetadata to check a recording for cloud rendering.",
           ),
         source: exposedUploadSourceSchema.describe(
           "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio.",
