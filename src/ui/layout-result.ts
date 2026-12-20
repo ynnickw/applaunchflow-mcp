@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { versionWidgetResourceUri } from "./widget-metadata.js";
 
 export const LAYOUT_RESULT_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/layout-result-v10.html",
+  "ui://applaunchflow/layout-result-v11.html",
 );
 
 export type LayoutResultMode = "current" | "edit";

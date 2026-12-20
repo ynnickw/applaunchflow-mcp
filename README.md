@@ -33,7 +33,7 @@
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
 - **Art-direct screenshots for phones, tablets and desktops.** `compose_screenshot_layout` uses the dashboard API to adapt dashboard templates or 20 gallery designs to your own captures, copy, brand colors and artwork. The [custom design guide](plugins/claude/skills/applaunchflow/references/custom-screenshots.md) includes a working draft, image preparation and an editable save workflow.
-- **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete layout. The widget renders up to six screens on the client without saving or spending export credits.
+- **Compare drafts before saving.** Call `preview_screenshot_set` with a project ID and one complete layout to inspect a stitched JPEG. For local inspection use `preview_layout`. The widget renders up to six screens on the client without saving or spending export credits.
 - **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` with `previewLayout` and `previewScreens` for a focused review, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
 - **Create graphics and videos.** Make social graphics and AI promo videos from your app screenshots, or animate screenshots and recordings in device demos. Preview and continue editing in AppLaunchFlow.
@@ -357,12 +357,22 @@ See the [agent workflow audit](docs/agent-workflows.md) for coverage and limitat
 
 ### Screenshot previews
 
-Use `preview_layout` with `projectId` and one of the following inputs.
+Call `preview_screenshot_set` to inspect one continuous low-resolution JPEG
+directly in chat. The server renders up to ten screens in design order. Use
+`screens` for a zero-based selection. Include both sides of a shared edge.
+Keep the full layout in the request. When a job is pending, call the same tool
+again with just `projectId` and `previewId`. Inspect the image before assessing
+the result. Each new render uses the preview allowance. Identical results
+can be reused privately for up to 24 hours. No design is saved or export credit
+used. Use the export workflow for final files.
+
+For a local, interactive fallback use `preview_layout`. Both tools take
+`projectId` and one of the following inputs.
 
 - Supply `layout` for a complete unsaved draft with project-relative asset paths.
 - Supply `variantId` for a saved design, or omit both to inspect the active variant.
 
-Choose up to six distinct zero-based `screens` in each request. The default
+For the widget choose up to six distinct zero-based `screens` in each request. The default
 is the first six. Include `language`, `device`, `platform` and `displaySize`
 as needed. For example, use `"platform":"android","displaySize":"play-high"`
 for the Google Play phone layout. Use `get_layout` before an edit.
@@ -393,9 +403,9 @@ Clients with older tool schemas can omit `review`.
 Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
 receive an editor link for saved designs. Drafts remain unsaved.
 
-This replaces the former separate preview tools. Clients that consumed inline
-image bytes can use widget snapshots or the browser preview. The screenshot preparation API
-requires `clientPreview: true` and returns a signed layout and selected indices.
+The screenshot preview API keeps `clientPreview: true` for compatibility.
+It normally returns a signed layout and selected indices. Add `serverPreview: true`
+to request a private JPEG or poll with `previewId`. Use a new idempotency key for each request.
 It never launches an export or returns rendered image URLs.
 
 Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
@@ -442,6 +452,8 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**0.23.0** requires the preview Lambda and the dashboard server preview endpoint. Deploy them before the connector.
 
 **0.18.0** needs the dashboard store gateway and OAuth scope support deployed first. See [Connected stores](#connected-stores).
 

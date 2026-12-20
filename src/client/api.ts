@@ -323,6 +323,19 @@ export class AppLaunchFlowClient {
     );
   }
 
+  renderScreenshotPreview(body: Record<string, unknown>) {
+    return this.requestJson<{
+      previewId: string;
+      status: "ready" | "pending" | "failed" | "expired";
+      image?: string;
+      screens?: number[];
+    }>("/api/v1/screenshots/preview", {
+      method: "POST",
+      headers: body.layout ? this.framePolicyHeaders() : undefined,
+      body: { ...body, clientPreview: true, serverPreview: true },
+    });
+  }
+
   prepareScreenshotPreview(body: Record<string, unknown>) {
     return this.requestJson<{
       projectId: string;

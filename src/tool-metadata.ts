@@ -82,6 +82,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   list_screenshots: readOnly,
   view_screenshot: readOnly,
   preview_layout: readOnly,
+  preview_screenshot_set: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
   sync_layout: overwriteOrDelete,
@@ -202,6 +203,7 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 }
 
 const IMAGE_RESULT_TOOLS = new Set([
+  "preview_screenshot_set",
   "view_review_snapshot",
   "compare_screenshot_designs",
   "review_screenshot_design",

@@ -6,7 +6,11 @@ import {
   layoutReviewInstructions,
   layoutReviewOption,
 } from "./review-snapshot.js";
-import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
+import {
+  compactLayout,
+  draftSchema,
+  expandComposition,
+} from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import { createHash } from "node:crypto";
 import { packCatalogPayload } from "../ui/catalog-payload.js";
@@ -32,9 +36,9 @@ export const PREVIEW_DISPLAY_SIZES = [
   "preview",
 ] as const;
 
-import {draftRef,readDraft} from "./studio.js";
+import { draftRef, readDraft } from "./studio.js";
 const previewSchema = z.strictObject({
-  draft:draftRef.optional(),
+  draft: draftRef.optional(),
   browserPreview: browserPreviewOption,
   review: layoutReviewOption,
   projectId: z.string().uuid(),
@@ -87,6 +91,113 @@ export function registerScreenshotExtraTools(
   client: AppLaunchFlowClient,
 ): void {
   server.registerTool(
+    "preview_screenshot_set",
+    {
+      title: "Inspect screenshot set",
+      description:
+        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. No widget, browser, save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
+      inputSchema: previewSchema
+        .omit({ review: true, browserPreview: true })
+        .extend({
+          screens: z
+            .array(z.number().int().nonnegative())
+            .min(1)
+            .max(10)
+            .optional()
+            .describe(
+              "Distinct zero-based indices. Defaults to the first ten. Include neighbors to check shared edges.",
+            ),
+          previewId: z
+            .string()
+            .regex(/^[a-f0-9]{64}$/)
+            .optional()
+            .describe("Resume a pending render for this project."),
+        }),
+    },
+    async ({ draft, layout, previewId, ...args }, ctx) => {
+      const stop = startProgressHeartbeat(ctx, "Rendering screenshot preview…");
+      try {
+        if (
+          [draft, layout, previewId, args.variantId].filter(Boolean).length >
+            1 ||
+          (previewId && Object.keys(args).some((k) => k !== "projectId")) ||
+          (args.screens && new Set(args.screens).size !== args.screens.length)
+        )
+          throw new ToolInputError(
+            "INVALID_TOOL_INPUT",
+            "Choose one layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
+          );
+        if (draft) layout = readDraft(client, args.projectId, draft);
+        if (layout && "composition" in layout) {
+          const expanded = await expandComposition(client, layout, {
+            device: args.device,
+            platform: args.platform,
+          });
+          layout = expanded.layout;
+          args.platform = expanded.platform;
+          args.device = expanded.device;
+        }
+        const deadline = Date.now() + 18000;
+        let id = previewId;
+        for (;;) {
+          const result = await client.renderScreenshotPreview(
+            id
+              ? { projectId: args.projectId, previewId: id }
+              : { ...args, layout },
+          );
+          if (
+            !result.previewId ||
+            !/^[a-f0-9]{64}$/.test(result.previewId) ||
+            (id && id !== result.previewId)
+          )
+            throw new Error(
+              "The dashboard did not return a server preview. Use preview_layout for a client preview.",
+            );
+          id = result.previewId;
+          if (result.status === "ready") {
+            const image = result.image;
+            if (
+              !image ||
+              image.length > 1800000 ||
+              !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image) ||
+              !result.screens?.length
+            )
+              throw new Error("Missing or invalid preview JPEG.");
+            return {
+              content: [
+                { type: "image" as const, mimeType: "image/jpeg", data: image },
+                {
+                  type: "text" as const,
+                  text:
+                    "Preview of screens " +
+                    result.screens.map((i) => i + 1).join(", ") +
+                    " in design order. No export or design change.",
+                },
+              ],
+            };
+          }
+          if (result.status !== "pending")
+            throw new Error(
+              result.status === "expired"
+                ? "Preview expired. Request a fresh preview."
+                : "Preview failed. Check assets or retry with fewer screens. No design was changed.",
+            );
+          if (Date.now() >= deadline)
+            return ok(
+              { status: "pending", projectId: args.projectId, previewId: id },
+              "Call preview_screenshot_set again with projectId and previewId only. Wait for the JPEG before approving.",
+            );
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+        }
+      } catch (error) {
+        return fail(error);
+      } finally {
+        stop();
+      }
+    },
+  );
+
+  server.registerTool(
     "preview_layout",
     {
       title: "Preview Screenshots",
@@ -97,10 +208,14 @@ export function registerScreenshotExtraTools(
     },
     async ({ review, ...args }) => {
       try {
-        if(args.draft){
-          if(args.layout||args.variantId)throw new ToolInputError("INVALID_TOOL_INPUT","Choose only one draft, layout or variant.")
-          args.layout=readDraft(client,args.projectId,args.draft)
-          delete args.draft
+        if (args.draft) {
+          if (args.layout || args.variantId)
+            throw new ToolInputError(
+              "INVALID_TOOL_INPUT",
+              "Choose only one draft, layout or variant.",
+            );
+          args.layout = readDraft(client, args.projectId, args.draft);
+          delete args.draft;
         }
         if (review && args.browserPreview)
           throw new ToolInputError(
@@ -423,18 +538,19 @@ export function previewPayload(
   handoff?: ReturnType<typeof layoutReview>,
   editorUrl?: string,
 ) {
-  const key = result.formatId ?? (result.device === "phone" ? "mobile" : result.device);
-        return packCatalogPayload({
-          previewReview: handoff?.widget,
-          mode: result.draft ? "draft" : "current",
-          revision: createHash("sha256")
-            .update(JSON.stringify(result.clientLayout))
-            .digest("hex"),
-          projectId: result.projectId,
-          language: result.language,
-          variantId: result.variantId ?? "draft",
-          editorUrl,
-          previewScreens: result.screens,
-          layouts: { [key]: result.clientLayout },
-        });
+  const key =
+    result.formatId ?? (result.device === "phone" ? "mobile" : result.device);
+  return packCatalogPayload({
+    previewReview: handoff?.widget,
+    mode: result.draft ? "draft" : "current",
+    revision: createHash("sha256")
+      .update(JSON.stringify(result.clientLayout))
+      .digest("hex"),
+    projectId: result.projectId,
+    language: result.language,
+    variantId: result.variantId ?? "draft",
+    editorUrl,
+    previewScreens: result.screens,
+    layouts: { [key]: result.clientLayout },
+  });
 }

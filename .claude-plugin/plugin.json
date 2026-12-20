@@ -2,13 +2,14 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "applaunchflow",
   "displayName": "AppLaunchFlow",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "description": "Create launch assets, manage store listings, reply to reviews and release apps with approval.",
   "author": {
     "name": "Yannick Westermann Labs",
     "email": "support@applaunchflow.com",
     "url": "https://www.applaunchflow.com"
   },
+  "privacyPolicyUrl": "https://dashboard.applaunchflow.com/privacy",
   "homepage": "https://dashboard.applaunchflow.com/docs/mcp",
   "repository": "https://github.com/ynnickw/applaunchflow-mcp",
   "license": "MIT",
