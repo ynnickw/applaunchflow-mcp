@@ -70,7 +70,7 @@ export function exportHandoff(
   const dashboardUrl = url?.href ?? home;
   const why =
     reason === "plan"
-      ? "API exports require the Unlimited plan."
+      ? "API exports require Pro or Growth."
       : "Your monthly API export allowance is used up.";
   return {
     dashboardUrl,

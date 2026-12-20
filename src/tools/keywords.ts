@@ -423,7 +423,7 @@ export function registerKeywordTools(
     {
       title: "Get Keyword History",
       description:
-        "Returns rank history for one tracked keyword, optionally for a specified competitor app. Available history is limited by plan: up to thirty days on Free and up to 365 days on Unlimited. Read-only.",
+        "Returns rank history for one tracked keyword, optionally for a specified competitor app. Available history is limited by plan: up to thirty days on Free and up to 365 days on Pro and Growth. Read-only.",
       inputSchema: z.object({
         trackedKeywordId: z
           .string()

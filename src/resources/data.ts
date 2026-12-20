@@ -326,7 +326,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "get_release_render",
       ],
       notes:
-        "render_screenshots exports the saved screenshots for chosen store formats and languages (Unlimited plan; monthly API allowance, see get_plan_usage). When API export access or allowance is insufficient, link the saved design and ask the user to choose Export in the dashboard. Reuse the idempotencyKey on retries and poll get_release_render. Exports for other content types are listed in get_capabilities when available; otherwise export from the editor.",
+        "render_screenshots exports the saved screenshots for chosen store formats and languages (Pro or Growth, see get_plan_usage for your API allowance). When API export access or allowance is insufficient, link the saved design and ask the user to choose Export in the dashboard. Reuse the idempotencyKey on retries and poll get_release_render. Exports for other content types are listed in get_capabilities when available; otherwise export from the editor.",
     },
     {
       name: "Recover screenshot API exports",
