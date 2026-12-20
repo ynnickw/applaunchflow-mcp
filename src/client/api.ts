@@ -327,6 +327,10 @@ export class AppLaunchFlowClient {
     return this.requestJson<{
       previewId: string;
       status: "ready" | "pending" | "failed" | "expired";
+      reason?: string;
+      screen?:number;
+      elementId?:string;
+      assetType?:string;
       image?: string;
       screens?: number[];
     }>("/api/v1/screenshots/preview", {

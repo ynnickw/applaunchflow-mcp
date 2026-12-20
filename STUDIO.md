@@ -22,6 +22,14 @@ The default preview covers edited panels and conservatively includes the set for
 
 Select an earlier or later revision with history set to `undo` or `redo`. Set `fork` to branch from an earlier revision and keep the original sequence. With authorization, send `save_design` the revision and its exact target. Reopen after saving or on conflicts. Screenshots have an atomic database version check. Graphics and video recheck content before the existing save call. Keep exports separate and use the existing format, quota and idempotency checks.
 
+## Revising a headline and checking previews
+
+Use `headlineNodeIds` in the outline to identify a stacked title. Omit `nodeId` on `set_headline` to edit the group. Give one line per node with explicit newlines to control breaks, or pass a single phrase for an estimated split. Specify `nodeId` to edit one line. Inspect the JPEG before saving.
+
+Check `complete` and each comparison item's `imageIndex` before comparing images. A pending or failed item has no image. Resume pending work with `preview_screenshot_set` and only `projectId` and `previewId`. For `asset_unavailable`, inspect the reported zero-based screen and element. Keep the draft revision and retry only the preview after correcting the asset.
+
+For a read-only connection use `list_variants`, `get_layout` and `preview_screenshot_set`. Reconnect with authoring permissions for drafts and saves. If an authoring connection lacks `open_design`, refresh the host tool list and use the available legacy draft workflow until the updated catalog is available.
+
 ## Compact catalog
 
 Use `https://mcp.applaunchflow.com/mcp?profile=compact` to opt into grouped actions. The regular endpoint keeps the existing tool names and widget bindings. For example, call `asset_catalog` with `action` set to `list_source_screenshots` and `input` containing the project ID. Set `describe` to true to inspect the original schema without executing. Grouped calls retain original argument validation and permission checks. Use the regular endpoint for interactive widget workflows.

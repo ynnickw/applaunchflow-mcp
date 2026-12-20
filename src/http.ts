@@ -191,7 +191,8 @@ async function introspectToken(
   if (
     !payload.active ||
     !payload.userId ||
-    REQUIRED_SCOPES.some((scope) => !payload.scopes?.includes(scope))
+    (REQUIRED_SCOPES.some((scope) => !payload.scopes?.includes(scope)) &&
+    !(payload.scopes.includes("projects:read") && payload.scopes.every(s=>["projects:read","openid","email"].includes(s))))
   ) {
     return null;
   }
@@ -336,7 +337,7 @@ async function handleMcp(
     () =>
       createAppLaunchFlowServer(
         { baseUrl: dashboardBaseUrl(), token },
-        { hosted: true, notifyCatalogChange, compact:new URL(request.url??"/mcp","https://localhost").searchParams.get("profile")==="compact" },
+        { hosted: true, notifyCatalogChange, reader:!auth.scopes.includes("projects:write"), compact:new URL(request.url??"/mcp","https://localhost").searchParams.get("profile")==="compact" },
       ),
     {
       legacy: "stateless",

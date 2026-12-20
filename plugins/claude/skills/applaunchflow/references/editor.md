@@ -1,5 +1,7 @@
 # Preview drafts and edit saved designs
 
+For stacked titles use `set_headline` with one line per `headlineNodeIds` entry. Check `complete` and each `imageIndex` before comparing. Inspect reported missing assets. Read-only grants preview saved designs. Refresh missing tools before editing.
+
 ## Choose the right starting point
 
 - Resolve the project, variant and language from actual tool results. The project ID is called `generationId` on design tools. Keep the explicit variant for saved designs. Omit variant IDs for unsaved drafts. Check the live schemas, especially on older hosts.
@@ -9,9 +11,9 @@
 
 ## Compare unsaved screenshot drafts
 
-Inspect revisions with `preview_screenshot_set` and `projectId` plus a saved `variantId`, `draft` or complete `layout`. Resume pending jobs with only `projectId` and `previewId`. Check the JPEG across neighboring screens (up to ten). Use `preview_layout` as fallback.
+Use `preview_screenshot_set` with `projectId` and a saved `variantId`, `draft` or `layout`. Resume with only `projectId` and `previewId`.
 
-Keep each candidate in memory. Start with a complete Layout from the editing reference or copy one device layout from `get_layout`. For example, copy `mobile_layout` in `layout` in `data` and change the headline on that copy. Do not send the translation wrapper.
+For legacy drafts, copy the device layout from `get_layout` or use a complete Layout.
 
 1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
 2. Request the same zero-based `screens` for each option, up to six for the widget. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas or set it to inspect a store size.

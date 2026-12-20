@@ -226,6 +226,7 @@ const OAUTH_SECURITY_SCHEME = {
 };
 
 
+const readerTools = new Set(["get_capabilities","list_projects","get_project","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
 function securitySchemeFor(name: string) {
   if (!["inspect_store", "prepare_store_change", "apply_store_change"].includes(name))
     return OAUTH_SECURITY_SCHEME;
@@ -250,7 +251,7 @@ const GENERIC_OUTPUT_SCHEMA = {
 
 export function installToolMetadataPolicy(
   server: McpServer,
-  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean } = {},
+  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean; reader?:boolean } = {},
 ) {
   const members=new Map<string,Member>();
   const agentTools = new Set<string>();
@@ -261,6 +262,7 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
+    if(options.reader&&!readerTools.has(name))return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {
       throw new Error(`Missing tool safety annotations for ${name}`);
@@ -362,7 +364,7 @@ export function installToolMetadataPolicy(
         _meta: {
           ...existingMeta,
           ...(options.hosted
-            ? { securitySchemes: [securitySchemeFor(name)] }
+            ? { securitySchemes: [options.reader?{type:"oauth2",scopes:["projects:read"]}:securitySchemeFor(name)] }
             : {}),
         },
       } as never,

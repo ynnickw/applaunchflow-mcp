@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { renderDraft } from "./session-preview.js";
+import { renderDraft, previewAdvice } from "./session-preview.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -12,6 +12,7 @@ import { fail, ok } from "./utils.js";
 import {
   operation,
   editDocument,
+  titleGroup,
   copy,
   nodes,
   invalid,
@@ -183,7 +184,15 @@ function outline(
                 ...(n.richContent ? { text: copy(n.richContent) } : {}),
               },
         );
-      return { index, id: screen.id, elements };
+      const group = titleGroup(screen, doc.canvasWidth);
+      return {
+        index,
+        id: screen.id,
+        elements,
+        ...(group.length && !nodeId
+          ? { headlineNodeIds: group.map((n) => n.id) }
+          : {}),
+      };
     }),
   };
 }
@@ -252,17 +261,24 @@ async function present(
         "Video stills require a saved config. This revision remains unsaved.",
     });
   try {
-    const { image, ...preview } = await renderDraft(client, {
-      projectId: ref.projectId,
-      layout: s.doc,
-      device,
-      language,
-      screens: selection,
-    });
+    const { image, ...preview } = await renderDraft(
+      client,
+      {
+        projectId: ref.projectId,
+        layout: s.doc,
+        device,
+        language,
+        screens: selection,
+      },
+      data.dryRun ? undefined : ref.sessionId + ":" + ref.revision,
+    );
     const response = ok({
       ...ref,
       ...data,
       preview,
+      ...(preview.status === "failed" || preview.status === "expired"
+        ? { revisionPreserved: !data.dryRun, next: previewAdvice(preview) }
+        : {}),
       ...(preview.status === "pending"
         ? {
             next: "Resume preview_screenshot_set with only projectId and previewId. Do not repeat the edit.",
@@ -279,7 +295,13 @@ async function present(
       ],
     };
   } catch (error) {
-    const result = ok({ ...ref, ...data, preview: { status: "unavailable" } });
+    const result = ok({
+      ...ref,
+      ...data,
+      revisionPreserved: !data.dryRun,
+      preview: { status: "unavailable" },
+      next: "Retry only the preview. " + fail(error).content[0].text,
+    });
     return {
       ...result,
       content: [
@@ -383,7 +405,7 @@ export function registerDesignSessions(
     {
       title: "Edit Design",
       description:
-        "Apply a batch to an unsaved revision and return a JPEG for affected screens. Positions are canvas anchors. Text fitting is estimated. Undo/redo selects the previous/next immutable revision. Fork from any revision to branch. Video supports scene and theme patches.",
+        "Apply a batch (set_headline groups stacked title nodes in reading order unless nodeId is given) to an unsaved revision and return a JPEG for affected screens. Positions are canvas anchors. Text fitting is estimated. Undo/redo selects the previous/next immutable revision. Fork from any revision to branch. Video supports scene and theme patches.",
       inputSchema: revision.extend({
         operations: z.array(operation).min(1).max(100).optional(),
         history: z.enum(["undo", "redo"]).optional(),
@@ -470,9 +492,43 @@ export function registerDesignSessions(
           ...(compare ?? []).map((c) => ({ ...c, projectId: ref.projectId })),
         ];
         const results = await Promise.all(
-          refs.map(async (r) => present(client, r, await read(r), {}, screens)),
+          refs.map(async (r) => {
+            try {
+              return await present(client, r, await read(r), {}, screens);
+            } catch (error) {
+              if (!compare) throw error;
+              return ok({
+                preview: { status: "unavailable" },
+                next: fail(error).content[0].text,
+              });
+            }
+          }),
         );
-        return { content: results.flatMap((r) => r.content) };
+        let imageIndex = 0;
+        const items = results.map((r, i) => {
+          const data = r.structuredContent.data as Doc;
+          const image = r.content.some((block) => block.type === "image");
+          return {
+            ...refs[i],
+            label: String.fromCharCode(65 + i),
+            preview: data.preview,
+            next: data.next,
+            ...(image ? { imageIndex: imageIndex++ } : {}),
+          };
+        });
+        const summary = ok(
+          { complete: imageIndex === items.length, items },
+          "Images use zero-based imageIndex in comparison order. Only assess returned images.",
+        );
+        return {
+          ...summary,
+          content: [
+            ...summary.content,
+            ...results.flatMap((r) =>
+              r.content.filter((block) => block.type === "image"),
+            ),
+          ],
+        };
       } catch (e) {
         return fail(e);
       }

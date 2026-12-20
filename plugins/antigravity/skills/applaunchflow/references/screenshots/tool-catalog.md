@@ -4681,7 +4681,7 @@ Input schema:
 
 ## edit_design
 
-Apply a batch to an unsaved revision and return a JPEG for affected screens. Positions are canvas anchors. Text fitting is estimated. Undo/redo selects the previous/next immutable revision. Fork from any revision to branch. Video supports scene and theme patches.
+Apply a batch (set_headline groups stacked title nodes in reading order unless nodeId is given) to an unsaved revision and return a JPEG for affected screens. Positions are canvas anchors. Text fitting is estimated. Undo/redo selects the previous/next immutable revision. Fork from any revision to branch. Video supports scene and theme patches.
 
 Input schema:
 
@@ -4723,6 +4723,7 @@ Input schema:
                 "maximum": 9007199254740991
               },
               "nodeId": {
+                "description": "Omit to edit a stacked title group. Separate the lines with a newline to keep an explicit split.",
                 "type": "string",
                 "minLength": 1
               },

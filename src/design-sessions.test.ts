@@ -300,6 +300,24 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       ...second,
       compare: [{ sessionId: ref.sessionId, revision: 3 }],
     });
+    assert.equal(data(compared).complete, true);
+    assert.deepEqual(
+      data(compared).items.map((item: Doc) => [item.label, item.imageIndex]),
+      [
+        ["A", 0],
+        ["B", 1],
+      ],
+    );
+    const partial = data(
+      await b.call("preview_design", {
+        ...second,
+        compare: [{ sessionId: ref.sessionId, revision: 99 }],
+      }),
+    );
+    assert.equal(partial.complete, false);
+    assert.equal(partial.items[0].imageIndex, 0);
+    assert.equal(partial.items[1].preview.status, "unavailable");
+    assert.equal(partial.items[1].imageIndex, undefined);
     assert.equal(
       compared.content.filter((c: Doc) => c.type === "image").length,
       2,
@@ -394,4 +412,83 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
     await a.close();
     await b.close();
   }
+});
+
+test("Stacked headlines preserve reading order, separate marks and explicit targeting", () => {
+  const input: Doc = structuredClone(layout);
+  const first = input.screens[0].texts[0],
+    last = structuredClone(first);
+  last.id = "line2";
+  last.position.y += 200;
+  last.richContent.content[0].content[0].marks = [{ type: "italic" }];
+  input.screens[0].texts.unshift(last);
+  const change = {
+    action: "set_headline",
+    screen: 0,
+    text: "How old is\nyour body?",
+    autoFit: true,
+  };
+  const edit = (op: Doc) =>
+    editDocument(input, [operation.parse(op)]).doc.screens[0].texts.map(
+      (t: Doc) => t.richContent.content[0].content[0],
+    );
+  assert.deepEqual(
+    edit(change).map((r: Doc) => [r.text, r.marks[0].type]),
+    [
+      ["your body?", "italic"],
+      ["How old is", "bold"],
+    ],
+  );
+  assert.equal(
+    edit({ ...change, text: "My daily health score" })
+      .reverse()
+      .map((r: Doc) => r.text)
+      .join(" "),
+    "My daily health score",
+  );
+  assert.equal(
+    edit({ ...change, text: "Only", nodeId: "line2" })[1].text,
+    "Demo",
+  );
+  assert.throws(() => edit({ ...change, text: "Ambiguous" }));
+  last.position.y = 2000;
+  assert.throws(() => edit(change), /nodeId/);
+});
+test("Resume only the pending preview and isolate short-lived image reuse by credentials, revision and input", async () => {
+  const { renderDraft } = await import("./tools/session-preview.js");
+  const { AppLaunchFlowClient } = await import("./client/api.js");
+  const calls: Doc[] = [];
+  const client = new AppLaunchFlowClient({
+    baseUrl: "https://test.invalid",
+    token: "a",
+  });
+  const previewId = "a".repeat(64);
+  client.renderScreenshotPreview = async (body) => {
+    calls.push(body);
+    return calls.length < 5
+      ? { status: "pending", previewId }
+      : { status: "ready", previewId, image: "/9j/2Q==", screens: [0] };
+  };
+  const run = (key = "one", screens = [0]) =>
+    renderDraft(client, { projectId, layout, screens }, key, async () => {});
+  assert.equal((await run()).status, "ready");
+  assert.equal(calls.length, 5);
+  for (const poll of calls.slice(1))
+    assert.deepEqual(poll, { projectId, previewId });
+  await run();
+  assert.equal(calls.length, 5);
+  await run("two");
+  await run("one", [1]);
+  client.credentials.token = "b";
+  await run();
+  assert.equal(calls.length, 8);
+  client.renderScreenshotPreview = async () => ({
+    status: "failed",
+    previewId,
+    reason: "asset_unavailable",
+    elementId: "lab",
+    screen: 0,
+    assetType: "sticker",
+  });
+  assert.equal((await run("failed")).elementId, "lab");
 });

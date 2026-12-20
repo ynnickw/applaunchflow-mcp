@@ -1,3 +1,4 @@
+import { previewAdvice } from "./session-preview.js";
 import {
   browserPreviewInstructions,
   browserPreviewLink,
@@ -176,12 +177,17 @@ export function registerScreenshotExtraTools(
               ],
             };
           }
-          if (result.status !== "pending")
-            throw new Error(
-              result.status === "expired"
-                ? "Preview expired. Request a fresh preview."
-                : "Preview failed. Check assets or retry with fewer screens. No design was changed.",
-            );
+          if (result.status !== "pending") {
+            const failure = fail(new Error(previewAdvice(result)));
+            const { status, reason, screen, elementId, assetType } = result;
+            return {
+              ...failure,
+              structuredContent: {
+                ...failure.structuredContent,
+                preview: { status, reason, screen, elementId, assetType },
+              },
+            };
+          }
           if (Date.now() >= deadline)
             return ok(
               { status: "pending", projectId: args.projectId, previewId: id },
