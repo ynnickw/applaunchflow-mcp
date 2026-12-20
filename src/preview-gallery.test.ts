@@ -63,3 +63,42 @@ test("resuming a pending edit exposes only preview identifiers, never operations
   assert.equal(row.previewId, "p");
   assert.ok(!JSON.stringify(result).includes("private copy"));
 });
+
+test("reversed same-session inputs compare chronologically without reassigning JPEGs or revision labels", () => {
+  const items = [2, 1].map((revision, imageIndex) => ({
+    revision,
+    imageIndex,
+    sessionId: "s",
+    target: { variantId: "v" },
+    preview: { status: "ready", screens: [0] },
+  }));
+  const content = ["edited", "original"].map((data) => ({
+    type: "image",
+    mimeType: "image/jpeg",
+    data,
+  }));
+  const result = galleryResult(
+    "preview_design",
+    { content, structuredContent: { data: { items } } },
+    { projectId: "p" },
+  ) as any;
+  assert.deepEqual(
+    result._meta.previewGallery.rows.map((r: any) => [
+      r.label,
+      r.image,
+      r.revision,
+    ]),
+    [
+      ["Before", "original", 1],
+      ["After", "edited", 2],
+    ],
+  );
+  assert.deepEqual(
+    result.structuredContent.previewManifest.rows.map((r: any) => r.imageIndex),
+    [1, 0],
+  );
+  assert.deepEqual(
+    items.map((r) => r.revision),
+    [2, 1],
+  );
+});

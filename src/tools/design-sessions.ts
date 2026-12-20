@@ -492,6 +492,8 @@ export function registerDesignSessions(
           ref,
           ...(compare ?? []).map((c) => ({ ...c, projectId: ref.projectId })),
         ];
+        if (refs.every((r) => r.sessionId === ref.sessionId))
+          refs.sort((a, b) => a.revision - b.revision);
         const results = await Promise.all(
           refs.map(async (r) => {
             try {

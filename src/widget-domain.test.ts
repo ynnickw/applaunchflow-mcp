@@ -39,7 +39,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
     const widgets = resources.filter(
       (resource) => resource.mimeType === MCP_APP_MIME_TYPE,
     );
-    assert.equal(widgets.length, 15);
+    assert.equal(widgets.length, 17);
     assert.ok(
       widgets.some((widget) => widget.uri.endsWith("layout-result-v11.html")),
     );

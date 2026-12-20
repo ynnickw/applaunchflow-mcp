@@ -332,6 +332,20 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       compare: [{ sessionId: ref.sessionId, revision: 3 }],
     });
     assert.equal(data(compared).complete, true);
+    const reversed = await b.call("preview_design", {
+      ...second,
+      revision: 3,
+      compare: [{ sessionId: ref.sessionId, revision: 2 }],
+    });
+    assert.deepEqual(
+      data(reversed).items.map((item: Doc) => [item.revision, item.imageIndex]),
+      [[2, 0], [3, 1]],
+    );
+    assert.equal(reversed._meta.previewGallery.rows[1].revision, 3);
+    assert.deepEqual(
+      reversed.structuredContent.previewManifest.rows.map((row: Doc) => row.label),
+      ["Before", "After"],
+    );
     assert.deepEqual(
       compared._meta.previewGallery.rows.map((r: Doc) => [r.label, r.revision]),
       [

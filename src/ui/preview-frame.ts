@@ -1,13 +1,10 @@
 type Row = {
   label: string;
-  revisionRef?: Envelope;
   revision?: number;
   image?: string;
   screens?: number[];
   state: string;
   note?: string;
-  projectId?: string;
-  previewId?: string;
 };
 type Gallery = {
   saved?: Envelope;
@@ -19,8 +16,6 @@ type Envelope = Record<string, any>;
 const root = document.getElementById("root")!;
 let gallery: Gallery | undefined,
   selected = -1,
-  zoom = 1,
-  sliding = false,
   seq = 1;
 const pending = new Map<number, (v: Envelope) => void>();
 const send = (message: Envelope) => {
@@ -37,16 +32,38 @@ function el<K extends keyof HTMLElementTagNameMap>(
   parent.append(node);
   return node;
 }
-function button(
+type Choice = { value: string; label: string };
+declare const PreviewDropdown: {
+  mount(
+    container: HTMLElement,
+    props: {
+      label: string;
+      value: string;
+      placeholder: string;
+      options: Choice[];
+      onChange: (value: string) => void;
+    },
+  ): { update: (options: Choice[]) => void; dispose: () => void };
+};
+const menus: Array<() => void> = [];
+function dropdown(
   box: HTMLElement,
-  title: string,
-  action: () => void,
-  pressed?: boolean,
+  label: string,
+  value: string,
+  options: Choice[],
+  onChange: (value: string) => void,
 ) {
-  const b = el("button", box, title);
-  b.onclick = action;
-  if (pressed !== undefined) b.setAttribute("aria-pressed", String(pressed));
-  return b;
+  const host = el("div", box);
+  host.className = "min-w-0 max-w-full";
+  const menu = PreviewDropdown.mount(host, {
+    label,
+    value,
+    placeholder: label,
+    options,
+    onChange,
+  });
+  menus.push(menu.dispose);
+  return { host, update: menu.update };
 }
 function valid(image?: string) {
   return (
@@ -63,221 +80,95 @@ function label(r: Row) {
 function render() {
   if (!gallery) return;
   const { rows } = gallery;
+  for (const dispose of menus.splice(0)) dispose();
   root.replaceChildren();
   const header = el("header", root);
-  el("strong", header, rows.length > 1 ? "Compare designs" : label(rows[0]));
-  const nav = el("nav", header);
-  const pair =
-    rows.length === 2 &&
-    rows.every((r) => valid(r.image)) &&
-    JSON.stringify(rows[0].screens) === JSON.stringify(rows[1].screens);
-  if (!pair) sliding = false;
-  const choose = (slide: boolean) => {
-    sliding = slide;
-    zoom = 1;
-    render();
-  };
-  if (pair) {
-    button(nav, "Side by side", () => choose(false), !sliding);
-    button(nav, "Slider", () => choose(true), sliding);
-  }
-  if (rows.some((r) => valid(r.image))) {
-    button(
-      nav,
-      "Fit",
-      () => {
-        zoom = 1;
-        render();
-      },
-      zoom === 1,
-    );
-    button(
-      nav,
-      zoom === 1 ? "Zoom in" : zoom + "×",
-      () => {
-        zoom = zoom === 1 ? 2 : zoom === 2 ? 4 : 1;
-        render();
-      },
-      zoom > 1,
-    ).ariaLabel = "Change zoom";
-  }
-  const controls = el("section", root);
+  header.className = "justify-between border-b border-slate-200 px-4 py-2";
+  const controls = el("section", header);
+  if (rows.length === 1 && !gallery.saved)
+    el("strong", controls, label(rows[0])).className =
+      "text-base font-bold tracking-tight";
   const screens = rows.find((r) => r.screens?.length)?.screens;
   const same = rows.every(
     (r) => JSON.stringify(r.screens) === JSON.stringify(screens),
   );
   if (screens && screens.length > 1 && same) {
-    const choice = el("select", controls);
-    choice.ariaLabel = "Select screen";
-    choice.add(new Option("Full set", "-1"));
-    screens.forEach((n, i) =>
-      choice.add(new Option("Screen " + (n + 1), String(i))),
+    dropdown(
+      controls,
+      "Select screen",
+      String(selected),
+      [
+        { value: "-1", label: "Full set" },
+        ...screens.map((n, i) => ({
+          value: String(i),
+          label: "Screen " + (n + 1),
+        })),
+      ],
+      (value) => {
+        selected = Number(value);
+        render();
+      },
     );
-    choice.value = String(selected);
-    choice.onchange = () => {
-      selected = Number(choice.value);
-      zoom = 1;
-      render();
-    };
   }
   if (gallery.saved && rows[0].state === "ready")
     savedControls(controls, gallery.saved);
+  if (!controls.childElementCount) header.remove();
   const main = el("main", root);
+  main.className = "bg-slate-50 px-4 py-2 gap-3";
   const stacked =
     (selected < 0 && rows.some((r) => (r.screens?.length ?? 0) > 1)) ||
     (rows.length === 3 && innerWidth < 520);
-  main.style.setProperty(
-    "--cols",
-    String(sliding || stacked ? 1 : rows.length),
-  );
-  const views: HTMLElement[] = [];
-  for (const row of sliding ? [rows[0]] : rows) {
+  main.style.setProperty("--cols", String(stacked ? 1 : rows.length));
+  for (const row of rows) {
     const fig = el("figure", main);
     if (rows.length > 1)
-      el(
-        "figcaption",
-        fig,
-        sliding ? rows.map(label).join("  /  ") : label(row),
-      );
+      el("figcaption", fig, label(row)).className =
+        "text-center text-xs font-semibold text-slate-600 mb-2";
     if (!valid(row.image)) {
-      const message = el(
+      el(
         "p",
         fig,
         row.state === "pending"
-          ? "Preview is still rendering."
+          ? "Preview is still rendering. Ask in chat to check again."
           : (row.note ??
               (row.state === "no-preview"
                 ? "No preview requested."
                 : "Preview unavailable. Request the preview again.")),
       );
-      if (row.state === "pending" && row.previewId && row.projectId)
-        button(message, "Check preview", () => resume(row, message));
       continue;
     }
-    const view = el("div", fig);
-    view.className = "view";
-    view.tabIndex = 0;
-    view.ariaLabel = label(row);
-    views.push(view);
-    const stage = el("div", view);
+    const stage = el("div", fig);
     stage.className = "stage";
-    stage.style.width = zoom * 100 + "%";
+    stage.style.setProperty("--ratio", "0.46");
     const count = selected >= 0 && same ? (screens?.length ?? 1) : 1;
     stage.style.overflow = "hidden";
-    const add = (r: Row) => {
-      const img = el("img", stage);
-      if (count > 1) {
-        img.style.width = count * 100 + "%";
-        img.style.marginLeft = -selected * 100 + "%";
-        img.style.borderRadius = "0";
-      }
-      img.alt =
-        label(r) +
-        (r.screens?.length
-          ? " · Screens " + r.screens.map((i) => i + 1).join(", ")
-          : "");
-      img.onerror = () => {
-        stage.replaceChildren();
-        el(
-          "p",
-          stage,
-          "The image could not be displayed. Request a fresh preview.",
-        );
-      };
-      img.onload = () => {
-        if (r === row)
-          stage.style.maxWidth =
-            Math.round(
-              (img.naturalWidth / img.naturalHeight / count) *
-                (innerWidth <= 485 ? 378 : 438) *
-                zoom,
-            ) + "px";
-      };
-      img.src = "data:image/jpeg;base64," + r.image;
-      return img;
-    };
-    add(row);
-    if (sliding) {
-      const mask = el("div", stage);
-      mask.className = "top";
-      mask.style.overflow = "hidden";
-      mask.append(add(rows[1]));
-      el("div", stage).className = "divider";
-      const input = el("input", fig);
-      input.type = "range";
-      input.value = "50";
-      input.ariaLabel = "Comparison position";
-      input.oninput = () => stage.style.setProperty("--cut", input.value + "%");
+    const img = el("img", stage);
+    if (count > 1) {
+      img.style.width = count * 100 + "%";
+      img.style.marginLeft = -selected * 100 + "%";
+      img.style.borderRadius = "0";
     }
-  }
-  for (const view of views)
-    view.onscroll = () => {
-      for (const other of views)
-        if (other !== view) {
-          other.scrollLeft = view.scrollLeft;
-          other.scrollTop = view.scrollTop;
-        }
+    img.alt =
+      label(row) +
+      (row.screens?.length
+        ? " · Screens " + row.screens.map((i) => i + 1).join(", ")
+        : "");
+    img.onerror = () => {
+      stage.replaceChildren();
+      el(
+        "p",
+        stage,
+        "The image could not be displayed. Request a fresh preview.",
+      );
     };
-  const footer = el("footer", root);
-  const last = rows.at(-1)!;
-  const ref = last.revisionRef;
-  if (ref && valid(last.image) && rows.every((r) => valid(r.image))) {
-    const save = button(footer, "Request save · r" + last.revision, () => {
-      save.disabled = true;
-      const prompt =
-        "Review this private revision with me and ask for confirmation before saving. " +
-        JSON.stringify(ref);
-      const api = (window as any).openai;
-      if (api?.sendFollowUpMessage)
-        Promise.resolve()
-          .then(() => api.sendFollowUpMessage({ prompt }))
-          .catch(() => {
-            save.textContent = "Ask in chat to save r" + last.revision;
-          });
-      else
-        send({
-          id: ++seq,
-          method: "ui/message",
-          params: { role: "user", content: [{ type: "text", text: prompt }] },
-        });
-      save.textContent = "Confirm in chat · r" + last.revision;
-    });
+    img.onload = () => {
+      stage.style.setProperty(
+        "--ratio",
+        String(img.naturalWidth / img.naturalHeight / count),
+      );
+    };
+    img.src = "data:image/jpeg;base64," + row.image;
   }
-  const target = ref?.target ?? gallery.saved;
-  if (target) {
-    const url = new URL(
-      target.kind === "graphics" ? "/graphics" : "/editor",
-      document.querySelector<HTMLMetaElement>(
-        'meta[name="applaunchflow-mcp-asset-origin"]',
-      )?.content ?? document.baseURI,
-    );
-    for (const key of ["variantId", "language", "device", "format"])
-      if (target[key]) url.searchParams.set(key, target[key]);
-    url.searchParams.set("projectId", ref?.projectId ?? target.projectId);
-    button(footer, "Open saved design", () => {
-      const api = (window as any).openai;
-      if (api?.openExternal) api.openExternal({ href: url.href });
-      else
-        send({ id: ++seq, method: "ui/open-link", params: { url: url.href } });
-    });
-  }
-  el(
-    "span",
-    footer,
-    [
-      gallery.language,
-      gallery.device,
-      selected >= 0 && screens
-        ? "Screen " + (screens[selected] + 1)
-        : screens?.length && same
-          ? (screens.length === 1 ? "Screen " : "Screens ") +
-            screens.map((i) => i + 1).join(", ")
-          : "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  );
-  el("span", footer, "AppLaunchFlow");
 }
 function parse(value: Envelope): Gallery | undefined {
   if (!value) return;
@@ -333,21 +224,7 @@ function receive(value: Envelope) {
     return;
   gallery = result;
   selected = -1;
-  zoom = 1;
-  sliding = false;
   render();
-}
-function resume(row: Row, message: HTMLElement) {
-  const args = { projectId: row.projectId, previewId: row.previewId };
-  message.textContent = "Checking preview…";
-  const done = (result: Envelope) => {
-    const next = parse(result)?.rows[0];
-    if (next) {
-      Object.assign(row, next, { label: row.label, revision: row.revision });
-      render();
-    } else message.textContent = "Resume the pending preview in chat.";
-  };
-  call("preview_screenshot_set", args, done);
 }
 function call(name: string, args: Envelope, done: (result: Envelope) => void) {
   const id = ++seq;
@@ -369,7 +246,7 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
     const previous = gallery;
     status.textContent = "Loading…";
     controls
-      .querySelectorAll("select,button")
+      .querySelectorAll("button")
       .forEach((e) => e.setAttribute("disabled", ""));
     const { compact, ...target } = saved;
     call("preview_screenshot_set", { ...target, ...changes }, (result) => {
@@ -390,44 +267,78 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
       }
     });
   };
-  const device = el("select", controls);
-  device.ariaLabel = "Device";
-  for (const d of ["phone", "tablet", "desktop"])
-    device.add(new Option(d[0].toUpperCase() + d.slice(1), d));
-  device.value = saved.device ?? "phone";
-  device.onchange = () =>
-    show({ device: device.value, displaySize: undefined });
-  const languages = button(controls, saved.language ?? "Language", () => {
-    languages.disabled = true;
+  dropdown(
+    controls,
+    "Device",
+    saved.device ?? "phone",
+    ["phone", "tablet", "desktop"].map((value) => ({
+      value,
+      label: value[0].toUpperCase() + value.slice(1),
+    })),
+    (device) => show({ device, displaySize: undefined }),
+  );
+  const names = new Intl.DisplayNames(["en"], { type: "language" });
+  function languageName(code: string) {
+    if (code === "default") return "Source";
+    try {
+      return names.of(code.replaceAll("_", "-")) ?? code;
+    } catch {
+      return code;
+    }
+  }
+  const current = saved.language ?? "";
+  const initial = current
+    ? [{ value: current, label: languageName(current) }]
+    : [];
+  const languages = dropdown(
+    controls,
+    "Language",
+    current,
+    initial,
+    (language) => {
+      if (language && language !== current) show({ language });
+    },
+  );
+  let requested = false;
+  function loadLanguages() {
+    if (requested) return;
+    requested = true;
+    languages.update([{ value: "", label: "Loading…" }]);
     const input = { generationId: saved.projectId, variantId: saved.variantId };
     call(
       saved.compact ? "read_design" : "list_translations",
       saved.compact ? { action: "list_translations", input } : input,
       (r) => {
+        if (!languages.host.isConnected) return;
         const data = r?.structuredContent?.data ?? r?.data;
         const list = data?.translations ?? data;
-        const options = Array.isArray(list)
+        const codes: string[] = Array.isArray(list)
           ? list
               .map((t) => (typeof t === "string" ? t : t?.language))
-              .filter(Boolean)
+              .filter((v) => typeof v === "string" && v)
           : [];
-        if (!options.length) {
-          languages.disabled = false;
-          status.textContent = "Ask in chat for another language.";
-          return;
-        }
-        const selector = el("select", controls);
-        selector.ariaLabel = "Language";
-        selector.add(new Option("Language", ""));
-        for (const l of options) selector.add(new Option(l, l));
-        selector.value = saved.language ?? "";
-        languages.remove();
-        selector.onchange = () => {
-          if (selector.value) show({ language: selector.value });
-        };
+        requested = codes.length > 0;
+        languages.update(
+          requested
+            ? [...new Set([current, ...codes].filter(Boolean))].map(
+                (value) => ({ value, label: languageName(value) }),
+              )
+            : [{ value: "", label: "Unavailable" }],
+        );
+        status.textContent = requested
+          ? ""
+          : "Ask in chat for another language.";
       },
     );
-  });
+  }
+  languages.host.addEventListener("click", loadLanguages, true);
+  languages.host.addEventListener(
+    "keydown",
+    (event) => {
+      if (["ArrowDown", "ArrowUp"].includes(event.key)) loadLanguages();
+    },
+    true,
+  );
 }
 function globals() {
   receive((window as any).openai);
