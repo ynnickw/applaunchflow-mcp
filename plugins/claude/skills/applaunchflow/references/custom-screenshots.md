@@ -1,7 +1,7 @@
 # Custom store screenshots
 
 <!-- hosted-flow -->
-Check get_capabilities. Allow handheld overflow across seams. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
+Check get_capabilities. Choose framing for the benefit. Use a hand when grip, scale or a gesture adds meaning. Allow handheld overflow across seams when a hand crosses an edge and preview both sides. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
 <!-- /hosted-flow -->
 
 Use this route for an original composition, an illustrated set, a design based
@@ -11,22 +11,12 @@ to a saved variant and localization. A custom draft does not need a picker.
 
 ## Decide what the first three screens should prove
 
-1. Resolve the project, language and devices. Read `get_editing_reference` for
-   `screenshots`. Use `list_source_screenshots` and `view_screenshot` to inspect
-   the real UI. Identify the payoff, the action and the result. Give each
-   capture one job. Keep private content and unverified metrics out of the set.
-2. Pick a visual idea from the product. A bird guide might use field notes,
-   fine rules and a specimen portrait. A recording tool might use time marks,
-   condensed type and a single enlarged waveform. Carry one motif, a type
-   pairing and a color from the UI through the set. Alternate a bold opening,
-   a readable device view, a close detail and a quieter final benefit.
-3. For a gallery draft, call `compose_screenshot_layout` with `{}`. Choose
-   by visual fit and available assets. For a named example, match
-   `galleryExample` to its direction ID (Rook uses `field-guide`). Call again with
-   just `direction` to get a brief for its five panels. Use the brief as a
-   starting point. Change the copy, rhythm, colors and emphasis to suit the app.
-   Keep real UI prominent, especially on the first screen. If a cover needs
-   unavailable art, lead with a device panel or choose another direction.
+Infer the brief from the product. Read `get_editing_reference` for screenshots,
+`list_source_screenshots` and `view_screenshot`. Show real UI without private
+data or unsupported claims. Connect panels through story, type, color or a
+shared scene. Each must work alone. No effect is required.
+For gallery examples use `compose_screenshot_layout` with {}, then the
+matching direction for a brief. Adapt it freely.
 
 ## Art direction
 
@@ -72,24 +62,26 @@ Artwork is optional. Inspect get_project_artwork before starting its four-image 
   botanical ink-and-wash study of a basil stem, entire silhouette visible,
   square, plain white background, no shadow or lettering.” For a circular
   mask, keep the subject inside the middle two thirds of the square.
-- Inspect the asset, then upload it as an illustration. Hosted transfers use
+- Inspect the asset and choose its role below. Hosted transfers use
   an authorized HTTPS source or base64 with a filename. Local paths require
-  a local transport. Bind the returned `illustrations/` path to the slot.
+  a local transport. Use the project path returned by the tool.
   Never pass a signed URL or invent a storage path. For a preview-only request
   without upload permission, use existing assets and built-in annotations.
 
+Choose `upload_asset` fileType by role. Use background for one backdrop,
+panorama for a shared scene and illustration for a movable subject. In raw
+previews use `backgroundImage: {url:"", storagePath:path}` on the screen or
+`panoramaBackground: {imageUrl:"", storagePath:path}` on the layout. Check
+screenIds, masking gradients, contrast and both sides of seams. Keep attribution.
+
 ## Choose the frame and detail
 
-Start with a device model and matching finish from `3d_devices`. For a front
-view use zero XYZ rotations. Use calibrated handhelds or frameless crops only
-when appropriate. Do not create Classic frames via `flat`, left or right
-presets. For a copied layout, check conversion warnings and inspect every
-changed pose. Keep the original saved variant untouched during exploration.
+Choose model3D and finish from 3d_devices. Use zero rotations for front views.
+Compare a hand with a clean device if fingers take space. If a key detail
+is tiny, compare cropping closer with a linked magnifier above the device.
+Measure the complete label and value on the capture for suggest_magnifier.
+Keep whichever reads better at store size. Check again after pose changes.
 
-Use `spotlights_and_effects` to highlight one meaningful UI detail. Measure
-the source rectangle on the real capture in normalized coordinates. Link
-the magnifier to that device, give it a higher z-index and check the crop
-against the surrounding UI. A flat spotlight can sit above a 3D phone.
 For multiple creative directions, follow the [editor guide](editor.md)
 to review each contact sheet before choosing a layout.
 

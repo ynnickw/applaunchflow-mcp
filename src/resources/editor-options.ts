@@ -131,6 +131,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     dependencies: [
       "model3D and handheld are alternatives: setting a handheld pose clears model3D.",
       "Pick the pose by orientation (lean-left, upright, lean-right, top-hanging) and keep fingertips off the UI you want noticed.",
+      "Compare visible UI at store size. Keep the hand if the gesture, scale or context helps explain the benefit.",
       "After a pose change re-check magnifier sourceRegion and nearby text: the visible screen area moves.",
       "Mirror a pose (-mirrored) to point the device towards the headline.",
     ],
@@ -207,6 +208,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       "Omit presentation (perspective) for a spotlight bound to an angled device; \"flat\" ignores the device angle.",
       "detachedSource requires presentation \"flat\"; connector only works without detachedSource.",
       "fadeBottom only applies to flat cards.",
+      "Measure on the capture with suggest_magnifier. Link screenshotId, set rotation 0, place above the device and compare against a larger device alone.",
       "Keep the card off the headline and off the UI it explains; re-check after moving or re-posing the device.",
     ],
     presets: [
@@ -348,7 +350,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       backgroundColor: "Solid background.",
       backgroundGradient: "{type: linear|radial, colors[], direction} background.",
       colorRefs: "Theme links for backgroundColor / gradient stops.",
-      backgroundImage: "{url, storagePath, blur, ...}; use storagePath.",
+      backgroundImage: "Single-screen backdrop. Use upload_asset fileType background. In raw preview drafts set url to the empty string and storagePath to the project path. Use panoramaBackground for a shared scene.",
     },
     internal: {
       autoFitGeometry: "Editor fit cache. Leave untouched.",
@@ -380,7 +382,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     summary: "One image spanning all (or selected) screens.",
     symbols: ["PanoramaBackground"],
     fields: {
-      imageUrl: "Legacy; use storagePath.",
+      imageUrl: "Set to the empty string in raw preview drafts. Use storagePath from upload_asset fileType panorama or an imported photo.",
       storagePath: "Project-relative image (import_stock_photo or upload_asset).",
       verticalOffset: "Vertical shift of the image.",
       fitMode: "How the image fills the strip.",

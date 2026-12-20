@@ -53,7 +53,9 @@ When project imports are in scope, provide the exact provider and
 For a draft, use a `panoramaBackground` update operation on
 `compose_screenshot_layout`. For saved work use `transform_layout` for
 screenshots or `transform_graphics` for social formats after reading the target.
-Set `imageUrl` and `storagePath` to the returned project path. Choose actual
+For that update operation set `imageUrl` and `storagePath` to the returned
+project path. For a raw screenshot preview layout keep the path in `storagePath`
+and set `imageUrl` to an empty string. Choose actual
 `screenIds` from this layout, or omit them for all screens. Check the affected
 screens for existing background images or gradients that hide the panorama.
 Inspect fit, vertical offset, contrast and seams across adjacent screens.

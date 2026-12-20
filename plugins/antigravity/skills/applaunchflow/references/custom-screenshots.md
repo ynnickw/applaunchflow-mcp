@@ -1,7 +1,7 @@
 # Custom store screenshots
 
 <!-- hosted-flow -->
-Check get_capabilities. Allow handheld overflow across seams. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
+Check get_capabilities. Choose framing for the benefit. Use a hand when grip, scale or a gesture adds meaning. Allow handheld overflow across seams when a hand crosses an edge and preview both sides. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
 <!-- /hosted-flow -->
 
 Use this route for an original composition, an illustrated set, a design based
@@ -11,15 +11,20 @@ to a saved variant and localization. A custom draft does not need a picker.
 
 ## Decide what the first three screens should prove
 
+When the brief is open, infer a direction from the product. Ask only about
+missing facts that affect the result. Find the detail that makes each promise
+credible. Try different ways to lead, such as a striking result, an interaction
+or a human moment. Look at the strip and each panel alone. A visual connection
+can come from typography, color, alignment, a shared scene or the progression
+of the story. A quiet, consistent sequence can work. No effect is required.
+
+
 1. Resolve the project, language and devices. Read `get_editing_reference` for
    `screenshots`. Use `list_source_screenshots` and `view_screenshot` to inspect
    the real UI. Identify the payoff, the action and the result. Give each
    capture one job. Keep private content and unverified metrics out of the set.
-2. Pick a visual idea from the product. A bird guide might use field notes,
-   fine rules and a specimen portrait. A recording tool might use time marks,
-   condensed type and a single enlarged waveform. Carry one motif, a type
-   pairing and a color from the UI through the set. Alternate a bold opening,
-   a readable device view, a close detail and a quieter final benefit.
+2. Let the product suggest a visual idea. A recording app might enlarge a
+   waveform, while a bird guide could lead with a specimen portrait.
 3. For a gallery draft, call `compose_screenshot_layout` with `{}`. Choose
    by visual fit and available assets. For a named example, match
    `galleryExample` to its direction ID (Rook uses `field-guide`). Call again with
@@ -138,24 +143,52 @@ Use a consistent character, palette and style across scenes. Reuse the first cho
   botanical ink-and-wash study of a basil stem, entire silhouette visible,
   square, plain white background, no shadow or lettering.” For a circular
   mask, keep the subject inside the middle two thirds of the square.
-- Inspect the asset, then upload it as an illustration. Hosted transfers use
+- Inspect the asset and choose its role below. Hosted transfers use
   an authorized HTTPS source or base64 with a filename. Local paths require
-  a local transport. Bind the returned `illustrations/` path to the slot.
+  a local transport. Use the project path returned by the tool.
   Never pass a signed URL or invent a storage path. For a preview-only request
   without upload permission, use existing assets and built-in annotations.
+
+### Choose the layer by what should move together
+
+Reuse existing assets from `list_assets`. For new artwork choose `upload_asset`
+fileType by purpose. A generated image can serve any of these roles.
+
+- One backdrop: use `background` and the screen's `backgroundImage` for native
+  crop and blur. Plain color or a native gradient may be enough.
+- A continuous scene: use one wide `panorama` and layout `panoramaBackground`.
+  Plan the crop for the combined aspect ratio. Select actual `screenIds` in
+  layout order or omit for all. Check for masking screen images or gradients.
+  Keep faces and focal details clear of seams. Review both neighbors together.
+- A subject, cutout or overlay that needs independent positioning, effects or
+  stacking: use `illustration` and bind its path to the illustration node.
+  Keep real UI, editable headlines and devices out of generated backgrounds.
+
+For raw screenshot preview layouts use `backgroundImage: {url: "", storagePath: path}`
+or `panoramaBackground: {imageUrl: "", storagePath: path}`. Use the returned
+project path for `path`. Retain attribution. See [editor operations](editor.md)
+for applying these to a template or existing design.
 
 ## Choose the frame and detail
 
 Start with a device model and matching finish from `3d_devices`. For a front
-view use zero XYZ rotations. Use calibrated handhelds or frameless crops only
-when appropriate. Do not create Classic frames via `flat`, left or right
+view use zero XYZ rotations. A hand can explain a gesture, scale or real use. Compare the
+visible UI against a clean device or frameless crop if fingers take space.
+For a hand crossing a seam, enable overflow and check both screens. Do not create Classic frames via `flat`, left or right
 presets. For a copied layout, check conversion warnings and inspect every
 changed pose. Keep the original saved variant untouched during exploration.
 
-Use `spotlights_and_effects` to highlight one meaningful UI detail. Measure
-the source rectangle on the real capture in normalized coordinates. Link
-the magnifier to that device, give it a higher z-index and check the crop
-against the surrounding UI. A flat spotlight can sit above a 3D phone.
+At store size, can you see the evidence for the headline? If a small control,
+result or chart matters, try a larger crop or a native magnifier. For example,
+a weekly tally may explain a challenge better than enlarging the whole phone.
+Measure a complete detail including units on the actual capture. Give
+`suggest_magnifier` the pixel crop, dimensions of the image measured, device
+`screenshotId` and target width in canvas units. Inspect `spotlights_and_effects`
+and `get_editor_options` for styling. Place the linked node above the device
+with perspective and rotation 0. Check the projected position after pose
+changes. Compare with the unmodified view at the same size. Drop the callout
+if it repeats readable UI, obscures context or draws attention away from the point.
+
 For multiple creative directions, follow the [editor guide](editor.md)
 to review each contact sheet before choosing a layout.
 
