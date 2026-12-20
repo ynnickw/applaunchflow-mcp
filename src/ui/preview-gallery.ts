@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { loadPickerBundle } from "./picker-bundle.js";
 import { readFile } from "node:fs/promises";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -192,7 +193,7 @@ export function registerGallery(server: McpServer, baseUrl: string) {
               text: composePickerHtml(
                 origin,
                 "Screenshot preview",
-                script,
+                (await dropdownScript()) + "\n" + script,
                 (await loadPickerBundle("project-list")).style + styles,
               ),
               _meta: widgetResourceMetadata(origin, description),
@@ -203,18 +204,23 @@ export function registerGallery(server: McpServer, baseUrl: string) {
     );
   }
 }
+let dropdown: Promise<string> | undefined;
+function dropdownScript() {
+  return (dropdown ??= readFile(
+    new URL("../../picker-release/preview-dropdown.js.gz", import.meta.url),
+  ).then((bytes) => gunzipSync(bytes).toString("utf8")));
+}
 const styles = `
+section{width:100%}
 header,section{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 small:empty{display:none}
-button,select{cursor:pointer}
+button{cursor:pointer}
 button:disabled{cursor:default}
-select,section button{max-width:100%;min-width:0;font-size:14px;font-weight:500;color:var(--color-slate-600);padding:6px 4px;border-radius:8px}
-select:hover,section button:hover{background:var(--color-slate-100)}
 :focus-visible{outline:2px solid var(--color-blue-500);outline-offset:-2px}
-main{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
+main{max-height:320px;overflow-y:auto;display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
 figure{min-width:0}
-.stage{position:relative;margin:auto;border-radius:8px}
+.stage{max-width:calc(var(--ratio) * 240px);position:relative;margin:auto;border-radius:8px}
 .stage img{display:block;width:100%;height:auto;max-width:none}
 p{padding:16px;text-align:center;color:var(--color-slate-600);overflow-wrap:anywhere}
-@media(max-width:485px){header{padding:8px 12px}main{padding:12px;gap:8px}select,section button{font-size:12px}}
+@media(max-width:485px){.stage{max-width:calc(var(--ratio) * 210px)}header{padding:8px 12px}main{padding:8px 12px;gap:8px}section button{font-size:12px;padding-inline:8px;gap:4px}}
 `;

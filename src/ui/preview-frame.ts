@@ -32,10 +32,38 @@ function el<K extends keyof HTMLElementTagNameMap>(
   parent.append(node);
   return node;
 }
-function button(box: HTMLElement, title: string, action: () => void) {
-  const b = el("button", box, title);
-  b.onclick = action;
-  return b;
+type Choice = { value: string; label: string };
+declare const PreviewDropdown: {
+  mount(
+    container: HTMLElement,
+    props: {
+      label: string;
+      value: string;
+      placeholder: string;
+      options: Choice[];
+      onChange: (value: string) => void;
+    },
+  ): { update: (options: Choice[]) => void; dispose: () => void };
+};
+const menus: Array<() => void> = [];
+function dropdown(
+  box: HTMLElement,
+  label: string,
+  value: string,
+  options: Choice[],
+  onChange: (value: string) => void,
+) {
+  const host = el("div", box);
+  host.className = "min-w-0 max-w-full";
+  const menu = PreviewDropdown.mount(host, {
+    label,
+    value,
+    placeholder: label,
+    options,
+    onChange,
+  });
+  menus.push(menu.dispose);
+  return { host, update: menu.update };
 }
 function valid(image?: string) {
   return (
@@ -52,9 +80,10 @@ function label(r: Row) {
 function render() {
   if (!gallery) return;
   const { rows } = gallery;
+  for (const dispose of menus.splice(0)) dispose();
   root.replaceChildren();
   const header = el("header", root);
-  header.className = "justify-between border-b border-slate-200 px-4 py-3";
+  header.className = "justify-between border-b border-slate-200 px-4 py-2";
   const controls = el("section", header);
   if (rows.length === 1 && !gallery.saved)
     el("strong", controls, label(rows[0])).className =
@@ -64,23 +93,28 @@ function render() {
     (r) => JSON.stringify(r.screens) === JSON.stringify(screens),
   );
   if (screens && screens.length > 1 && same) {
-    const choice = el("select", controls);
-    choice.ariaLabel = "Select screen";
-    choice.add(new Option("Full set", "-1"));
-    screens.forEach((n, i) =>
-      choice.add(new Option("Screen " + (n + 1), String(i))),
+    dropdown(
+      controls,
+      "Select screen",
+      String(selected),
+      [
+        { value: "-1", label: "Full set" },
+        ...screens.map((n, i) => ({
+          value: String(i),
+          label: "Screen " + (n + 1),
+        })),
+      ],
+      (value) => {
+        selected = Number(value);
+        render();
+      },
     );
-    choice.value = String(selected);
-    choice.onchange = () => {
-      selected = Number(choice.value);
-      render();
-    };
   }
   if (gallery.saved && rows[0].state === "ready")
     savedControls(controls, gallery.saved);
   if (!controls.childElementCount) header.remove();
   const main = el("main", root);
-  main.className = "bg-slate-50 p-4 gap-3";
+  main.className = "bg-slate-50 px-4 py-2 gap-3";
   const stacked =
     (selected < 0 && rows.some((r) => (r.screens?.length ?? 0) > 1)) ||
     (rows.length === 3 && innerWidth < 520);
@@ -105,6 +139,7 @@ function render() {
     }
     const stage = el("div", fig);
     stage.className = "stage";
+    stage.style.setProperty("--ratio", "0.46");
     const count = selected >= 0 && same ? (screens?.length ?? 1) : 1;
     stage.style.overflow = "hidden";
     const img = el("img", stage);
@@ -127,11 +162,10 @@ function render() {
       );
     };
     img.onload = () => {
-      stage.style.maxWidth =
-        Math.round(
-          (img.naturalWidth / img.naturalHeight / count) *
-            (innerWidth <= 485 ? 378 : 438),
-        ) + "px";
+      stage.style.setProperty(
+        "--ratio",
+        String(img.naturalWidth / img.naturalHeight / count),
+      );
     };
     img.src = "data:image/jpeg;base64," + row.image;
   }
@@ -212,7 +246,7 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
     const previous = gallery;
     status.textContent = "Loading…";
     controls
-      .querySelectorAll("select,button")
+      .querySelectorAll("button")
       .forEach((e) => e.setAttribute("disabled", ""));
     const { compact, ...target } = saved;
     call("preview_screenshot_set", { ...target, ...changes }, (result) => {
@@ -233,51 +267,77 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
       }
     });
   };
-  const device = el("select", controls);
-  device.ariaLabel = "Device";
-  for (const d of ["phone", "tablet", "desktop"])
-    device.add(new Option(d[0].toUpperCase() + d.slice(1), d));
-  device.value = saved.device ?? "phone";
-  device.onchange = () =>
-    show({ device: device.value, displaySize: undefined });
-  const languageName = (code: string) => (code === "default" ? "Source" : code);
-  const languages = button(
+  dropdown(
     controls,
-    languageName(saved.language ?? "Language"),
-    () => {
-      languages.disabled = true;
-      const input = {
-        generationId: saved.projectId,
-        variantId: saved.variantId,
-      };
-      call(
-        saved.compact ? "read_design" : "list_translations",
-        saved.compact ? { action: "list_translations", input } : input,
-        (r) => {
-          const data = r?.structuredContent?.data ?? r?.data;
-          const list = data?.translations ?? data;
-          const options = Array.isArray(list)
-            ? list
-                .map((t) => (typeof t === "string" ? t : t?.language))
-                .filter(Boolean)
-            : [];
-          if (!options.length) {
-            languages.disabled = false;
-            status.textContent = "Ask in chat for another language.";
-            return;
-          }
-          const selector = el("select", controls);
-          selector.ariaLabel = "Language";
-          selector.add(new Option("Language", ""));
-          for (const l of options) selector.add(new Option(languageName(l), l));
-          selector.value = saved.language ?? "";
-          languages.remove();
-          selector.onchange = () => {
-            if (selector.value) show({ language: selector.value });
-          };
-        },
-      );
+    "Device",
+    saved.device ?? "phone",
+    ["phone", "tablet", "desktop"].map((value) => ({
+      value,
+      label: value[0].toUpperCase() + value.slice(1),
+    })),
+    (device) => show({ device, displaySize: undefined }),
+  );
+  const names = new Intl.DisplayNames(["en"], { type: "language" });
+  function languageName(code: string) {
+    if (code === "default") return "Source";
+    try {
+      return names.of(code.replaceAll("_", "-")) ?? code;
+    } catch {
+      return code;
+    }
+  }
+  const current = saved.language ?? "";
+  const initial = current
+    ? [{ value: current, label: languageName(current) }]
+    : [];
+  const languages = dropdown(
+    controls,
+    "Language",
+    current,
+    initial,
+    (language) => {
+      if (language && language !== current) show({ language });
     },
+  );
+  let requested = false;
+  function loadLanguages() {
+    if (requested) return;
+    requested = true;
+    languages.update([{ value: "", label: "Loading…" }]);
+    const input = { generationId: saved.projectId, variantId: saved.variantId };
+    call(
+      saved.compact ? "read_design" : "list_translations",
+      saved.compact ? { action: "list_translations", input } : input,
+      (r) => {
+        if (!languages.host.isConnected) return;
+        const data = r?.structuredContent?.data ?? r?.data;
+        const list = data?.translations ?? data;
+        const codes: string[] = Array.isArray(list)
+          ? list
+              .map((t) => (typeof t === "string" ? t : t?.language))
+              .filter((v) => typeof v === "string" && v)
+          : [];
+        requested = codes.length > 0;
+        languages.update(
+          requested
+            ? [...new Set([current, ...codes].filter(Boolean))].map(
+                (value) => ({ value, label: languageName(value) }),
+              )
+            : [{ value: "", label: "Unavailable" }],
+        );
+        status.textContent = requested
+          ? ""
+          : "Ask in chat for another language.";
+      },
+    );
+  }
+  languages.host.addEventListener("click", loadLanguages, true);
+  languages.host.addEventListener(
+    "keydown",
+    (event) => {
+      if (["ArrowDown", "ArrowUp"].includes(event.key)) loadLanguages();
+    },
+    true,
   );
 }
 function globals() {
