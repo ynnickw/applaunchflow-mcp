@@ -346,6 +346,7 @@ export class AppLaunchFlowClient {
       variantId: string | null;
       draft: boolean;
       browserPreview?: { token: string; expiresAt: string };
+      render?: Awaited<ReturnType<AppLaunchFlowClient["renderScreenshotPreview"]>>;
       clientLayout: { screens: unknown[] };
       screens: number[];
       assetIssues?: string[];

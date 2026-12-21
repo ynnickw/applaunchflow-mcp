@@ -88,7 +88,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
     "The backend validates the resulting layout before saving. Incomplete nodes such as text without position or screenshot without placement will be rejected.",
     "Add a screen with a unique id and populate it in the same ordered operations array using selector 'screenId:<id>'. The resulting layout is validated after the batch.",
     "Ensure added or moved elements do not overlap other elements on the same screen. Text must not cover screenshots and vice versa.",
-    "Check preview_screenshot_set for a stitched JPEG. Alternatively verify the rendered result visually via the client-side preview widget (view_review_snapshot when snapshotId is provided). Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
+    "Check preview_screenshot_set for a stitched JPEG. Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
   ],
 };
 
@@ -251,7 +251,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "preview_layout",
       ],
       notes:
-        "Choose an exact saved language for get_layout. Without it the response only lists translations. Inspect saved edits with preview_screenshot_set or the preview_layout widget. A fresh get_layout read is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. In widget hosts, get_layout, transform_layout and save_layout render client-side in the preview widget and supply a snapshotId for view_review_snapshot (default, zero server rendering). Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
+        "Choose an exact saved language for get_layout. Without it the response only lists translations. Inspect saved edits with preview_screenshot_set or the preview_layout widget. A fresh get_layout read is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. Reads and writes do not render screenshots. Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
     },
     {
       name: "New social graphics (picker)",

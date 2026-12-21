@@ -70,7 +70,7 @@ test("all registered tools expose submission safety metadata and output schemas"
       assert.deepEqual(tool.annotations, { ...TOOL_ANNOTATIONS[tool.name], title: tool.title });
       if (
         [
-          "edit_design","preview_design","preview_screenshot_set",
+          "edit_design","preview_design","preview_layout","preview_screenshot_set",
           "view_review_snapshot",
   "compare_screenshot_designs",
   "review_screenshot_design",

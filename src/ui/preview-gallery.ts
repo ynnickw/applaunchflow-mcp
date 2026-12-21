@@ -18,6 +18,8 @@ export const galleryTools = new Set([
   "edit_design",
   "preview_design",
   "preview_screenshot_set",
+  "preview_layout",
+  "review_screenshot_design",
   "compare_screenshot_designs",
 ]);
 type RecordValue = Record<string, any>;
@@ -53,7 +55,7 @@ export function galleryResult(
     const index = items.length === 1 ? 0 : item.imageIndex;
     const image =
       item.image ?? (Number.isInteger(index) ? images[index] : undefined);
-    const preview = item.preview ?? r.structuredContent?.preview ?? item;
+    const preview = item.preview ?? item.visual ?? r.structuredContent?.preview ?? item;
     const screens =
       Array.isArray(preview.screens) && preview.screens.every(Number.isInteger)
         ? preview.screens
@@ -98,12 +100,14 @@ export function galleryResult(
             : undefined));
     return {
       label,
+      ...(name === "preview_layout" && data.previewUrl ? {notice:"Private preview link ready"} :
+        name === "review_screenshot_design" && args.visual === false && !r.isError ? {notice:"Review complete"} : {}),
       revision,
       screens,
       state,
       image,
       ...(state === "pending"
-        ? { projectId: args.projectId, previewId: preview.previewId }
+        ? { projectId: args.projectId, previewId: preview.previewId ?? item.previewId }
         : {}),
       note: typeof note === "string" ? note.slice(0, 280) : undefined,
     };
@@ -119,7 +123,7 @@ export function galleryResult(
     screens,
   } = args;
   const saved =
-    name === "preview_screenshot_set" &&
+    (name === "preview_screenshot_set" || name === "preview_layout") &&
     projectId &&
     !args.draft &&
     !args.layout &&

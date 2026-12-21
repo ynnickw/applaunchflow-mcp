@@ -1,6 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { randomUUID, createHash } from "node:crypto";
-import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -366,53 +365,26 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         let rows: string[][] = [];
         const comparisonRows = [];
         if (a.drafts) {
-          const file = process.env.ALF_PREVIEW_WORKER;
-          const inputs = [];
-          for (const d of a.drafts) {
+          const inputs = await Promise.all(a.drafts.map(async d => {
             const layout = await loadDraft(client, a.projectId, d);
             const screens =
               a.screens ?? layout.screens.slice(0, 3).map((_, i) => i);
             if (a.mode === "detail" && screens.length !== 1)
               invalid("Select one screen for detail.");
-            if (!file) {
-              const { renderDraft } = await import("./session-preview.js");
-              const rendered = await renderDraft(client, {
-                projectId: a.projectId,
-                layout,
-                screens,
-                device: "phone",
-                platform: "ios",
-              });
-              if (!rendered.image)
-                invalid(
-                  "Preview unavailable. Retry comparison when rendering completes.",
-                );
-              rows.push([rendered.image]);
-              comparisonRows.push({sessionId:d.draftId, revision:d.revision, image:rendered.image, screens:rendered.screens});
-              continue;
-            }
-            const p = await client.prepareScreenshotPreview({
-              projectId: a.projectId,
-              layout,
-              screens,
-              device: "phone",
-              platform: "ios",
-            });
-            if (
-              !p.draft ||
-              p.projectId !== a.projectId ||
-              p.assetIssues?.length ||
-              p.screens.join() !== screens.join()
-            )
-              invalid(
-                "Incomplete preview. Inspect preview_layout for asset issues and check screen order.",
-              );
-            inputs.push({ layout: p.clientLayout, indices: p.screens, height });
-          }
-          if (file) {
-            const worker = await import(pathToFileURL(file).href);
-            rows = await worker.render(inputs);
-          }
+            if (new Set(screens).size !== screens.length || screens.some(i => i >= layout.screens.length))
+              invalid("Select distinct screens available in every draft.");
+            return { d, layout, screens };
+          }));
+          const { renderDraft } = await import("./session-preview.js");
+          const results = await Promise.all(inputs.map(async ({d, layout, screens}) => {
+            const rendered = await renderDraft(client, {
+              projectId: a.projectId, layout, screens, device: "phone", platform: "ios",
+            }, JSON.stringify([d.draftId, d.revision]));
+            if (!rendered.image) invalid("Preview unavailable. Retry comparison when rendering completes.");
+            return {sessionId:d.draftId, revision:d.revision, image:rendered.image, screens:rendered.screens};
+          }));
+          rows = results.map(row => [row.image]);
+          comparisonRows.push(...results);
         } else {
           if (a.screens) invalid("Choose screens when requesting snapshots.");
           if (new Set(a.snapshotIds).size !== a.snapshotIds!.length)

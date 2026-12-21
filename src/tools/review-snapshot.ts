@@ -17,6 +17,7 @@ export const browserPreviewInstructions =
 export function browserPreviewLink(
   client: AppLaunchFlowClient,
   input: unknown,
+  kind: "screenshots" | "graphics" = "graphics",
 ) {
   const parsed = z
     .object({
@@ -29,7 +30,7 @@ export function browserPreviewLink(
       "Browser preview unavailable. Request a fresh link from a compatible dashboard.",
     );
   const url = new URL(
-    "/mcp-assets/layout-result.html",
+    kind === "screenshots" ? "/mcp-assets/screenshot-preview.html" : "/mcp-assets/layout-result.html",
     client.credentials.baseUrl,
   );
   url.hash = "preview=" + parsed.data.token;

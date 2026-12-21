@@ -1,5 +1,5 @@
 {
-  "version": "0.26.4",
-  "referenceSha256": "fc00c430ed915bb3b4e55967eb2fdd65c591ded70707c7443b5d59c37451951b",
-  "dashboardCommit": "e55b57a3785884c06d9f347eaa4d956a03142fd6"
+  "version": "0.27.0",
+  "referenceSha256": "56bcdc65d79ce4789a39f95a2a7726e501fca4cdc03e9a087778186627578d09",
+  "dashboardCommit": "c8f2a29b519f4fd9ea6f5a929dd3b1f12cc483c1"
 }

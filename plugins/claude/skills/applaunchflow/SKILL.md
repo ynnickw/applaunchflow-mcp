@@ -91,8 +91,9 @@ For edits, use `open_design` on the exact target. Batch `edit_design` operations
 
 Use `preview_screenshot_set` for drafts or saved sets. Match the locale. Screens start at 0. Check glyphs, wrapping, RTL alignment and seams. Resume with only `projectId` and `previewId`.
 
-On widget hosts with app tool calls, request `review: true` on `preview_layout`
-or `get_graphics_format` for visual inspection. Provide the returned
+For screenshots inspect the server JPEG directly or use `preview_layout` with `browserPreview: true` for a private link.
+
+For social graphics on widget hosts, request `review: true` on `get_graphics_format` for visual inspection. Provide the returned
 `review` object in `data` unchanged to `view_review_snapshot`. Inspect the PNG
 before describing a result. Retrieval deletes the temporary PNG immediately.
 A preview reference does not confirm rendering.

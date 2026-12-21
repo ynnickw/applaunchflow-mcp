@@ -316,11 +316,11 @@ Input schema:
       "type": "boolean"
     },
     "widget": {
-      "description": "Only request signed widget metadata for legacy integrations. Omit for fast reads.",
+      "description": "Compatibility flag. Reads return data only. Use preview_screenshot_set for a server image.",
       "type": "boolean"
     },
     "previewLayout": {
-      "description": "Focus the widget on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document.",
+      "description": "Focus the preview target on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document.",
       "type": "string",
       "enum": [
         "mobile",
@@ -1378,7 +1378,7 @@ Input schema:
 
 ## preview_layout
 
-Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. No server rendering, saves or exports.
+Server-rendered JPEG of a saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.
 
 Input schema:
 
@@ -1411,7 +1411,7 @@ Input schema:
       "type": "boolean"
     },
     "review": {
-      "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",
+      "description": "The server JPEG is returned directly for inspection, including when true.",
       "type": "boolean"
     },
     "projectId": {
@@ -2909,7 +2909,7 @@ Input schema:
 
 ## review_screenshot_design
 
-Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes review images or a temporary client snapshot request by default. Visual judgment requires inspecting the returned pixels.
+Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes a server-rendered JPEG by default. Set visual:false to perform layout checks without rendering. Visual judgment requires inspecting the returned pixels.
 
 Input schema:
 
@@ -2938,7 +2938,7 @@ Input schema:
       "additionalProperties": false
     },
     "visual": {
-      "description": "Default true. Return rendered review images or a client widget snapshot request. False runs only structural checks.",
+      "description": "Default true. Return a server-rendered JPEG for visual inspection. False runs only structural checks.",
       "type": "boolean"
     },
     "screens": {

@@ -47,9 +47,9 @@ test("social saves attach saved signed layouts privately, with failure isolated 
   try {
     const listed = await client.listTools();
     assert.equal(listed.tools.find(t => t.name === "get_layout")?._meta?.ui, undefined);
+    for(const name of ["save_layout","transform_layout"]) assert.equal(listed.tools.find(t=>t.name===name)?._meta?.ui,undefined);
     for (const name of [
-      "save_layout",
-      "transform_layout",
+
       "get_graphics",
       "get_graphics_format",
       "save_graphics",

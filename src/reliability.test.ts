@@ -519,7 +519,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
           for (const tool of tools) {
             if (
               [
-                "edit_design","preview_design","preview_screenshot_set",
+                "edit_design","preview_design","preview_layout","preview_screenshot_set",
                 "view_review_snapshot",
                 "compare_screenshot_designs",
   "review_screenshot_design",
