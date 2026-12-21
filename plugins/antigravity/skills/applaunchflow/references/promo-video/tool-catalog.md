@@ -36,6 +36,8 @@ Input schema:
         "iphone-17-pro",
         "iphone-duo",
         "google-pixel-10-pro",
+        "apple-watch",
+        "apple-watch-ultra",
         "ipad-pro",
         "macbook-pro-14"
       ]

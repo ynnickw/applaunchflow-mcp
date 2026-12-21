@@ -114,7 +114,7 @@ export function queryEditorCatalog(params: {
       section,
       deviceFrames: DEVICE_FRAME_GUIDANCE,
       summary: {
-        devices3dModels: 5,
+        devices3dModels: editorCatalogJson.devices3d.models.length,
         handheldCalibratedPoses: catalog.handheldFrames.length,
         handheldOrientedVariants: catalog.handheldFrames.length * 2,
         vectorDesignElements: catalog.designElements.length,
@@ -123,8 +123,8 @@ export function queryEditorCatalog(params: {
         visualContactSheets: catalog.sheets.length,
       },
       sections: [
-        { id: "3d_devices", what: "5 3D glTF models, 11 finishes, XYZ radian coordinate rules, 6 pose presets, 7 template placement recipes, Widescreen TV." },
-        { id: "handheld_devices", what: "82 calibrated handheld poses (164 with -mirrored) across iPhone, Android Pixel, and iPhone Duo in normal, dim-light, and silhouette lighting." },
+        { id: "3d_devices", what: "7 3D glTF models, 14 finishes, XYZ radian coordinate rules, 6 pose presets, 7 template placement recipes, Widescreen TV." },
+        { id: "handheld_devices", what: "91 calibrated handheld poses (182 with -mirrored) across iPhone, Android Pixel, and iPhone Duo in normal, dim-light, and silhouette lighting." },
         { id: "design_elements", what: "182 theme-colorable vector SVGs (arrows, shapes, highlights, organic, waves, accents, patterns). Pass annotationId in transform_layout add_node." },
         { id: "curated_elements", what: "31 curated SVG illustrations (people, communication, media, education, time-place, data-finance, wellness). Pass curatedElementId in transform_layout add_node." },
         { id: "social_proof", what: "6 RatingNode presentations: stars, score, laurel-rating, laurel-award, testimonial, milestone." },
@@ -258,7 +258,7 @@ export function registerEditorCatalogTools(
     {
       title: "Browse Editor Design Catalog",
       description:
-        "Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 5 3D device models & pose recipes, 82 calibrated handheld poses (164 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.",
+        "Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 7 3D device models & pose recipes, 91 calibrated handheld poses (182 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.",
       inputSchema: z.object({
         section: z
           .enum(CATALOG_SECTIONS)

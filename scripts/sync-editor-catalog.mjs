@@ -7,7 +7,7 @@ const dashboard = resolve(process.env.APPLAUNCHFLOW_DASHBOARD_PATH || resolve(ro
 
 const HANDHELD_FINISHES_BY_FAMILY = {
   iphone: ['silver', 'black', 'glacier', 'burgundy', 'cosmic-orange', 'deep-blue'],
-  android: ['pixel-obsidian', 'pixel-porcelain', 'pixel-moonstone'],
+  android: ['pixel-obsidian', 'pixel-fog', 'pixel-olive', 'pixel-canyon', 'pixel-porcelain', 'pixel-moonstone'],
   duo: ['duo-night-sky', 'duo-star-white'],
 };
 
@@ -205,31 +205,31 @@ const catalog = {
     models: [
       {
         modelId: 'iphone-17-pro',
-        label: 'iPhone 17 Pro',
+        label: 'iPhone 18 Pro',
         editorLabel: 'iPhone 18 Pro',
-        notes: 'The editor shows the newer finish family on the shared iPhone 17 Pro chassis. Use iphone-17-pro for both finish families.',
+        notes: 'Keep the saved ID iphone-17-pro for both finish families.',
         kind: 'phone',
         defaultScale: 1.6,
         defaultFinish: 'black',
-        finishes: ['black', 'silver', 'glacier', 'burgundy', 'cosmic-orange', 'deep-blue'],
+        finishes: HANDHELD_FINISHES_BY_FAMILY.iphone,
         supportsCameraHole: true,
       },
       {
         modelId: 'google-pixel-10-pro',
-        label: 'Pixel 10 Pro',
+        label: 'Pixel 11 Pro',
         kind: 'phone',
         defaultScale: 1.6,
         defaultFinish: 'pixel-obsidian',
-        finishes: ['pixel-obsidian', 'pixel-porcelain', 'pixel-moonstone'],
+        finishes: HANDHELD_FINISHES_BY_FAMILY.android,
         supportsCameraHole: true,
       },
       {
         modelId: 'iphone-duo',
-        label: 'iPhone Duo (Foldable)',
+        label: 'iPhone Duo',
         kind: 'phone',
         defaultScale: 1.15,
         defaultFinish: 'duo-night-sky',
-        finishes: ['duo-night-sky', 'duo-star-white'],
+        finishes: HANDHELD_FINISHES_BY_FAMILY.duo,
         articulation: 'lidOpen 0 (folded cover screen) to 1 (unfolded inner display). Portrait unfolded pose uses rotationZ: -1.5708.',
       },
       {
@@ -237,8 +237,8 @@ const catalog = {
         label: 'iPad Pro',
         kind: 'tablet',
         defaultScale: 1.2,
-        defaultFinish: 'silver',
-        finishes: ['silver'],
+        defaultFinish: 'black',
+        finishes: ['black'],
       },
       {
         modelId: 'macbook-pro-14',
@@ -246,8 +246,25 @@ const catalog = {
         kind: 'laptop',
         defaultScale: 0.8,
         defaultFinish: 'silver',
-        finishes: ['silver'],
+        finishes: ['silver', 'black'],
         articulation: 'lidOpen 0 (closed) to 1 (fully open). Best studio angle is lidOpen 0.84 to 0.91.',
+      },
+      {
+        modelId: 'apple-watch',
+        label: 'Apple Watch',
+        kind: 'watch',
+        defaultScale: 1.6,
+        defaultFinish: 'black',
+        finishes: ['black', 'silver'],
+      },
+      {
+        modelId: 'apple-watch-ultra',
+        label: 'Apple Watch Ultra',
+        kind: 'watch',
+        defaultScale: 1.6,
+        defaultFinish: 'silver',
+        finishes: ['silver'],
+        notes: 'Silver case with orange band.',
       },
     ],
     presets: [

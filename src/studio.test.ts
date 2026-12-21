@@ -168,6 +168,6 @@ test("every search proposes three distinct dashboard templates to start from", (
 });
 test("the creative flow names the whole toolbox from the live catalog", async () => {
   const { CREATIVE_FLOW } = await import("./tools/creative-flow.js");
-  for (const part of ["reference, not a rule", "Pixel 10 Pro", "iPhone Duo", "Apple Watch 46 mm", "82 calibrated hand poses", "37 Android", "laurel award", "milestone", "Google Play badges", "182 vector elements", "31 curated illustrations", "chat bubbles", "play button"])
+  for (const part of ["reference, not a rule", "Pixel 11 Pro", "iPhone Duo", "Apple Watch 46 mm", "91 calibrated hand poses", "37 Android", "laurel award", "milestone", "Google Play badges", "182 vector elements", "31 curated illustrations", "chat bubbles", "play button"])
     assert.ok(CREATIVE_FLOW.includes(part), part);
 });

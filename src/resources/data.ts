@@ -1,3 +1,4 @@
+import catalog from "./editor-catalog.generated.json" with { type: "json" };
 import { DEVICE_FRAME_GUIDANCE } from "./device-frames.js";
 export const TRANSFORM_SCHEMA_RESOURCE = {
   operations: [
@@ -94,7 +95,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
 
 export const SUPPORTED_DEVICES = {
   note: DEVICE_FRAME_GUIDANCE +
-    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; watches and TVs have no 3D model. Call browse_editor_catalog and preview_editor_catalog to inspect all 82/164 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
+    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; TV uses a dedicated frame. Call browse_editor_catalog and preview_editor_catalog to inspect all 91/182 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
   tv: [{ id: "tv-flat", label: "Widescreen TV 16:9 (1920x1080 screen)", variants: ["flat", "none"] }],
   phone: [
     {
@@ -123,54 +124,7 @@ export const SUPPORTED_DEVICES = {
     { id: "apple-watch-42", label: "Apple Watch 42 mm" },
     { id: "apple-watch-46", label: "Apple Watch 46 mm" },
   ],
-  models3D: [
-    {
-      modelId: "iphone-17-pro",
-      label: "iPhone 17 Pro",
-      editorLabel: "iPhone 18 Pro",
-      notes: "The editor shows the newer finish family on the shared iPhone 17 Pro chassis. Use iphone-17-pro for both finish families.",
-      kind: "phone",
-      finishes: [
-        "silver",
-        "black",
-        "glacier",
-        "burgundy",
-        "cosmic-orange",
-        "deep-blue",
-      ],
-      defaultFinish: "black",
-    },
-    {
-      modelId: "google-pixel-10-pro",
-      label: "Google Pixel 10 Pro",
-      kind: "phone",
-      finishes: ["pixel-obsidian", "pixel-porcelain", "pixel-moonstone"],
-      defaultFinish: "pixel-obsidian",
-    },
-    {
-      modelId: "iphone-duo",
-      label: "iPhone Duo (foldable)",
-      kind: "phone",
-      finishes: ["duo-night-sky", "duo-star-white"],
-      defaultFinish: "duo-night-sky",
-      notes: "lidOpen 0 folded .. 1 unfolded",
-    },
-    {
-      modelId: "ipad-pro",
-      label: "iPad Pro",
-      kind: "tablet",
-      finishes: ["silver"],
-      defaultFinish: "silver",
-    },
-    {
-      modelId: "macbook-pro-14",
-      label: "MacBook Pro 14",
-      kind: "laptop",
-      finishes: ["silver"],
-      defaultFinish: "silver",
-      notes: "lidOpen 0 closed .. 1 open",
-    },
-  ],
+  models3D: catalog.devices3d.models,
   model3DFields:
     "model3D {modelId, finish, rotationX, rotationY, rotationZ (radians, required), lidOpen?, devicesByPlatform?: {ios|android: {modelId, finish}}}. Device size is ScreenshotNode.scale.",
 };
