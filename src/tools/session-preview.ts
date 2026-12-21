@@ -34,6 +34,7 @@ export async function renderDraft(
   revisionKey?: string,
   pause: (ms: number) => Promise<unknown> = (ms) =>
     sleep(ms, undefined, { signal: upstreamSignal(ms + 5000) }),
+  initial?: Result,
 ): Promise<Result> {
   const key =
     revisionKey &&
@@ -52,7 +53,7 @@ export async function renderDraft(
     if (hit && hit.expires > Date.now()) return hit.result;
   }
   const deadline = Date.now() + 21000;
-  let result = await client.renderScreenshotPreview(input);
+  let result = initial ?? await client.renderScreenshotPreview(input);
   const id = result.previewId;
   if (!/^[a-f0-9]{64}$/.test(id)) invalid("Missing preview identity.");
   for (const delay of [750, 1250, 1800, 2400, 3000, 3500, 4000]) {

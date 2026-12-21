@@ -326,7 +326,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
   }
 });
 
-test("a client with a cached catalog rediscovers the current tools and old previews stay client-side", async () => {
+test("a client with a cached catalog rediscovers the current tools and old preview names return server images", async () => {
   const projectId = "00000000-0000-4000-8000-000000000001";
   const variantId = "00000000-0000-4000-8000-000000000002";
   const requests: unknown[] = [];
@@ -343,7 +343,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
       requests.push(JSON.parse(raw));
       res.end(JSON.stringify({ projectId, variantId, draft: false, device: "phone", language: "en",
         platform: "android", size: "play-high", formatId: "android-play-high",
-        clientLayout: { screens: [{ id: "one" }] }, screens: [0] }));
+        status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==", screens: [0] }));
       return;
     }
     res.writeHead(404).end();
@@ -378,8 +378,8 @@ test("a client with a cached catalog rediscovers the current tools and old previ
           projectId, variantId, platform: "android", screens: [0], maxEdge: 1400,
         } });
         assert.ok(!result.isError, JSON.stringify(result.content));
-        assert.ok(result._meta?.layoutResult);
-        assert.deepEqual(requests, [{projectId, variantId, platform: "android", screens: [0], clientPreview: true}]);
+        assert.ok(result._meta?.previewGallery);
+        assert.deepEqual(requests, [{projectId, variantId, platform: "android", screens: [0], clientPreview: true,serverPreview:true}]);
         for (let i = 0; i < 50 && !events.length; i++)
           await new Promise(resolve => setTimeout(resolve, 25));
         for (const name of ["compose_screenshot_layout", "review_promo_video", "plan_promo_motion", "preview_layout", "rename_variant"])
@@ -410,8 +410,8 @@ test("a client with a cached catalog rediscovers the current tools and old previ
           const preview = () => modern.callTool({ name: "preview_screenshots", arguments: {
             projectId, variantId, platform: "ios", screens: [0], maxEdge: 1400,
           } });
-          assert.ok((await preview())._meta?.layoutResult);
-          assert.deepEqual(requests[1], {projectId, variantId, platform: "ios", screens: [0], clientPreview: true});
+          assert.ok((await preview())._meta?.previewGallery);
+          assert.deepEqual(requests[1], {projectId, variantId, platform: "ios", screens: [0], clientPreview: true,serverPreview:true});
           mismatch = true;
           await assert.rejects(preview, /headers and body disagree/);
         } finally {

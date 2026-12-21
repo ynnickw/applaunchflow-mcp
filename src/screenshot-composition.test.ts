@@ -85,7 +85,7 @@ function mockDashboard(t: test.TestContext) {
           device: body.device,
           language: "en",
           size: "canvas",
-          clientLayout: body.layout,
+          status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==",
           screens: [0],
           formatId: null,
         });

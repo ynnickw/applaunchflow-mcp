@@ -286,9 +286,8 @@ test("an Android format edit identifies the saved preview even when private meta
     const edit = await tools.transform_layout.handler({ ...target, formatId, operations: [
       { type: "update_node", target: {nodeType: "screenshot"}, changes: {"model3D.finish": "pixel-obsidian"} },
     ] }, {});
-    assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: undefined });
-    if (include) assert.deepEqual(edit._meta.layoutResult.layouts, { [formatId]:layout });
-    else assert.equal(edit._meta, undefined);
+    assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: [0] });
+    assert.equal(edit._meta, undefined);
   }
 });
 

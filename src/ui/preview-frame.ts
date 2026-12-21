@@ -5,6 +5,7 @@ type Row = {
   screens?: number[];
   state: string;
   note?: string;
+  notice?: string;
 };
 type Gallery = {
   saved?: Envelope;
@@ -83,6 +84,7 @@ function render() {
   for (const dispose of menus.splice(0)) dispose();
   if (!valid(rows[0].image) && rows[0].state !== "pending") {
     root.replaceChildren();
+    if (rows[0].notice) el("p",root,rows[0].notice).className="px-4 py-2 text-sm text-slate-600";
     return;
   }
   root.replaceChildren();

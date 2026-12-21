@@ -1,4 +1,3 @@
-import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -20,7 +19,7 @@ const layout = {
   panoramaBackground: { storagePath: "backgrounds/dawn.jpg", imageUrl: "" },
 };
 
-test("client draft previews return only compressed private widget data and no server images", async (t) => {
+test("draft previews and review aliases return only server JPEGs without a client layout", async (t) => {
   let calls = 0;
   t.mock.method(
     globalThis,
@@ -39,19 +38,11 @@ test("client draft previews return only compressed private widget data and no se
         projectId,
         layout,
         screens: [1],
-        clientPreview: true,
+        clientPreview: true, serverPreview:true,
       });
       return Response.json({
         projectId,
-        draft: true,
-        variantId: null,
-        platform: "ios",
-        device: "phone",
-        language: "en",
-        screens: [1],
-        clientLayout: layout,
-        size: "canvas",
-        formatId: null,
+        status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==",screens:[1],
       });
     },
   );
@@ -73,46 +64,12 @@ test("client draft previews return only compressed private widget data and no se
     const result = await preview([1]);
     assert.ok(!result.isError, JSON.stringify(result.content));
     assert.equal(calls, 1);
-    const payload = JSON.parse(
-      gunzipSync(
-        Buffer.from(
-          (result._meta?.layoutResult as any).payloadGzipBase64,
-          "base64",
-        ),
-      ).toString(),
-    );
-    assert.equal(payload.mode, "draft");
-    assert.deepEqual(payload.previewScreens, [1]);
-    assert.deepEqual(payload.layouts.mobile, layout);
-    assert.equal(payload.previewReview, undefined);
-    const reviewed = await client.callTool({
-      name: "preview_layout",
-      arguments: { projectId, layout, screens: [1], review: true },
-    });
-    assert.equal(calls, 2);
-    const ref = (reviewed.structuredContent as any).data.review;
-    assert.equal(ref.projectId, projectId);
-    assert.equal(ref.waitForPreview, true);
-    assert.ok(JSON.stringify(reviewed.content).includes(ref.snapshotId));
-    const widget = JSON.parse(
-      gunzipSync(
-        Buffer.from(
-          (reviewed._meta?.layoutResult as any).payloadGzipBase64,
-          "base64",
-        ),
-      ).toString(),
-    );
-    assert.equal(widget.previewReview.snapshotId, ref.snapshotId);
-    assert.ok(widget.previewReview.expiresAt > Date.now());
-    assert.match(JSON.stringify(reviewed.content), /view_review_snapshot/);
-    assert.doesNotMatch(
-      JSON.stringify(reviewed.structuredContent),
-      /dawn.jpg|readReceipt/,
-    );
-    assert.doesNotMatch(
-      JSON.stringify([result.content, result.structuredContent]),
-      /dawn.jpg|readReceipt/,
-    );
+    const reviewed=await client.callTool({name:"preview_layout",arguments:{projectId,layout,screens:[1],review:true}});
+    for(const r of [result,reviewed]){
+      assert.equal(r._meta?.layoutResult,undefined);
+      assert.equal((r.content as any[])[0].type,"image");
+      assert.doesNotMatch(JSON.stringify(r), /dawn.jpg|readReceipt/);
+    }
   } finally {
     await client.close();
     await server.close();
@@ -149,7 +106,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
         formatId: "android-play-high",
         size: "play-high",
         screens: [0, 1],
-        clientLayout: { ...layout, signedUrl: "https://storage.test/secret" },
+        status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==",
       });
     },
   );
@@ -166,7 +123,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /layout-result-v11/,
+      /preview-gallery-v2/,
     );
     assert.ok(
       !tools.some((t) =>
@@ -193,31 +150,9 @@ test("one widget tool handles saved variants and rejects obsolete render options
     ]) {
       const result = await preview(args);
       assert.ok(!result.isError, JSON.stringify(result.content));
-      assert.ok(result.content.every((c) => c.type === "text"));
-      assert.doesNotMatch(
-        JSON.stringify([result.content, result.structuredContent]),
-        /storage.test|readReceipt|dawn.jpg/,
-      );
-      const data = (result.structuredContent as any).data;
-      assert.equal(
-        new URL(data.editorUrl).searchParams.get("variantId"),
-        variantId,
-      );
-      assert.equal(
-        new URL(data.editorUrl).searchParams.get("format"),
-        "android-play-high",
-      );
-      assert.deepEqual(data.previewTarget.previewScreens, [0, 1]);
-      const payload = JSON.parse(
-        gunzipSync(
-          Buffer.from(
-            (result._meta?.layoutResult as any).payloadGzipBase64,
-            "base64",
-          ),
-        ).toString(),
-      );
-      assert.equal(payload.mode, "current");
-      assert.equal(payload.layouts["android-play-high"].screens.length, 2);
+      assert.equal((result.content as any[])[0].type,"image");
+      assert.deepEqual((result.structuredContent as any).data.screens,[0,1]);
+      assert.equal(result._meta?.layoutResult,undefined);
     }
     legacy = true;
     assert.equal((await preview({ variantId })).isError, true);
@@ -268,7 +203,7 @@ test("widgetless preview uses only a one-use link on the configured dashboard", 
     const result = await call();
     assert.equal(
       (result.structuredContent as any).data.previewUrl,
-      "https://dashboard.test/mcp-assets/layout-result.html#preview=" + token,
+      "https://dashboard.test/mcp-assets/screenshot-preview.html#preview=" + token,
     );
     assert.ok(JSON.stringify(result.content).includes(token));
     assert.doesNotMatch(
@@ -282,28 +217,15 @@ test("widgetless preview uses only a one-use link on the configured dashboard", 
   }
 });
 
-test("visual design review hands a private widget snapshot to the client and never marks unseen pixels reviewed", async (t) => {
-  const worker = process.env.ALF_PREVIEW_WORKER;
-  delete process.env.ALF_PREVIEW_WORKER;
-  t.after(() => {
-    if (worker !== undefined) process.env.ALF_PREVIEW_WORKER = worker;
-  });
-  let blocked = false;
-  let snapshotId = "";
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async (url: unknown, init?: RequestInit) => {
-      const path = new URL(String(url)).pathname;
-      if (path === "/api/v1/review-snapshots") {
-        const body = JSON.parse(String(init?.body));
-        assert.equal(body.snapshotId, snapshotId);
-        assert.equal(body.projectId, projectId);
-        assert.equal(body.waitForPreview, true);
-        return Response.json({ mimeType: "image/png", png: "iVBORw0KGgo=" });
-      }
+test("visual review returns a server image and text checks skip rendering", async(t)=>{
+  let blocked=false;
+  const flags:unknown[]=[];
+  t.mock.method(globalThis,"fetch",async(url:unknown,init?:RequestInit)=>{
+    const path=new URL(String(url)).pathname;
       if (path !== "/api/v1/screenshots/preview")
         return Response.json({ profile: null });
+      const flag=JSON.parse(String(init?.body)).renderForReview;
+      flags.push(flag);
       return Response.json({
         projectId,
         draft: true,
@@ -315,6 +237,7 @@ test("visual design review hands a private widget snapshot to the client and nev
         formatId: null,
         screens: [0, 1],
         clientLayout: layout,
+        render: flag&&!blocked?{status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==",screens:[0,1]}:undefined,
         assetIssues: blocked ? ["missing image"] : [],
       });
     },
@@ -334,28 +257,15 @@ test("visual design review hands a private widget snapshot to the client and nev
       });
     const result = await run();
     const data = (result.structuredContent as any).data;
-    assert.equal(data.visual.status, "widget-pending");
+    assert.equal(data.visual.status, "ready");
     assert.equal(data.visual.inspectionRequired, true);
     assert.doesNotMatch(JSON.stringify(result.content), /dawn.jpg/);
-    snapshotId = data.review.snapshotId;
-    const widget = JSON.parse(
-      gunzipSync(
-        Buffer.from(
-          (result._meta?.layoutResult as any).payloadGzipBase64,
-          "base64",
-        ),
-      ).toString(),
-    );
-    assert.equal(widget.previewReview.snapshotId, snapshotId);
-    assert.deepEqual(widget.layouts.mobile, layout);
-    const review = await client.callTool({
-      name: "view_review_snapshot",
-      arguments: data.review,
-    });
-    assert.equal((review.content as any[])[0].type, "image");
+    assert.equal(result._meta?.layoutResult,undefined);
+    assert.ok((result.content as any[]).some(c=>c.type==="image"));
     const off = await run(false);
     assert.equal((off.structuredContent as any).data.visual.status, "disabled");
     assert.equal(off._meta?.layoutResult, undefined);
+    assert.deepEqual(flags,[true,undefined]);
     blocked = true;
     const missing = await run();
     assert.equal(

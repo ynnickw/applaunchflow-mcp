@@ -39,7 +39,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
         query.sign ? signedLayout : layout,
       saveLayout: async () => ({ success: true, translation: { variant_id: "var-1" } }),
       transformLayout: async (body: Record<string, unknown>) => {
-        assert.equal(body.includeResultPreview, true);
+        assert.equal(body.includeResultPreview, false);
         writes++;
         return { success: true, layoutResult: { revision: "saved-revision", layouts: { mobile: { imageUrl: "https://private.test?token=preview-secret" } } } };
       },
@@ -68,10 +68,9 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     assert.deepEqual(data.layout, layout);
     assert.equal(data.readReceipt, read.structuredContent.data.readReceipt);
     assert.equal(text.includes("synthetic-test-token"), false);
-    assert.equal(read._meta.layoutResult.mode, "current");
+    assert.equal(read._meta?.layoutResult, undefined);
     assert.doesNotMatch(JSON.stringify(read.structuredContent), /read-preview-secret/);
     assert.doesNotMatch(JSON.stringify(read.content), /read-preview-secret/);
-    assert.match(JSON.stringify(read._meta.layoutResult), /read-preview-secret/);
     const saved = await handlers.save_layout.handler(
       {
         ...target,
@@ -81,8 +80,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
       {},
     );
     assert.notEqual(saved.isError, true);
-    assert.equal(saved._meta.layoutResult.mode, undefined);
-    assert.match(JSON.stringify(saved._meta.layoutResult), /read-preview-secret/);
+    assert.equal(saved._meta?.layoutResult, undefined);
     assert.doesNotMatch(JSON.stringify(saved.structuredContent), /read-preview-secret/);
     const edit = {
       ...target,
@@ -104,9 +102,9 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     const result = await handlers.transform_layout.handler(edit, {});
     assert.notEqual(result.isError, true);
     assert.equal(writes, 1);
-    assert.match(JSON.stringify(result.content), /Inspect the rendered image in context.*widget does not send follow-ups/);
+    assert.match(JSON.stringify(result.content), /preview_layout/);
     assert.doesNotMatch(JSON.stringify(result.content), /user can choose Review/);
-    assert.equal(result._meta.layoutResult.revision, "saved-revision");
+    assert.equal(result._meta?.layoutResult, undefined);
     assert.doesNotMatch(JSON.stringify(result.structuredContent), /preview-secret/);
     assert.doesNotMatch(JSON.stringify(result.content), /preview-secret/);
     const listing = await handlers.get_layout.handler(

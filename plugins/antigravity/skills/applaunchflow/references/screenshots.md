@@ -12,7 +12,7 @@ For personalized template choices, call `prepare_screenshot_styles` with 3–7 s
 
 # Edit an existing design
 
-Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews. Use `preview_layout` with a full unsaved `layout` or a saved `variantId` for client-side previews.
+Follow the [editor workflow](editor.md) for catalog choices, scoped changes and focused previews. Use `preview_layout` with a full unsaved `layout` or a saved `variantId` for server previews.
 
 Use `model3D` for new devices and frame changes. Choose a catalog model and finish, with all three rotations set to zero for a straight-on view. Phones can also use a calibrated `handheld-<id>` pose. Use `variant3D: "none"` for frameless UI. Keep existing Classic 2D frames on unrelated edits. Never add one by clearing `model3D`, using `flat`, or supplying a device ID alone.
 
@@ -33,9 +33,9 @@ Read [layout decisions](screenshots/layout-decisions.md) for coordinates, stylin
 
 # Inspect and deliver
 
-By default in widget hosts, `get_layout`, `transform_layout`, and `save_layout` render client-side in the preview widget and can supply a `snapshotId`. Call `view_review_snapshot` with that `snapshotId` to inspect actual PNG pixels (legibility, cropping, frame fill, background continuity, and overlap) at zero server render cost.
+Reads and writes do not render images. Check the server JPEG for legibility, cropping, frame fill, background continuity and overlap.
 
-Inspect the `preview_screenshot_set` JPEG. If the gallery is hidden use `preview_layout`. Never invent image URLs. If unavailable without widgets, use `preview_layout` with `browserPreview:true` to inspect the private link in a browser. When neither client preview is available, share the editor link for a saved design and disclose that you could not inspect the image. Leave drafts unsaved.
+Inspect the `preview_screenshot_set` JPEG. If the gallery is hidden use `preview_layout`. Never invent image URLs. If unavailable without widgets, use `preview_layout` with `browserPreview:true` to inspect the private link in a browser. When neither preview is available, share the editor link for a saved design and disclose that you could not inspect the image. Leave drafts unsaved.
 
 For requested store files, check `get_plan_usage` first. If access or quota is insufficient, link the exact saved variant and tell the user to choose **Export** in the dashboard. Otherwise discover `list_export_formats`, call `render_screenshots` with explicit formats/languages and a stable idempotency key, then poll `get_release_render`. Use its succeeded manifest and exact download URL. If the plan or quota blocks a render, share `error.recovery.dashboardUrl` and stop.
 
