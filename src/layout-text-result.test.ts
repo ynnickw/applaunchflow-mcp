@@ -53,7 +53,10 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
       generationId: "00000000-0000-4000-8000-000000000001",
       language: "en",
     };
-    const read = await handlers.get_layout.handler(target, {});
+    const quiet = await handlers.get_layout.handler(target, {});
+    assert.equal(quiet._meta?.layoutResult, undefined);
+    assert.deepEqual(quiet.structuredContent.data.layout, layout);
+    const read = await handlers.get_layout.handler({...target,widget:true}, {});
     const text = read.content.map((c: { text: string }) => c.text).join("\n");
     const start = text.indexOf("{\n");
     assert.notEqual(

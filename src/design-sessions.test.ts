@@ -306,11 +306,9 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       ).revision,
       2,
     );
-    assert.notEqual(
-      data(await b.call("edit_design", { ...ref, fork: true, preview: "none" }))
-        .sessionId,
-      ref.sessionId,
-    );
+    const forked = data(await b.call("edit_design", { ...ref, fork:true, preview:"none" }));
+    assert.notEqual(forked.sessionId,ref.sessionId);
+    assert.equal(forked.forkedFrom,ref.revision);
     const count = snapshots.size;
     data(
       await b.call("edit_design", {
@@ -341,16 +339,15 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       data(reversed).items.map((item: Doc) => [item.revision, item.imageIndex]),
       [[2, 0], [3, 1]],
     );
-    assert.equal(reversed._meta.previewGallery.rows[1].revision, 3);
+    assert.equal(reversed._meta.previewGallery.rows[0].revision, 3);
     assert.deepEqual(
       reversed.structuredContent.previewManifest.rows.map((row: Doc) => row.label),
-      ["Before", "After"],
+      ["Latest draft"],
     );
     assert.deepEqual(
       compared._meta.previewGallery.rows.map((r: Doc) => [r.label, r.revision]),
       [
-        ["Before", 2],
-        ["After", 3],
+        ["Latest draft", 3],
       ],
     );
     assert.deepEqual(

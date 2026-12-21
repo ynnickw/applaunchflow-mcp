@@ -288,7 +288,7 @@ Input schema:
 
 ## get_layout
 
-Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
+Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a document-only read by default, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
 
 Input schema:
 
@@ -316,7 +316,7 @@ Input schema:
       "type": "boolean"
     },
     "widget": {
-      "description": "Set false for a document-only read without a second signed widget fetch.",
+      "description": "Only request signed widget metadata for legacy integrations. Omit for fast reads.",
       "type": "boolean"
     },
     "previewLayout": {
@@ -4188,6 +4188,79 @@ Input schema:
     "targetWidth": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "projectedCapture": {
+      "description": "For tilted or 3D devices, supply the four projected corners of the original capture in panel canvas units, TL TR BR BL, after fit and rotation. Exclude the bezel. Returns an aligned position.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4
     }
   },
   "required": [

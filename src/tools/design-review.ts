@@ -396,3 +396,11 @@ export const VISUAL_CHECKLIST = [
   "Colors support the brand and preserve the meaning of status colors.",
   "View the full strip and each panel alone. What connects neighboring panels, and what does each add?",
 ];
+
+export function previewChecks(layout: UnknownRecord, screens?: number[]) {
+  const findings = reviewLayout(layout, {brand:[],status:[]}).findings
+    .filter(f => f.severity !== "info" && (!screens || !f.screens || f.screens.some(i => screens.includes(i))))
+    .sort((a,b)=>Number(b.severity === "error")-Number(a.severity === "error"))
+    .slice(0, 3);
+  return findings.length ? {reviewHints:findings} : {};
+}

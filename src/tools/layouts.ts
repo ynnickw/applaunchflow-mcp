@@ -107,9 +107,8 @@ export function registerLayoutTools(
     "get_layout",
     {
       title: "Get Layout",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.",
+        "Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a document-only read by default, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         language: z
@@ -122,7 +121,7 @@ export function registerLayoutTools(
           ),
         variantId: z.string().uuid().optional(),
         sign: z.boolean().optional(),
-        widget:z.boolean().optional().describe("Set false for a document-only read without a second signed widget fetch."),
+        widget:z.boolean().optional().describe("Only request signed widget metadata for legacy integrations. Omit for fast reads."),
         previewLayout: z.enum(["mobile", "tablet", "desktop", ...phoneFormatIds]).optional()
           .describe("Focus the widget on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document."),
         previewScreens: z.array(z.number().int().nonnegative()).min(1).max(6)
@@ -145,7 +144,7 @@ export function registerLayoutTools(
         const editorUrl = buildEditorUrl({ generationId, language, variantId, device: focus, formatId });
         const previewUrl = focus && focus !== "mobile" ? null : buildVariantPreviewUrl({ language, variantId });
         let metadata;
-        if (widget!==false && hasEditReceipt && hasAnyRenderableScreenshotLayout(layout)) {
+        if ((widget ?? Boolean(focus)) && hasEditReceipt && hasAnyRenderableScreenshotLayout(layout)) {
           try {
             const signed = sign
               ? layout

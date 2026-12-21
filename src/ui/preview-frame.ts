@@ -81,6 +81,10 @@ function render() {
   if (!gallery) return;
   const { rows } = gallery;
   for (const dispose of menus.splice(0)) dispose();
+  if (!valid(rows[0].image) && rows[0].state !== "pending") {
+    root.replaceChildren();
+    return;
+  }
   root.replaceChildren();
   const header = el("header", root);
   header.className = "justify-between border-b border-slate-200 px-4 py-2";
@@ -115,15 +119,8 @@ function render() {
   if (!controls.childElementCount) header.remove();
   const main = el("main", root);
   main.className = "bg-slate-50 px-4 py-2 gap-3";
-  const stacked =
-    (selected < 0 && rows.some((r) => (r.screens?.length ?? 0) > 1)) ||
-    (rows.length === 3 && innerWidth < 520);
-  main.style.setProperty("--cols", String(stacked ? 1 : rows.length));
   for (const row of rows) {
     const fig = el("figure", main);
-    if (rows.length > 1)
-      el("figcaption", fig, label(row)).className =
-        "text-center text-xs font-semibold text-slate-600 mb-2";
     if (!valid(row.image)) {
       el(
         "p",
@@ -203,7 +200,10 @@ function parse(value: Envelope): Gallery | undefined {
     const items =
       data?.items ?? images.map((_: unknown, i: number) => ({ imageIndex: i }));
     return {
-      rows: items.map((item: Envelope, i: number) => ({
+      rows: (items[0]?.sessionId && items.every((item: Envelope) =>
+        item.sessionId === items[0].sessionId && Number.isInteger(item.revision))
+        ? [...items].sort((a, b) => a.revision - b.revision)
+        : items).map((item: Envelope, i: number) => ({
         label: item.label ?? String.fromCharCode(65 + i),
         revision: item.revision ?? data?.revision,
         state: item.preview?.status ?? "ready",
@@ -222,7 +222,7 @@ function receive(value: Envelope) {
     result.rows.length > 3
   )
     return;
-  gallery = result;
+  gallery = { ...result, rows: result.rows.slice(-1) };
   selected = -1;
   render();
 }
@@ -357,7 +357,7 @@ window.addEventListener("message", (event) => {
     pending.delete(id);
   }
 });
-el("p", root, "Loading preview…");
+
 new ResizeObserver(() =>
   send({
     method: "ui/notifications/size-changed",
@@ -374,8 +374,3 @@ send({
   },
 });
 globals();
-setTimeout(() => {
-  if (!gallery)
-    root.textContent =
-      "No preview received. Ask for the interactive layout preview.";
-}, 12000);

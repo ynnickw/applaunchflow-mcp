@@ -25,7 +25,7 @@ import {
   type Revision,
 } from "./revisions.js";
 import { phoneFormatIds } from "./layout-schema.js";
-import { reviewLayout } from "./design-review.js";
+import { reviewLayout, previewChecks } from "./design-review.js";
 
 const target = z.strictObject({
   kind: z.enum(["screenshots", "graphics", "video"]).default("screenshots"),
@@ -37,6 +37,7 @@ const target = z.strictObject({
 const snapshot = z.strictObject({
   target,
   base: z.string(),
+  forkedFrom: z.number().int().positive().optional(),
   doc: z.record(z.string(), z.unknown()),
 });
 type Snapshot = z.infer<typeof snapshot>;
@@ -275,7 +276,9 @@ async function present(
     const response = ok({
       ...ref,
       ...data,
+      ...(image && kind === "screenshots" ? previewChecks(s.doc, selection) : {}),
       target: s.target,
+      ...(s.forkedFrom ? {forkedFrom:s.forkedFrom} : {}),
       preview,
       ...(preview.status === "failed" || preview.status === "expired"
         ? { revisionPreserved: !data.dryRun, next: previewAdvice(preview) }
@@ -433,13 +436,14 @@ export function registerDesignSessions(
           operations ?? [],
           s.target.kind === "video",
         );
-        const next = unpack({ ...s, doc: unsigned(doc) });
+        const next = unpack({ ...s, ...(fork && !dryRun ? {forkedFrom:ref.revision} : {}), doc: unsigned(doc) });
         const selected =
           preview === "affected" && affected.length && affected.length <= 10
             ? affected
             : undefined;
         const info = {
           affected,
+          ...(next.forkedFrom ? {forkedFrom:next.forkedFrom} : {}),
           ...outline(next, selected),
           ...(dryRun ? { dryRun: true } : {}),
         };
@@ -515,6 +519,8 @@ export function registerDesignSessions(
             ...refs[i],
             label: String.fromCharCode(65 + i),
             target: data.target,
+            ...(data.forkedFrom ? {forkedFrom:data.forkedFrom} : {}),
+            ...(data.reviewHints ? {reviewHints:data.reviewHints} : {}),
             preview: data.preview,
             next: data.next,
             ...(image ? { imageIndex: imageIndex++ } : {}),
@@ -522,7 +528,7 @@ export function registerDesignSessions(
         });
         const summary = ok(
           { complete: imageIndex === items.length, items },
-          "Images use zero-based imageIndex in comparison order. Only assess returned images.",
+          "Images use zero-based imageIndex in comparison order. Only assess returned images. The widget shows only the last revision. Describe the change in chat.",
         );
         return {
           ...summary,

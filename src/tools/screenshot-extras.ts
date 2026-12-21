@@ -1,3 +1,4 @@
+import { previewChecks } from "./design-review.js";
 import { previewAdvice } from "./session-preview.js";
 import {
   browserPreviewInstructions,
@@ -165,7 +166,7 @@ export function registerScreenshotExtraTools(
             )
               throw new Error("Missing or invalid preview JPEG.");
             return {
-              structuredContent: { success: true, data: { status: "ready", screens: result.screens } },
+              structuredContent: { success: true, data: { status: "ready", screens: result.screens, ...(layout ? previewChecks(layout, result.screens) : {}) } },
               content: [
                 { type: "image" as const, mimeType: "image/jpeg", data: image },
                 {
@@ -173,7 +174,7 @@ export function registerScreenshotExtraTools(
                   text:
                     "Preview of screens " +
                     result.screens.map((i) => i + 1).join(", ") +
-                    " in design order. No export or design change. Inspect the JPEG directly. Gallery visibility depends on the host. Do not invent image links.",
+                    " in design order. No export or design change. Inspect the JPEG at store size. Check line breaks, clearance around text, phone edges, crop alignment and seams. For design requests, fix concrete defects in the draft and recheck the affected panels before presenting. Preserve intentional crops and untouched panels. Gallery visibility depends on the host. Do not invent image links.",
                 },
               ],
             };
