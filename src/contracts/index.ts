@@ -278,7 +278,7 @@ export const assetUploadRequestSchema = z.object({
   platform: z.enum(["ios", "android"]).optional(),
 });
 export type AssetUploadRequest = z.infer<typeof assetUploadRequestSchema>;
-// EXTERNAL(zod): Zod 4 requires jitless: true for no-eval parsing; Zod 3 accepts path: [] and ignores jitless.
+// EXTERNAL(zod): Zod 4 requires jitless: true for no-eval parsing; Zod 3 accepts empty path and ignores jitless.
 const portableParseOptions = { jitless: true, path: [] };
 type AssetUploadMetadata = {
   projectId: string;

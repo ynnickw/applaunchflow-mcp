@@ -262,7 +262,7 @@ test("device and transform resources match the editor contracts", () => {
     ...finishes("IPHONE_18_FINISH_KEYS"),
     ...finishes("IPHONE_17_FINISH_KEYS"),
   ]);
-  assert.deepEqual(byModel["google-pixel-10-pro"], finishes("PIXEL_FINISH_KEYS"));
+  assert.deepEqual(byModel["google-pixel-10-pro"], [...finishes("PIXEL_11_FINISH_KEYS"), ...finishes("PIXEL_10_FINISH_KEYS")]);
   assert.deepEqual(byModel["iphone-duo"], finishes("IPHONE_DUO_FINISH_KEYS"));
   assert.ok(SUPPORTED_DEVICES.watch.length === 3);
   assert.ok(TRANSFORM_SCHEMA_RESOURCE.nodeTypes.includes("magnifier"));

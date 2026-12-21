@@ -99,15 +99,15 @@
     "models": [
       {
         "modelId": "iphone-17-pro",
-        "label": "iPhone 17 Pro",
+        "label": "iPhone 18 Pro",
         "editorLabel": "iPhone 18 Pro",
-        "notes": "The editor shows the newer finish family on the shared iPhone 17 Pro chassis. Use iphone-17-pro for both finish families.",
+        "notes": "Keep the saved ID iphone-17-pro for both finish families.",
         "kind": "phone",
         "defaultScale": 1.6,
         "defaultFinish": "black",
         "finishes": [
-          "black",
           "silver",
+          "black",
           "glacier",
           "burgundy",
           "cosmic-orange",
@@ -117,12 +117,15 @@
       },
       {
         "modelId": "google-pixel-10-pro",
-        "label": "Pixel 10 Pro",
+        "label": "Pixel 11 Pro",
         "kind": "phone",
         "defaultScale": 1.6,
         "defaultFinish": "pixel-obsidian",
         "finishes": [
           "pixel-obsidian",
+          "pixel-fog",
+          "pixel-olive",
+          "pixel-canyon",
           "pixel-porcelain",
           "pixel-moonstone"
         ],
@@ -130,7 +133,7 @@
       },
       {
         "modelId": "iphone-duo",
-        "label": "iPhone Duo (Foldable)",
+        "label": "iPhone Duo",
         "kind": "phone",
         "defaultScale": 1.15,
         "defaultFinish": "duo-night-sky",
@@ -145,9 +148,9 @@
         "label": "iPad Pro",
         "kind": "tablet",
         "defaultScale": 1.2,
-        "defaultFinish": "silver",
+        "defaultFinish": "black",
         "finishes": [
-          "silver"
+          "black"
         ]
       },
       {
@@ -157,9 +160,32 @@
         "defaultScale": 0.8,
         "defaultFinish": "silver",
         "finishes": [
-          "silver"
+          "silver",
+          "black"
         ],
         "articulation": "lidOpen 0 (closed) to 1 (fully open). Best studio angle is lidOpen 0.84 to 0.91."
+      },
+      {
+        "modelId": "apple-watch",
+        "label": "Apple Watch",
+        "kind": "watch",
+        "defaultScale": 1.6,
+        "defaultFinish": "black",
+        "finishes": [
+          "black",
+          "silver"
+        ]
+      },
+      {
+        "modelId": "apple-watch-ultra",
+        "label": "Apple Watch Ultra",
+        "kind": "watch",
+        "defaultScale": 1.6,
+        "defaultFinish": "silver",
+        "finishes": [
+          "silver"
+        ],
+        "notes": "Silver case with orange band."
       }
     ],
     "presets": [
@@ -324,6 +350,9 @@
       "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -346,6 +375,9 @@
       "description": "Classic single-hand grip entering from bottom-right with screen leaning left.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -368,6 +400,9 @@
       "description": "Dead-straight upright single-hand grip with maximum UI readability.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -390,6 +425,9 @@
       "description": "Dead-straight upright single-hand grip with maximum UI readability.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -412,6 +450,9 @@
       "description": "Dead-straight upright single-hand grip with maximum UI readability.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -434,6 +475,9 @@
       "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -456,6 +500,9 @@
       "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -478,6 +525,9 @@
       "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -500,6 +550,9 @@
       "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -522,6 +575,9 @@
       "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -544,6 +600,9 @@
       "description": "Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -566,6 +625,9 @@
       "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -588,6 +650,9 @@
       "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -610,6 +675,9 @@
       "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -632,6 +700,9 @@
       "description": "Moderate tilted grip used in lifestyle/editorial templates.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -654,6 +725,9 @@
       "description": "Moderate tilted grip used in lifestyle/editorial templates.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -676,6 +750,9 @@
       "description": "Moderate tilted grip used in lifestyle/editorial templates.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -698,6 +775,9 @@
       "description": "Moderate tilted grip used in lifestyle/editorial templates.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -720,6 +800,9 @@
       "description": "Moderate tilted grip used in lifestyle/editorial templates.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -742,6 +825,9 @@
       "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -764,6 +850,9 @@
       "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -786,6 +875,9 @@
       "description": "Expressive palm hero grip leaning left (featured in Palm and Shout templates).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -808,6 +900,9 @@
       "description": "Subtle casual right lean.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -830,6 +925,9 @@
       "description": "Subtle casual right lean.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -852,6 +950,9 @@
       "description": "Subtle casual right lean.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -874,6 +975,9 @@
       "description": "Dramatic energetic left tilt (-22.7°).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -896,6 +1000,9 @@
       "description": "Dramatic energetic left tilt (-22.7°).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -918,6 +1025,9 @@
       "description": "Dramatic energetic left tilt (-22.7°).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -940,6 +1050,9 @@
       "description": "Dynamic diagonal right tilt from bottom-left.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -962,6 +1075,9 @@
       "description": "Dynamic diagonal right tilt from bottom-left.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -984,6 +1100,9 @@
       "description": "Dynamic diagonal right tilt from bottom-left.",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -1006,6 +1125,9 @@
       "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -1028,6 +1150,9 @@
       "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -1050,6 +1175,9 @@
       "description": "Clean angled grip (mirrored silhouette replaces legacy handheld).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -1072,6 +1200,9 @@
       "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -1094,6 +1225,9 @@
       "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
@@ -1116,11 +1250,77 @@
       "description": "Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).",
       "finishes": [
         "pixel-obsidian",
+        "pixel-fog",
+        "pixel-olive",
+        "pixel-canyon",
         "pixel-porcelain",
         "pixel-moonstone"
       ],
       "thumbnailPath": "/components/thumbnails/handheld/googlepixel-3d-handheld-silhouette43-recreated-v1.webp",
       "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/googlepixel-3d-handheld-silhouette43-recreated-v1.webp"
+    },
+    {
+      "id": "b650z1-dim-light",
+      "variant3D": "handheld-b650z1-dim-light",
+      "mirroredVariant3D": "handheld-b650z1-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 4,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -16.6,
+      "width": 2104,
+      "height": 2236,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light4.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light4.webp"
+    },
+    {
+      "id": "b650z1",
+      "variant3D": "handheld-b650z1",
+      "mirroredVariant3D": "handheld-b650z1-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 4,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -16.6,
+      "width": 2104,
+      "height": 2236,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld4.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld4.webp"
+    },
+    {
+      "id": "b650z1-silhouette",
+      "variant3D": "handheld-b650z1-silhouette",
+      "mirroredVariant3D": "handheld-b650z1-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 4,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -16.6,
+      "width": 2104,
+      "height": 2236,
+      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette4.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette4.webp"
     },
     {
       "id": "bwzq28-dim-light",
@@ -1249,6 +1449,69 @@
       "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette8.webp"
     },
     {
+      "id": "hdh8b7-dim-light",
+      "variant3D": "handheld-hdh8b7-dim-light",
+      "mirroredVariant3D": "handheld-hdh8b7-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 9,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": 0.1,
+      "width": 1386,
+      "height": 1990,
+      "description": "Handheld pose 9.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light9.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light9.webp"
+    },
+    {
+      "id": "hdh8b7",
+      "variant3D": "handheld-hdh8b7",
+      "mirroredVariant3D": "handheld-hdh8b7-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 9,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": 0.1,
+      "width": 1386,
+      "height": 1990,
+      "description": "Handheld pose 9.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld9.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld9.webp"
+    },
+    {
+      "id": "hdh8b7-silhouette",
+      "variant3D": "handheld-hdh8b7-silhouette",
+      "mirroredVariant3D": "handheld-hdh8b7-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 9,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": 0.1,
+      "width": 1386,
+      "height": 1990,
+      "description": "Handheld pose 9.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette9.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette9.webp"
+    },
+    {
       "id": "om6vup-dim-light",
       "variant3D": "handheld-om6vup-dim-light",
       "mirroredVariant3D": "handheld-om6vup-dim-light-mirrored",
@@ -1310,6 +1573,69 @@
       ],
       "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette11.webp",
       "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette11.webp"
+    },
+    {
+      "id": "zf9l4c-dim-light",
+      "variant3D": "handheld-zf9l4c-dim-light",
+      "mirroredVariant3D": "handheld-zf9l4c-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 15,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -6.3,
+      "width": 1625,
+      "height": 2170,
+      "description": "Handheld pose 15.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light15.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light15.webp"
+    },
+    {
+      "id": "zf9l4c",
+      "variant3D": "handheld-zf9l4c",
+      "mirroredVariant3D": "handheld-zf9l4c-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 15,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -6.3,
+      "width": 1625,
+      "height": 2170,
+      "description": "Handheld pose 15.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld15.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld15.webp"
+    },
+    {
+      "id": "zf9l4c-silhouette",
+      "variant3D": "handheld-zf9l4c-silhouette",
+      "mirroredVariant3D": "handheld-zf9l4c-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 15,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-left",
+      "tiltDegrees": -6.3,
+      "width": 1625,
+      "height": 2170,
+      "description": "Handheld pose 15.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette15.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette15.webp"
     },
     {
       "id": "aua3jg",

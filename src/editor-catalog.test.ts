@@ -8,11 +8,11 @@ import { getEditorReference } from "./resources/editor-reference.js";
 import { createAppLaunchFlowServer, SERVER_INSTRUCTIONS } from "./index.js";
 import { queryEditorCatalog } from "./tools/editor-catalog.js";
 
-test("editor catalog covers 3D devices, 82/164 handhelds, 182 vector elements, 31 curated elements, social proof, spotlights and settings", () => {
+test("editor catalog covers 3D devices, 91/182 handhelds, 182 vector elements, 31 curated elements, social proof, spotlights and settings", () => {
   const overview = queryEditorCatalog({ section: "overview" }) as any;
-  assert.equal(overview.summary.devices3dModels, 5);
-  assert.equal(overview.summary.handheldCalibratedPoses, 82);
-  assert.equal(overview.summary.handheldOrientedVariants, 164);
+  assert.equal(overview.summary.devices3dModels, 7);
+  assert.equal(overview.summary.handheldCalibratedPoses, 91);
+  assert.equal(overview.summary.handheldOrientedVariants, 182);
   assert.equal(overview.summary.vectorDesignElements, 182);
   assert.equal(overview.summary.curatedIllustrationElements, 31);
   assert.equal(overview.summary.socialProofPresentations, 6);
@@ -42,9 +42,9 @@ test("editor catalog covers 3D devices, 82/164 handhelds, 182 vector elements, 3
   assert.equal(curated.totalMatched, 7);
 
   const d3 = queryEditorCatalog({ section: "3d_devices" }) as any;
-  assert.equal(d3.models.length, 5);
+  assert.equal(d3.models.length, 7);
   const phone = d3.models.find((model: any) => model.modelId === "iphone-17-pro");
-  assert.equal(phone.label, "iPhone 17 Pro");
+  assert.equal(phone.label, "iPhone 18 Pro");
   assert.equal(phone.editorLabel, "iPhone 18 Pro");
   const resource = SUPPORTED_DEVICES.models3D.find((model) => model.modelId === phone.modelId);
   assert.equal(resource?.label, phone.label);

@@ -94,7 +94,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     summary: "Real 3D device model on a screenshot node: angles, finish, articulation.",
     symbols: ["Model3DConfig"],
     fields: {
-      modelId: "iphone-17-pro, google-pixel-10-pro, iphone-duo, ipad/macbook models from browse_editor_catalog 3d_devices.",
+      modelId: "iphone-17-pro, google-pixel-10-pro, iphone-duo, ipad/macbook and watch models from browse_editor_catalog 3d_devices.",
       devicesByPlatform: "{ios:{modelId, finish}, android:{modelId, finish}} so one layout shows the right device per platform.",
       finish: "Chassis color; must belong to the model (browse_editor_catalog 3d_devices).",
       rotationX: "Radians. Negative pitches the top backward. Hero angle -0.25..-0.55. Keep |x| <= 0.65.",
@@ -119,7 +119,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     example: { type: "update_node", target: { nodeType: "screenshot", nodeId: "<id>" }, changes: { model3D: { modelId: "iphone-17-pro", finish: "cosmic-orange", rotationX: -0.35, rotationY: -0.4, rotationZ: 0 } } },
   },
   handheld: {
-    summary: "Calibrated photo of a hand holding a phone: ScreenshotNode.variant3D = handheld-<id> (or -mirrored). 82 poses, 164 with mirroring.",
+    summary: "Calibrated photo of a hand holding a phone: ScreenshotNode.variant3D = handheld-<id> (or -mirrored). 91 poses, 182 with mirroring.",
     symbols: ["ScreenshotNode"],
     fields: {
       variant3D: "handheld-<id> or handheld-<id>-mirrored from browse_editor_catalog handheld_devices.",
