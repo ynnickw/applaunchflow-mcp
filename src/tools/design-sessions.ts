@@ -279,7 +279,7 @@ async function present(
       ...(image && kind === "screenshots" ? previewChecks(s.doc, selection) : {}),
       target: s.target,
       ...(s.forkedFrom ? {forkedFrom:s.forkedFrom} : {}),
-      preview,
+      preview: { ...preview, screenNumbers: preview.screens?.map((index: number) => index + 1) },
       ...(preview.status === "failed" || preview.status === "expired"
         ? { revisionPreserved: !data.dryRun, next: previewAdvice(preview) }
         : {}),
@@ -528,7 +528,7 @@ export function registerDesignSessions(
         });
         const summary = ok(
           { complete: imageIndex === items.length, items },
-          "Images use zero-based imageIndex in comparison order. Only assess returned images. The widget shows only the last revision. Describe the change in chat.",
+          "Images use zero-based imageIndex in comparison order. Only assess returned images. Only the final item is visible to the user. Describe changes in words without referring to visible A/B images. Inspect the top and bottom lines for clipping and artwork overlap before presenting.",
         );
         return {
           ...summary,
