@@ -115,6 +115,32 @@ export function region(b: Box, w: number, h: number) {
     invalid("Crop falls outside the capture.");
   return { x: b.x / w, y: b.y / h, width: b.width / w, height: b.height / h };
 }
+const point = z.strictObject({ x: z.number(), y: z.number() });
+const projectedCapture = z.tuple([point, point, point, point]);
+export function projectedCropCenter(
+  crop: Box,
+  corners: z.infer<typeof projectedCapture>,
+) {
+  const [a, b, c, d] = corners;
+  const crosses = corners.map((p,i) => {
+    const q = corners[(i+1)%4], r = corners[(i+2)%4];
+    return (q.x-p.x)*(r.y-q.y)-(q.y-p.y)*(r.x-q.x);
+  });
+  if (!crosses.every(v => v > 0) && !crosses.every(v => v < 0))
+    invalid("Provide four distinct capture corners in perimeter order.");
+  const dx = a.x-b.x+c.x-d.x, dy = a.y-b.y+c.y-d.y;
+  const det = (b.x-c.x)*(d.y-c.y)-(d.x-c.x)*(b.y-c.y);
+  const g = (dx*(d.y-c.y)-dy*(d.x-c.x))/det;
+  const h = (dy*(b.x-c.x)-dx*(b.y-c.y))/det;
+  const axis = (k: "x"|"y") => {
+    const project = (u:number,v:number) =>
+      (a[k]+(b[k]*(1+g)-a[k])*u+(d[k]*(1+h)-a[k])*v)/(1+g*u+h*v);
+    const {x,y,width:w,height:t} = crop;
+    const values = [project(x,y),project(x+w,y),project(x+w,y+t),project(x,y+t)];
+    return (Math.min(...values)+Math.max(...values))/2;
+  };
+  return {x:axis("x"),y:axis("y")};
+}
 export function fit(
   b: Box,
   t: Box,
@@ -163,6 +189,9 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         height: pos,
         screenshotId: z.string().min(1),
         targetWidth: pos,
+        projectedCapture: projectedCapture.optional().describe(
+          "For tilted or 3D devices, supply the four projected corners of the original capture in panel canvas units, TL TR BR BL, after fit and rotation. Exclude the bezel. Returns an aligned position.",
+        ),
       }),
     },
     async (a) => {
@@ -170,6 +199,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         return ok(
           {
             sourceRegion: region(a.crop, a.width, a.height),
+            ...(a.projectedCapture ? { position: projectedCropCenter(region(a.crop, a.width, a.height), a.projectedCapture) } : {}),
             screenshotId: a.screenshotId,
             spotlightWidth: a.targetWidth,
             scale: 1,
@@ -177,7 +207,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             rotation: 0,
             shadowEnabled: true,
           },
-          "Check what draws the eye first. Keep the source recognizable and avoid competing copies, covered labels or fingers.",
+          "Center on the projected crop at its height, not the device midpoint. Recompute after changing pose. Keep rotation zero for inherited perspective. Keep the source recognizable and avoid competing copies, covered labels or fingers.",
         );
       } catch (e) {
         return fail(e);

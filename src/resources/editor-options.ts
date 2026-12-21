@@ -354,6 +354,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     },
     internal: {
       autoFitGeometry: "Editor fit cache. Leave untouched.",
+      autoFitCaptionGeometry: "Editor caption fit cache. Leave untouched.",
       pendingMagnifier: "Magnifier suggestions the editor offers before one is placed. Leave untouched.",
     },
     dependencies: ["A backgroundImage or backgroundGradient on a screen hides the panorama behind it."],

@@ -88,7 +88,8 @@ Screenshot workflows:
 - In transform_layout a null value removes a field. nodeType "layout" edits theme colors (themeColors, themePaletteMode v1/v2), orientation and backgrounds the way the editor does. zIndex is one stacking order per screen across all node types; use bring_to_front / send_to_back.
 - Setting a screenshot node's path replaces the image on both platforms; pass platform only for a platform-specific replacement.
 - Use exact font families from list_fonts. upload_asset with fileType "font" registers a custom font family. For background photos use search_stock_photos and import_stock_photo (keeps attribution).
-- When adding or editing elements, ensure text and screenshots do not overlap, then visually inspect via the preview widget's view_review_snapshot when available.
+- Design around actual product details. Lead with one benefit, vary scale or headline position where it helps, and connect adjacent screens with a shared background. Emphasize a meaningful UI detail instead of repeating identical devices.
+- Inspect the returned JPEG before finishing. Check every headline has breathing room, adjacent phones do not accidentally touch, linked crops align and the key UI is readable. Preserve intentional crops. Correct defects in the private draft and verify affected screens and neighbors. Reuse edit_design images instead of rendering twice. Never save without authorization.
 - For adding new screens to an existing layout, prefer direct layout editing when the user wants to keep the current design. Only generate a fresh variant when the user asks for a new AI-generated layout/template.
 - Never offer screenshot templates via text bullet points. Display prepared choices with browse_templates. If widget display is unsupported, show the exact returned gallery URL.
 - When you need visual context about a source screenshot (colors, app UI), use view_screenshot.

@@ -73,14 +73,16 @@ export function galleryResult(
           items[0].sessionId === items[1].sessionId &&
           items[0].revision < items[1].revision
           ? i
-            ? "After"
+            ? "Latest draft"
             : "Before"
           : String.fromCharCode(65 + i)
         : name === "compare_screenshot_designs"
           ? "Comparison"
           : args.dryRun
             ? "Dry run"
-            : revision
+            : (item.forkedFrom ?? data.forkedFrom)
+              ? "Branch from revision " + (item.forkedFrom ?? data.forkedFrom)
+              : revision
               ? "Private draft"
               : args.layout
                 ? "Draft"
@@ -133,9 +135,9 @@ export function galleryResult(
           screens,
         }
       : undefined;
-  const target = items[0].target;
+  const target = items.at(-1)?.target;
   const previewGallery = {
-    rows,
+    rows: rows.slice(-1),
     saved: saved ? { ...saved, compact } : undefined,
     language: language ?? target?.language,
     device: device ?? target?.device,
@@ -147,7 +149,7 @@ export function galleryResult(
         rows: rows.map(({ image, ...row }, i) => ({
           ...row,
           ...(image ? { imageIndex: items[i].imageIndex ?? 0 } : {}),
-        })),
+        })).slice(-1),
       };
   return {
     ...r,
@@ -166,7 +168,7 @@ export function galleryResult(
 export function registerGallery(server: McpServer, baseUrl: string) {
   const origin = new URL(baseUrl).origin;
   const description =
-    "AppLaunchFlow screenshot previews. Inspect or compare the rendered designs directly in this card.";
+    "AppLaunchFlow screenshot previews. Shows the latest requested preview. Comparison images remain available to the assistant.";
   const legacyUri = versionWidgetResourceUri(
     "ui://applaunchflow/preview-gallery-v1.html",
   );
@@ -217,7 +219,7 @@ small:empty{display:none}
 button{cursor:pointer}
 button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--color-blue-500);outline-offset:-2px}
-main{max-height:320px;overflow-y:auto;display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
 figure{min-width:0}
 .stage{max-width:calc(var(--ratio) * 240px);position:relative;margin:auto;border-radius:8px}
 .stage img{display:block;width:100%;height:auto;max-width:none}

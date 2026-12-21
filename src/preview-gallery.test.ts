@@ -19,12 +19,12 @@ test("partial comparison keeps the missing first revision and a byte-free manife
       },
     },
   }) as any;
-  const [a, b] = result._meta.previewGallery.rows;
-  assert.equal(a.label, "Before");
-  assert.equal(a.image, undefined);
+  assert.equal(result._meta.previewGallery.rows.length, 1);
+  const [b] = result._meta.previewGallery.rows;
+  assert.equal(result.structuredContent.data.items.length, 2);
   assert.equal(b.image, "/9j/2Q==");
-  assert.equal(b.label, "After");
-  assert.equal(result.structuredContent.previewManifest.rows[1].imageIndex, 0);
+  assert.equal(b.label, "Latest draft");
+  assert.equal(result.structuredContent.previewManifest.rows[0].imageIndex, 0);
   assert.ok(!JSON.stringify(result.structuredContent).includes("/9j/"));
 });
 test("older draft comparisons retain a native sheet and expose individual rows only to the widget", () => {
@@ -43,7 +43,6 @@ test("older draft comparisons retain a native sheet and expose individual rows o
   assert.deepEqual(
     result._meta.previewGallery.rows.map((r: any) => [r.label, r.image]),
     [
-      ["A", "first"],
       ["B", "second"],
     ],
   );
@@ -89,16 +88,36 @@ test("reversed same-session inputs compare chronologically without reassigning J
       r.revision,
     ]),
     [
-      ["Before", "original", 1],
-      ["After", "edited", 2],
+      ["Latest draft", "edited", 2],
     ],
   );
   assert.deepEqual(
     result.structuredContent.previewManifest.rows.map((r: any) => r.imageIndex),
-    [1, 0],
+    [0],
   );
   assert.deepEqual(
     items.map((r) => r.revision),
     [2, 1],
   );
+});
+
+test("an unavailable latest revision never presents the older image", () => {
+  const result = galleryResult("preview_design", {
+    content: [{ type: "image", mimeType: "image/jpeg", data: "/9j/2Q==" }],
+    structuredContent: { data: { items: [
+      { sessionId: "x", revision: 2, preview: { status: "unavailable" } },
+      { sessionId: "x", revision: 1, imageIndex: 0 },
+    ] } },
+  }) as any;
+  const [row] = result._meta.previewGallery.rows;
+  assert.equal(row.revision, 2);
+  assert.equal(row.image, undefined);
+  assert.equal(result.content.length, 1);
+});
+
+test("a fork identifies its origin even when its revision resets", () => {
+  const result = galleryResult("edit_design", {
+    structuredContent: { data: { revision: 1, forkedFrom: 3 } },
+  }) as any;
+  assert.equal(result._meta.previewGallery.rows[0].label, "Branch from revision 3");
 });
