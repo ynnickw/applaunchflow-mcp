@@ -137,18 +137,19 @@ function render() {
     const stage = el("div", fig);
     stage.className = "stage";
     stage.style.setProperty("--ratio", "0.46");
-    const count = selected >= 0 && same ? (screens?.length ?? 1) : 1;
-    stage.style.overflow = "hidden";
-    const img = el("img", stage);
-    if (count > 1) {
-      img.style.width = count * 100 + "%";
-      img.style.marginLeft = -selected * 100 + "%";
-      img.style.borderRadius = "0";
-    }
+    const count = same && screens?.length ? screens.length : 1;
+    const visible = selected >= 0 ? 1 : count;
+    const tile = el("div", stage);
+    const img = el("img", tile);
+    img.style.width = count * 100 + "%";
+    img.style.marginLeft = -Math.max(0, selected) * 100 + "%";
     img.alt =
       label(row) +
       (row.screens?.length
-        ? " · Screens " + row.screens.map((i) => i + 1).join(", ")
+        ? " · Screens " +
+          (selected >= 0 ? [row.screens[selected]] : row.screens)
+            .map((i) => i + 1)
+            .join(", ")
         : "");
     img.onerror = () => {
       stage.replaceChildren();
@@ -159,10 +160,18 @@ function render() {
       );
     };
     img.onload = () => {
-      stage.style.setProperty(
-        "--ratio",
-        String(img.naturalWidth / img.naturalHeight / count),
-      );
+      const ratio = img.naturalWidth / img.naturalHeight / count;
+      stage.style.setProperty("--ratio", String(ratio * visible));
+      stage.style.gap = 2 / visible + "%";
+      tile.style.borderRadius = Math.min(15, 3.5 / ratio) + "% / 3.5%";
+      for (let i = 1; i < visible; i++) {
+        const copy = el("div", stage);
+        copy.style.borderRadius = tile.style.borderRadius;
+        const slice = img.cloneNode() as HTMLImageElement;
+        slice.alt = "";
+        slice.style.marginLeft = -i * 100 + "%";
+        copy.append(slice);
+      }
     };
     img.src = "data:image/jpeg;base64," + row.image;
   }
@@ -200,10 +209,15 @@ function parse(value: Envelope): Gallery | undefined {
     const items =
       data?.items ?? images.map((_: unknown, i: number) => ({ imageIndex: i }));
     return {
-      rows: (items[0]?.sessionId && items.every((item: Envelope) =>
-        item.sessionId === items[0].sessionId && Number.isInteger(item.revision))
+      rows: (items[0]?.sessionId &&
+      items.every(
+        (item: Envelope) =>
+          item.sessionId === items[0].sessionId &&
+          Number.isInteger(item.revision),
+      )
         ? [...items].sort((a, b) => a.revision - b.revision)
-        : items).map((item: Envelope, i: number) => ({
+        : items
+      ).map((item: Envelope, i: number) => ({
         label: item.label ?? String.fromCharCode(65 + i),
         revision: item.revision ?? data?.revision,
         state: item.preview?.status ?? "ready",
