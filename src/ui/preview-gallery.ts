@@ -221,7 +221,8 @@ button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--color-blue-500);outline-offset:-2px}
 main{display:grid;grid-template-columns:minmax(0,1fr)}
 figure{min-width:0}
-.stage{max-width:calc(var(--ratio) * 240px);position:relative;margin:auto;border-radius:8px}
+.stage{max-width:calc(var(--ratio) * 240px);display:flex;margin:auto}
+.stage>div{flex:1 1 0;min-width:0;overflow:hidden}
 .stage img{display:block;width:100%;height:auto;max-width:none}
 p{padding:16px;text-align:center;color:var(--color-slate-600);overflow-wrap:anywhere}
 @media(max-width:485px){.stage{max-width:calc(var(--ratio) * 210px)}header{padding:8px 12px}main{padding:8px 12px;gap:8px}section button{font-size:12px;padding-inline:8px;gap:4px}}
