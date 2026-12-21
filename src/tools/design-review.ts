@@ -243,6 +243,22 @@ export function reviewLayout(
   screens.forEach((screen, index) => {
     const summary = summaries[index];
     const height = num(layout.canvasHeight, 2796);
+    for (const node of list(screen.texts)) {
+      if (node.hidden || node.rotation || node.textBox || !isRecord(node.richContent)) continue;
+      const info = textInfo(node);
+      if (!info.text || !isRecord(node.position)) continue;
+      const blocks = list(node.richContent.content);
+      const lines = blocks.reduce((n, block) =>
+        n + 1 + list(block.content).filter(part => part.type === "hardBreak").length, 0);
+      const lineHeight = num(node.lineHeight, 1);
+      const estimatedBottom = info.y + info.size * num(node.scale, 1) * (1 + (lines - 1) * lineHeight);
+      if (info.y < 0 || estimatedBottom > height - height * 0.02)
+        findings.push({
+          code: "text-edge-risk", severity: "warning", screens: [index],
+          message: `Text ${node.id ?? ""} may be clipped. Estimated range ${Math.round(info.y)}–${Math.round(estimatedBottom)} on a ${height}px canvas.`,
+          fix: "Inspect the first and last lines against the canvas and nearby artwork. Adjust position or size and render again before presenting.",
+        });
+    }
     for (const card of list(screen.magnifiers)) {
       const report = (code:string, severity:Severity, message:string, fix:string) =>
         findings.push({code, severity, screens:[index], message:`Magnifier ${card.id}: ${message}`, fix});

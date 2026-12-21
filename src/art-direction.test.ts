@@ -181,3 +181,15 @@ test("full-width artwork behind the UI gets one optional suggestion, never an au
   assert.equal(hint?.severity, "info");
   assert.deepEqual(layout, before);
 });
+
+test("preview review flags clipped Japanese second lines and clears after repositioning", () => {
+  const title = text("自己ベストを", 140, 2680);
+  title.richContent.content.push(...text("記録しよう", 140, 0).richContent.content);
+  const review = () => reviewLayout(
+    { canvasHeight: 2868, screens: [{ texts: [title, { ...title, hidden: true }] }] },
+    { brand: [], status: [] },
+  ).findings.filter(f => f.code === "text-edge-risk");
+  assert.equal(review().length, 1);
+  title.position.y = 2440;
+  assert.equal(review().length, 0);
+});
