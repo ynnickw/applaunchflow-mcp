@@ -11,7 +11,7 @@ import { versionWidgetResourceUri } from "./widget-metadata.js";
 import { packCatalogPayload } from "./catalog-payload.js";
 
 export const SOCIAL_GRAPHICS_PICKER_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/social-graphics-picker-v22.html",
+  "ui://applaunchflow/social-graphics-picker-v23.html",
 );
 
 export async function createSocialGraphicsPickerResult(

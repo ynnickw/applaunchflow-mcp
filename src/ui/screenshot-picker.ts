@@ -7,15 +7,8 @@ import { versionWidgetResourceUri } from "./widget-metadata.js";
 import { packCatalogPayload } from "./catalog-payload.js";
 
 export const SCREENSHOT_PICKER_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/screenshot-picker-v22.html",
+  "ui://applaunchflow/screenshot-picker-v23.html",
 );
-
-async function assertProjectAccess(
-  client: AppLaunchFlowClient,
-  generationId: string,
-): Promise<void> {
-  await client.getProject(generationId);
-}
 
 export async function createScreenshotPickerResult(
   client: AppLaunchFlowClient,
@@ -35,7 +28,8 @@ export async function createScreenshotPickerResult(
     title?: string;
   },
 ) {
-  await assertProjectAccess(client, generationId);
+  const { project } = await client.getProject(generationId);
+  const platform = project?.platform === "android" ? "android" : "ios";
   const catalog = await client.requestJson<{
     templateIds: string[];
     paletteOptions?: unknown;
@@ -79,6 +73,7 @@ export async function createScreenshotPickerResult(
         generationId,
         catalogKey,
         deviceType,
+        platform,
         templateIds,
         selectedTemplateId,
         galleryUrl,
