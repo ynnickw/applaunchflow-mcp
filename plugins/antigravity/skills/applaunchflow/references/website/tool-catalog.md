@@ -16,20 +16,17 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "variantId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     }
   },
   "required": [
     "projectId",
     "variantId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -45,13 +42,11 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "variantId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "expectedUpdatedAt": {
       "type": "string",
@@ -137,8 +132,7 @@ Input schema:
     "projectId",
     "variantId",
     "pages"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -154,13 +148,11 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "variantId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "expectedUpdatedAt": {
       "type": "string",
@@ -200,7 +192,6 @@ Input schema:
     "expectedUpdatedAt",
     "page"
   ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false
 }
 ```

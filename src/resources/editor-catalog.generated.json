@@ -1638,6 +1638,195 @@
       "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette15.webp"
     },
     {
+      "id": "inner16-dim-light",
+      "variant3D": "handheld-inner16-dim-light",
+      "mirroredVariant3D": "handheld-inner16-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 16,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -1.4,
+      "width": 1001,
+      "height": 1484,
+      "description": "Handheld pose 16.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light16.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light16.webp"
+    },
+    {
+      "id": "inner16",
+      "variant3D": "handheld-inner16",
+      "mirroredVariant3D": "handheld-inner16-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 16,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -1.4,
+      "width": 1001,
+      "height": 1484,
+      "description": "Handheld pose 16.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld16.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld16.webp"
+    },
+    {
+      "id": "inner16-silhouette",
+      "variant3D": "handheld-inner16-silhouette",
+      "mirroredVariant3D": "handheld-inner16-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 16,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -1.4,
+      "width": 1001,
+      "height": 1484,
+      "description": "Handheld pose 16.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette16.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette16.webp"
+    },
+    {
+      "id": "inner17-dim-light",
+      "variant3D": "handheld-inner17-dim-light",
+      "mirroredVariant3D": "handheld-inner17-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 17,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 2.2,
+      "width": 995,
+      "height": 1478,
+      "description": "Handheld pose 17.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light17.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light17.webp"
+    },
+    {
+      "id": "inner17",
+      "variant3D": "handheld-inner17",
+      "mirroredVariant3D": "handheld-inner17-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 17,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 2.2,
+      "width": 995,
+      "height": 1478,
+      "description": "Handheld pose 17.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld17.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld17.webp"
+    },
+    {
+      "id": "inner17-silhouette",
+      "variant3D": "handheld-inner17-silhouette",
+      "mirroredVariant3D": "handheld-inner17-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 17,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "lean-right",
+      "tiltDegrees": 2.2,
+      "width": 995,
+      "height": 1478,
+      "description": "Handheld pose 17.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette17.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette17.webp"
+    },
+    {
+      "id": "inner18-dim-light",
+      "variant3D": "handheld-inner18-dim-light",
+      "mirroredVariant3D": "handheld-inner18-dim-light-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 18,
+      "appearance": "dim-light",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1295,
+      "height": 1060,
+      "description": "Handheld pose 18.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-dim-light18.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-dim-light18.webp"
+    },
+    {
+      "id": "inner18",
+      "variant3D": "handheld-inner18",
+      "mirroredVariant3D": "handheld-inner18-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 18,
+      "appearance": "normal",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1295,
+      "height": 1060,
+      "description": "Handheld pose 18.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld18.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld18.webp"
+    },
+    {
+      "id": "inner18-silhouette",
+      "variant3D": "handheld-inner18-silhouette",
+      "mirroredVariant3D": "handheld-inner18-silhouette-mirrored",
+      "phoneId": "iphone17",
+      "family": "duo",
+      "poseNumber": 18,
+      "appearance": "silhouette",
+      "appearanceRank": 0,
+      "orientation": "upright",
+      "tiltDegrees": -0.1,
+      "width": 1295,
+      "height": 1060,
+      "description": "Handheld pose 18.",
+      "finishes": [
+        "duo-night-sky",
+        "duo-star-white"
+      ],
+      "thumbnailPath": "/components/thumbnails/handheld/iphone-duo-3d-handheld-silhouette18.webp",
+      "mirroredThumbnailPath": "/components/thumbnails/handheld/mirrored/iphone-duo-3d-handheld-silhouette18.webp"
+    },
+    {
       "id": "aua3jg",
       "variant3D": "handheld-aua3jg",
       "mirroredVariant3D": "handheld-aua3jg-mirrored",

@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import { fail, ok } from "./utils.js";
+import { fail, ok, startProgressHeartbeat } from "./utils.js";
 
 export const SUPPORTED_LANGUAGE_CODES = [
   "en",
@@ -93,7 +93,11 @@ export function registerLocalizationTools(
           ),
       }),
     },
-    async (args) => {
+    async (args, ctx) => {
+      const stopHeartbeat = startProgressHeartbeat(
+        ctx,
+        "Translating screenshot layouts…",
+      );
       try {
         const body = {
           ...args,
@@ -102,6 +106,8 @@ export function registerLocalizationTools(
         return ok(await client.translateLayouts(body), "Translated layouts");
       } catch (error) {
         return fail(error);
+      } finally {
+        stopHeartbeat();
       }
     },
   );

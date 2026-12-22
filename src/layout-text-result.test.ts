@@ -162,7 +162,7 @@ test("all guarded reads expose identical edit state to text-only clients", async
       const text = result.content
         .map((c: { text: string }) => c.text)
         .join("\n");
-      const data = JSON.parse(text.slice(text.indexOf("{\n")));
+      const data = JSON.parse(text.slice(text.indexOf("{")));
       assert.deepEqual(data, result.structuredContent.data, tool);
       assert.ok(data.readReceipt, tool);
       assert.deepEqual(data.config, fixture.config);

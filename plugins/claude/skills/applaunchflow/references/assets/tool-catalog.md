@@ -18,10 +18,6 @@ Upload Asset (projectId, fileType, source)
 
 List Template Source Screenshots (projectId)
 
-## list_screenshots
-
-List Screenshots (projectId)
-
 ## list_illustrations
 
 List Illustrations (source)

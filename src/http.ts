@@ -5,7 +5,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import {
@@ -34,10 +34,37 @@ import { mcpClientName, requireMcpAnalyticsConfig } from "./mcp-analytics.js";
 const DEFAULT_PORT = 8787;
 export const MAX_MCP_BODY_BYTES = 36 * 1024 * 1024;
 const INTROSPECTION_TIMEOUT_MS = 10_000;
+const INTROSPECTION_CACHE_TTL_MS = 60_000;
+const INTROSPECTION_CACHE_MAX_ENTRIES = 512;
+const HTTP_KEEP_ALIVE_TIMEOUT_MS = 65_000;
+const HTTP_HEADERS_TIMEOUT_MS = 70_000;
 const DEFAULT_DASHBOARD_URL = "https://dashboard.applaunchflow.com";
 const SERVICE_VERSION = (
   createRequire(import.meta.url)("../package.json") as { version: string }
 ).version;
+
+const introspectionCache = new Map<
+  string,
+  { auth: AuthInfo; expiresAtMs: number }
+>();
+
+export function clearIntrospectionCache(): void {
+  introspectionCache.clear();
+}
+
+function introspectionCacheKey(
+  dashboardUrl: string,
+  expectedResource: string,
+  token: string,
+): string {
+  return createHash("sha256")
+    .update(dashboardUrl)
+    .update("\0")
+    .update(expectedResource)
+    .update("\0")
+    .update(token)
+    .digest("hex");
+}
 
 function sourceCommitSha(): string | null {
   const value = process.env.RAILWAY_GIT_COMMIT_SHA?.trim();
@@ -158,8 +185,22 @@ async function introspectToken(
   token: string,
   onStatus: (status: number) => void,
 ): Promise<AuthInfo | null> {
+  const dashboardUrl = dashboardBaseUrl();
+  const expectedResource = resourceIdentifier(request);
+  const cacheKey = introspectionCacheKey(dashboardUrl, expectedResource, token);
+  const now = Date.now();
+  const cached = introspectionCache.get(cacheKey);
+  if (cached) {
+    if (cached.expiresAtMs > now) {
+      introspectionCache.delete(cacheKey);
+      introspectionCache.set(cacheKey, cached);
+      return cached.auth;
+    }
+    introspectionCache.delete(cacheKey);
+  }
+
   const response = await fetch(
-    `${dashboardBaseUrl()}/api/auth/mcp/introspect`,
+    `${dashboardUrl}/api/auth/mcp/introspect`,
     {
       signal: upstreamSignal(INTROSPECTION_TIMEOUT_MS),
       headers: {
@@ -197,10 +238,9 @@ async function introspectToken(
     return null;
   }
 
-  const expectedResource = resourceIdentifier(request);
   if (payload.resource && payload.resource !== expectedResource) return null;
 
-  return {
+  const auth: AuthInfo = {
     token,
     clientId: payload.clientId || "applaunchflow-mcp",
     scopes: payload.scopes || [],
@@ -208,6 +248,20 @@ async function introspectToken(
     resource: new URL(expectedResource),
     extra: { userId: payload.userId },
   };
+  const tokenExpiryMs =
+    payload.expiresAt !== undefined
+      ? payload.expiresAt * 1000
+      : now + INTROSPECTION_CACHE_TTL_MS;
+  const expiresAtMs = Math.min(now + INTROSPECTION_CACHE_TTL_MS, tokenExpiryMs);
+  if (expiresAtMs - now > 1000) {
+    while (introspectionCache.size >= INTROSPECTION_CACHE_MAX_ENTRIES) {
+      const oldest = introspectionCache.keys().next().value;
+      if (!oldest) break;
+      introspectionCache.delete(oldest);
+    }
+    introspectionCache.set(cacheKey, { auth, expiresAtMs });
+  }
+  return auth;
 }
 
 async function handleMcp(
@@ -332,12 +386,21 @@ async function handleMcp(
 
   (request as IncomingMessage & { auth?: AuthInfo }).auth = auth;
 
+  const isCompact =
+    new URL(request.url ?? "/mcp", "https://localhost").searchParams.get(
+      "profile",
+    ) === "compact";
   let notifyCatalogChange = false;
   const handler = createMcpHandler(
     () =>
       createAppLaunchFlowServer(
         { baseUrl: dashboardBaseUrl(), token },
-        { hosted: true, notifyCatalogChange, reader:!auth.scopes.includes("projects:write"), compact:new URL(request.url??"/mcp","https://localhost").searchParams.get("profile")==="compact" },
+        {
+          hosted: true,
+          notifyCatalogChange,
+          reader: !auth.scopes.includes("projects:write"),
+          compact: isCompact,
+        },
       ),
     {
       legacy: "stateless",
@@ -389,9 +452,10 @@ async function handleMcp(
           }
           if (typeof protocolVersion !== "string" || protocolVersion < "2026-07-28") {
             notifyCatalogChange = refreshCatalog(
-              token, message.method,
+              token,
+              message.method,
               normalized !== parsedBody || message.params?.name === "screenshot_draft",
-              new URL(request.url ?? "/mcp", "https://localhost").searchParams.get("profile") === "compact" ? "compact" : "full",
+              isCompact ? "compact" : "full",
             );
           }
           parsedBody = normalized;
@@ -453,7 +517,7 @@ export function createHttpServer() {
   process.env.APPLAUNCHFLOW_MCP_REMOTE = "1";
 
   const refreshCatalog = createCatalogRefresh();
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     const url = new URL(request.url || "/", publicBaseUrl(request));
 
     if (request.method === "GET" && url.pathname === "/healthz") {
@@ -506,12 +570,26 @@ export function createHttpServer() {
 
     json(response, 404, { error: "Not found" });
   });
+  server.keepAliveTimeout = HTTP_KEEP_ALIVE_TIMEOUT_MS;
+  server.headersTimeout = HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = 0;
+  return server;
 }
 
 async function main() {
   requireMcpAnalyticsConfig();
   const port = Number(process.env.PORT || DEFAULT_PORT);
   const server = createHttpServer();
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    server.close(() => process.exit(0));
+    const timer = setTimeout(() => process.exit(0), 10_000);
+    if (typeof timer.unref === "function") timer.unref();
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
   server.listen(port, "0.0.0.0", () => {
     console.log(`AppLaunchFlow MCP HTTP server listening on port ${port}`);
   });

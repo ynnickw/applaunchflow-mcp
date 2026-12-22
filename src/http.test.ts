@@ -220,7 +220,7 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 118);
+        assert.equal(tools.length, 117);
         const compact = new Client({name:"compact",version:"1"});
         await compact.connect(new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp?profile=compact`),{requestInit:{headers:{authorization:"Bearer test-access-token"}}}));
         try{
@@ -308,7 +308,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
       await client.connect(transport);
       try {
         const catalog = await client.listTools();
-        assert.equal(catalog.tools.length, 118);
+        assert.equal(catalog.tools.length, 117);
         assert.equal(catalog.ttlMs, 0);
         assert.equal(catalog.cacheScope, "private");
         assert.ok(observedProtocolVersions.includes("2026-07-28"));
@@ -387,7 +387,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.ok(!events.includes("preview_screenshots"));
         const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
         assert.ok(!caps.isError);
-        assert.equal(events.length, 118);
+        assert.equal(events.length, 117);
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);

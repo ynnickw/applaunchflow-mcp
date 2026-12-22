@@ -121,14 +121,18 @@ export function registerReleaseTools(
     async ({ renderId }) => {
       try {
         const render = await client.getRender(renderId);
+        const artifacts =
+          render.status === "succeeded"
+            ? await Promise.all([
+                client.getManifest(renderId),
+                client.getDownload(renderId),
+              ])
+            : null;
         return ok(
           {
             ...render,
-            ...(render.status === "succeeded"
-              ? {
-                  manifest: await client.getManifest(renderId),
-                  download: await client.getDownload(renderId),
-                }
+            ...(artifacts
+              ? { manifest: artifacts[0], download: artifacts[1] }
               : {}),
           },
           "Release render status",

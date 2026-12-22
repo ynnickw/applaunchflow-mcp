@@ -95,7 +95,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
 
 export const SUPPORTED_DEVICES = {
   note: DEVICE_FRAME_GUIDANCE +
-    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; TV uses a dedicated frame. Call browse_editor_catalog and preview_editor_catalog to inspect all 91/182 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
+    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; TV uses a dedicated frame. Call browse_editor_catalog and preview_editor_catalog to inspect all 100/200 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
   tv: [{ id: "tv-flat", label: "Widescreen TV 16:9 (1920x1080 screen)", variants: ["flat", "none"] }],
   phone: [
     {
@@ -291,7 +291,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
       name: "Assets",
       preferredSteps: ["list_assets", "upload_asset", "upload_screenshots"],
       notes:
-        "list_source_screenshots = generation inputs; list_screenshots = paths by device/platform; list_assets = every uploaded file. Uploading stores a file; apply it by editing a design with the returned path.",
+        "list_source_screenshots = uploaded screenshots by device/platform for generation inputs; list_assets = every uploaded file. Uploading stores a file; apply it by editing a design with the returned path.",
     },
     {
       name: "Store listing text",

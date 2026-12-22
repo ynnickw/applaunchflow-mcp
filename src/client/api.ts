@@ -13,6 +13,31 @@ type QueryValue =
 const DEFAULT_API_TIMEOUT_MS = 30_000;
 const LONG_RUNNING_API_TIMEOUT_MS = 10 * 60_000;
 const UPLOAD_TIMEOUT_MS = 2 * 60_000;
+const CATALOG_CACHE_TTL_MS = 5 * 60_000;
+const CATALOG_CACHE_MAX_ENTRIES = 32;
+const TRANSIENT_RETRY_STATUSES = new Set([429, 502, 503, 504]);
+const MAX_TRANSIENT_RETRY_AFTER_SEC = 5;
+
+const catalogCache = new Map<string, { value: unknown; expiresAtMs: number }>();
+
+export function clearCatalogCache(): void {
+  catalogCache.clear();
+}
+
+function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 export interface RequestOptions {
   method?: string;
@@ -95,16 +120,52 @@ export class AppLaunchFlowClient {
       headers.set("Content-Type", "application/json");
     }
 
-    const response = await fetch(url, {
-      method: options.method || "GET",
-      redirect: "error",
-      headers,
-      signal: upstreamSignal(
-        options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS,
-        options.signal,
-      ),
-      body: mutation ? JSON.stringify(options.body ?? {}) : undefined,
-    });
+    const signal = upstreamSignal(
+      options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS,
+      options.signal,
+    );
+    const hasCallerIdempotencyKey = Boolean(
+      options.headers?.["Idempotency-Key"] ||
+        options.headers?.["idempotency-key"],
+    );
+    const canRetryTransient = !mutation || hasCallerIdempotencyKey;
+    const serializedBody = mutation
+      ? JSON.stringify(options.body ?? {})
+      : undefined;
+
+    let response!: Response;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await fetch(url, {
+        method: options.method || "GET",
+        redirect: "error",
+        headers,
+        signal,
+        body: serializedBody,
+      });
+      if (
+        attempt === 0 &&
+        canRetryTransient &&
+        TRANSIENT_RETRY_STATUSES.has(response.status)
+      ) {
+        const retryHeader = response.headers.get("retry-after");
+        const retrySec = retryHeader ? Number(retryHeader) : NaN;
+        if (
+          response.status !== 429 ||
+          (Number.isFinite(retrySec) &&
+            retrySec >= 0 &&
+            retrySec <= MAX_TRANSIENT_RETRY_AFTER_SEC)
+        ) {
+          await response.body?.cancel();
+          const delayMs =
+            Number.isFinite(retrySec) && retrySec >= 0
+              ? Math.min(retrySec * 1000, MAX_TRANSIENT_RETRY_AFTER_SEC * 1000)
+              : 250;
+          await sleepWithSignal(delayMs, signal);
+          continue;
+        }
+      }
+      break;
+    }
 
     const contentType = response.headers.get("content-type") || "";
     const payload =
@@ -187,12 +248,14 @@ export class AppLaunchFlowClient {
     });
 
     if (!response.ok) {
+      await response.body?.cancel();
       throw new AppLaunchFlowApiError(
         `Upload failed with status ${response.status}`,
         response.status,
         undefined,
       );
     }
+    await response.body?.cancel();
   }
 
   listAssets(projectId: string, offset?: number) {
@@ -230,17 +293,6 @@ export class AppLaunchFlowClient {
     return this.requestJson<any>(`/api/app/${projectId}`);
   }
 
-  listScreenshots(query: {
-    projectId: string;
-    deviceType?: "mobile" | "tablet" | "desktop" | "watch";
-    platform?: "ios" | "android";
-  }) {
-    return this.requestJson<{ screenshots: string[]; isSample?: boolean }>(
-      "/api/screenshots/list",
-      { query },
-    );
-  }
-
   listProjectScreenshots(projectId: string) {
     return this.requestJson<{
       screenshotUrls: string[];
@@ -266,13 +318,6 @@ export class AppLaunchFlowClient {
     paletteMode: "v1" | "v2";
   }) {
     return this.writeLayout("/api/screenshots/apply-template", body);
-  }
-
-  regenerateLayouts(body: { projectId: string; variantId?: string }) {
-    return this.requestJson<any>("/api/screenshots/regenerate", {
-      method: "POST",
-      body,
-    });
   }
 
   getLayout(query: {
@@ -411,23 +456,29 @@ export class AppLaunchFlowClient {
     });
   }
 
-  listTemplates() {
-    return this.requestJson<{ templates: any[] }>("/api/mcp/templates");
+  private async cachedPublicCatalog<T>(path: string): Promise<T> {
+    const key = `${this.credentials.baseUrl}\0${path}`;
+    const now = Date.now();
+    const cached = catalogCache.get(key);
+    if (cached && cached.expiresAtMs > now) {
+      return cached.value as T;
+    }
+    const value = await this.requestJson<T>(path);
+    if (catalogCache.size >= CATALOG_CACHE_MAX_ENTRIES) {
+      const oldest = catalogCache.keys().next().value;
+      if (oldest !== undefined) catalogCache.delete(oldest);
+    }
+    catalogCache.set(key, { value, expiresAtMs: now + CATALOG_CACHE_TTL_MS });
+    return value;
   }
 
-  getTemplate(templateId: string) {
-    return this.requestJson<{ template: any }>(
-      `/api/mcp/templates/${templateId}`,
-    );
+  listTemplates() {
+    return this.cachedPublicCatalog<{ templates: any[] }>("/api/mcp/templates");
   }
 
   listSocialTemplates() {
-    return this.requestJson<{ templates: any[] }>("/api/mcp/social-templates");
-  }
-
-  getSocialTemplate(templateId: string) {
-    return this.requestJson<{ template: any }>(
-      `/api/mcp/social-templates/${templateId}`,
+    return this.cachedPublicCatalog<{ templates: any[] }>(
+      "/api/mcp/social-templates",
     );
   }
 

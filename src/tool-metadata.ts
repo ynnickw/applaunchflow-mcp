@@ -1,5 +1,9 @@
 import {compactCatalog,grouped,type Member} from "./compact-catalog.js";
-import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
+import type {
+  ListToolsResult,
+  McpServer,
+  ToolAnnotations,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   requestTelemetry,
@@ -82,7 +86,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   prepare_screenshot_styles: createOrAppend,
   apply_screenshot_style: createOrAppend,
   list_source_screenshots: readOnly,
-  list_screenshots: readOnly,
   view_screenshot: readOnly,
   preview_layout: readOnly,
   preview_screenshot_set: readOnly,
@@ -251,6 +254,29 @@ const GENERIC_OUTPUT_SCHEMA = {
   error: z.unknown().optional(),
 };
 
+export function compactJsonSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(compactJsonSchema);
+  if (!value || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  const stripUuidPattern =
+    record.type === "string" &&
+    record.format === "uuid" &&
+    typeof record.pattern === "string";
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(record)) {
+    if (key === "$schema") continue;
+    if (stripUuidPattern && key === "pattern") continue;
+    out[key] = compactJsonSchema(item);
+  }
+  return out;
+}
+
+const listedToolsCache = new Map<string, ListToolsResult["tools"]>();
+
+export function clearListedToolsCache(): void {
+  listedToolsCache.clear();
+}
+
 export function installToolMetadataPolicy(
   server: McpServer,
   options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean; reader?:boolean } = {},
@@ -376,5 +402,54 @@ export function installToolMetadataPolicy(
       instrumentedCallback as never,
     );
   }) as typeof server.registerTool;
-  return {agentTools,finish:()=>{if(options.compact)compactCatalog(registerTool,agentTools,members,options.hosted?{securitySchemes:[OAUTH_SECURITY_SCHEME]}:{})}};
+  const cacheKey = `${options.hosted ? 1 : 0}:${options.compact ? 1 : 0}:${options.reader ? 1 : 0}`;
+  return {
+    agentTools,
+    finish: () => {
+      if (options.compact)
+        compactCatalog(
+          registerTool,
+          agentTools,
+          members,
+          options.hosted ? { securitySchemes: [OAUTH_SECURITY_SCHEME] } : {},
+        );
+      const handlers = (
+        server.server as unknown as {
+          _requestHandlers?: Map<
+            string,
+            (request: unknown, extra: unknown) => Promise<ListToolsResult>
+          >;
+        }
+      )._requestHandlers;
+      const defaultListTools = handlers?.get("tools/list");
+      if (!defaultListTools) return;
+      server.server.setRequestHandler(
+        "tools/list",
+        async (request, extra): Promise<ListToolsResult> => {
+          const cached = listedToolsCache.get(cacheKey);
+          if (cached) return { tools: cached };
+          const result = await defaultListTools(request, extra);
+          const compacted = result.tools.map((tool) => ({
+            ...tool,
+            ...(tool.inputSchema
+              ? {
+                  inputSchema: compactJsonSchema(
+                    tool.inputSchema,
+                  ) as ListToolsResult["tools"][number]["inputSchema"],
+                }
+              : {}),
+            ...(tool.outputSchema
+              ? {
+                  outputSchema: compactJsonSchema(
+                    tool.outputSchema,
+                  ) as ListToolsResult["tools"][number]["outputSchema"],
+                }
+              : {}),
+          }));
+          listedToolsCache.set(cacheKey, compacted);
+          return { tools: compacted };
+        },
+      );
+    },
+  };
 }

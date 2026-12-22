@@ -119,7 +119,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     example: { type: "update_node", target: { nodeType: "screenshot", nodeId: "<id>" }, changes: { model3D: { modelId: "iphone-17-pro", finish: "cosmic-orange", rotationX: -0.35, rotationY: -0.4, rotationZ: 0 } } },
   },
   handheld: {
-    summary: "Calibrated photo of a hand holding a phone: ScreenshotNode.variant3D = handheld-<id> (or -mirrored). 91 poses, 182 with mirroring.",
+    summary: "Calibrated photo of a hand holding a phone: ScreenshotNode.variant3D = handheld-<id> (or -mirrored). 100 poses, 200 with mirroring.",
     symbols: ["ScreenshotNode"],
     fields: {
       variant3D: "handheld-<id> or handheld-<id>-mirrored from browse_editor_catalog handheld_devices.",
