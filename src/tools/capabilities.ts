@@ -269,11 +269,6 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
     route: "/app/{project}?section=collaborators",
   },
   {
-    feature: "QR codes",
-    what: "Store QR codes for the app.",
-    route: "/app/{project}?section=qr",
-  },
-  {
     feature: "Developer API keys",
     what: "Creating and revoking API keys.",
     route: "/app/{project}?section=developer-api",

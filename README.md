@@ -334,7 +334,7 @@ For Apple, inspect `experiments` for test IDs and treatments. Draft edits, submi
 
 `get_capabilities` lists, per area, the tools this server exposes and the
 editor URL, plus dashboard-only steps (store authorization, app linking, icon artwork, website design
-and publishing, dashboard export history, collaborators, QR codes, API keys, billing) with a deep link for
+and publishing, dashboard export history, collaborators, API keys, billing) with a deep link for
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
 Check `apiExports.eligible` before exporting. Accounts without API export

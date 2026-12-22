@@ -368,7 +368,6 @@ export function toSafeProjectState(
     assets: {
       ...screenshotSummary(assets),
       hasLogo: typeof assets.logo === "string" && assets.logo.length > 0,
-      qrCodeCount: asArray(assets.qrCodes).length,
     },
     content: safeContent,
     progress: stripUndefined({
