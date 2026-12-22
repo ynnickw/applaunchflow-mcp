@@ -342,7 +342,7 @@ export function registerAssetTools(
       {
         title: interactive ? "Browse Assets" : "List Assets",
         description: interactive
-          ? "Show the interactive asset library for browsing or uploading files. Upload requires an explicit action."
+          ? "Only on explicit request, show the interactive asset library for browsing or uploading files. Upload requires an explicit action."
           : "List project assets and relative paths for lookups. Follow nextOffset when truncated.",
         inputSchema: z.object({
           projectId: z.string().uuid(),

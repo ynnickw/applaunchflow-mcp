@@ -385,7 +385,7 @@ Wait for `main[data-preview-state="ready"]`. The browser receives a JPEG and
 no project asset URLs. Request another link after a reload.
 
 Social graphics retain their client renderer. On widget hosts pass `review: true`
-to `get_graphics_format`, then pass the returned review object to
+to `preview_graphics`, then pass the returned review object to
 `view_review_snapshot`. For private WebGL browser inspection use
 `browserPreview: true` instead.
 
@@ -502,6 +502,15 @@ Run `npm test` before publishing or deploying. See
 [`docs/openai-submission.md`](docs/openai-submission.md) for the final OpenAI
 submission checklist and manual test cases.
 
+## Showing results in chat
+
+Keep lookups, edits and preparation silent. Show the final screenshot set or
+`preview_graphics` for the requested format. When comparing drafts, show the
+labeled images together. Share one editor link with a brief description.
+For new videos, poll `get_promo_video_generation` only while pending. Once
+ready, show `browse_promo_concepts` with the project ID, candidate key and
+any approved replacement target. Let the user choose once.
+
 ## Embedded project and asset lists
 
 Use `list_projects` and `list_assets` for background lookups. They return data
@@ -509,7 +518,7 @@ without opening a widget. Screenshot layout reads, saves and transforms stay
 quiet too. Use `preview_screenshot_set` or `compare_screenshot_designs` when
 the user needs a gallery. Edits and reviews can return images directly.
 
-In the full catalog, `browse_projects` shows a compact list with app icons, explicit project selection,
+Resolve project names silently and clarify ambiguous matches in text. Only on explicit request, use the visual browsers. In the full catalog, `browse_projects` shows a compact list with app icons, explicit project selection,
 and dashboard links. `browse_assets` shows uploaded screenshots, illustrations,
 icons, recordings, backgrounds, fonts, and music/clips using the same browser
 component as the dashboard Hub. The Upload button accepts up to 10 files per

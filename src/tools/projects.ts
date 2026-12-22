@@ -407,7 +407,7 @@ export function registerProjectTools(
       {
         title: interactive ? "Browse Projects" : "List Projects",
         description: interactive
-          ? "Show a project picker with icons when the user wants to choose a project."
+          ? "Only if explicitly asked for a visual project picker. Ordinary project searches use the quiet project list."
           : "List project summaries and IDs for lookups.",
         ...(interactive ? { _meta: pickerToolMeta(PROJECT_LIST_URI) } : {}),
       },

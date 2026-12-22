@@ -49,7 +49,7 @@ Input schema:
 
 ## browse_projects
 
-Show a project picker with icons when the user wants to choose a project.
+Only if explicitly asked for a visual project picker. Ordinary project searches use the quiet project list.
 
 Input schema:
 

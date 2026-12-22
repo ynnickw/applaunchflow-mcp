@@ -23,7 +23,7 @@ For legacy drafts, copy the device layout from `get_layout` or use a complete La
 ## Review the exact selection
 
 - Check the live schema first. On a widget host with app tool calls, add
-  `"review":true` to `preview_layout` or a single `get_graphics_format`.
+  `"review":true` to `preview_layout` or a single `preview_graphics`.
   Immediately call `view_review_snapshot` with exactly the returned `review` in `data`.
   The widget shares one temporary PNG. Only the uploading user can retrieve
   it once within 15 minutes. Retrieval deletes the PNG immediately.

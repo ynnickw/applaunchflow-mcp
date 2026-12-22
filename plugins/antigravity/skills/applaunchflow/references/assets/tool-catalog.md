@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## browse_assets
 
-Show the interactive asset library for browsing or uploading files. Upload requires an explicit action.
+Only on explicit request, show the interactive asset library for browsing or uploading files. Upload requires an explicit action.
 
 Input schema:
 

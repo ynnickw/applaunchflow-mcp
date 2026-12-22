@@ -107,6 +107,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   browse_social_templates: readOnly,
   get_graphics: readOnly,
   get_graphics_format: readOnly,
+  preview_graphics: readOnly,
+  browse_promo_concepts: readOnly,
   save_graphics: overwriteOrDelete,
   save_graphics_format: overwriteOrDelete,
   translate_graphics: overwriteOrDelete,
@@ -359,7 +361,7 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
-    if (options.compact && (name === "browse_projects" || name === "browse_assets")) return;
+    if (options.compact && name === "browse_projects") return;
     if(options.reader&&!readerTools.has(name))return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {

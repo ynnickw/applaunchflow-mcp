@@ -48,7 +48,7 @@ test("graphics reads are language-scoped, flag derived formats and bind the rece
         : Response.json({ success: true, variantId }),
     async (client, calls) => {
       const read = await client.callTool({
-        name: "get_graphics_format",
+        name: "preview_graphics",
         arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", review: true },
       });
       assert.equal(read.isError, undefined);
@@ -120,7 +120,7 @@ test("transform_graphics posts multi-format operations and returns a summary wit
       const data = (result.structuredContent as any).data;
       assert.equal(data.graphics, undefined);
       assert.deepEqual(data.updatedFormats, ["og", "x_post"]);
-      assert.deepEqual(Object.keys((result._meta?.layoutResult as any).layouts), ["og", "x_post"]);
+      assert.equal(result._meta?.layoutResult, undefined);
       assert.match(data.editorUrl, /format=og/);
     },
   );

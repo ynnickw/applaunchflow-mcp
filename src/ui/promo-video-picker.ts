@@ -8,7 +8,7 @@ import { registerPickerResource } from "./picker-resource.js";
 import { versionWidgetResourceUri } from "./widget-metadata.js";
 
 export const PROMO_VIDEO_PICKER_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/promo-video-picker-v24.html",
+  "ui://applaunchflow/promo-video-picker-v25.html",
 );
 
 export function createPendingPromoVideoPickerResult(
@@ -27,7 +27,7 @@ export function createPendingPromoVideoPickerResult(
     content: [
       {
         type: "text" as const,
-        text: `Your three promo-video concepts are being prepared. The picker updates when ready. If it is not displayed, open: ${pickerUrl}`,
+        text: `Your three promo-video concepts are being prepared. Poll get_promo_video_generation until ready, then call browse_promo_concepts once. If it is not displayed, open: ${pickerUrl}`,
       },
     ],
     structuredContent: {
@@ -107,7 +107,7 @@ export async function createPromoVideoPickerResult(
     content: [
       {
         type: "text" as const,
-        text: `Choose a promo-video concept in the inline picker. If it is not displayed, open: ${pickerUrl}`,
+        text: `Three video concepts are ready. If the picker is unavailable, open: ${pickerUrl}`,
       },
     ],
     structuredContent: {

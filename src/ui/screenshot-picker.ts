@@ -7,7 +7,7 @@ import { versionWidgetResourceUri } from "./widget-metadata.js";
 import { packCatalogPayload } from "./catalog-payload.js";
 
 export const SCREENSHOT_PICKER_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/screenshot-picker-v21.html",
+  "ui://applaunchflow/screenshot-picker-v22.html",
 );
 
 async function assertProjectAccess(

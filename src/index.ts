@@ -41,6 +41,7 @@ const packageJson = createRequire(import.meta.url)("../package.json") as {
 };
 
 export const SERVER_INSTRUCTIONS = `
+Presentation: find projects silently with list_projects. If ambiguous ask a short question with matching names and platforms. Only use browse_assets on explicit request. Skip style browsing when the user already chose an available style. Keep lookups, status checks, and intermediate edits silent. Show one final preview, one concise sentence about the change and one Open design link using the returned editor URL. Show multiple designs only for a requested comparison. Report failures clearly.
 For iterative edits prefer open_design with the exact variant and language. Use inspect_design for selected elements, edit_design with a batch and affected preview, then save_design only for the chosen revision. Branch with fork after undo, compare with preview_design, and translate with dedicated translation tools. Keep explicit export and approval steps separate. Use direct legacy tools only if sessions are unavailable.
 
 AppLaunchFlow MCP edits app store screenshots, social graphics, Videos (including animated device demos), keyword tracking, store listing text, website pages, projects, assets, variants, and translations.
@@ -52,13 +53,13 @@ ${DEVICE_FRAME_GUIDANCE}
 Authorization & errors:
 - Follow host safety/confirmation rules. Deleting, clearing, overwriting, or replacing user content requires explicit approval. Resolve ambiguous targets before writing.
 - projectId and generationId are aliases for the same project UUID.
-- Always paste returned editor, picker, gallery, or download URLs in your reply; for edits, share the editor URL as reference without claiming a browser tab opened.
+- Share requested downloads and provide a picker URL if the widget is unavailable. Never claim a browser tab opened.
 - When error.recovery.retryable is false (plan/quota/subscription limits), do not retry: share error.recovery.dashboardUrl or upgradeUrl and use get_plan_usage for remaining allowances.
 
 Visual verification & exports:
 - Customers count screens from 1 (screen 6 = index 5); verify the headline against that screen before editing.
 - Screenshot reads/saves return data only. Inspect with preview_screenshot_set (resume pending renders with projectId + previewId only) or preview_layout (browserPreview:true only for an explicit private link). Check headline breathing room, non-overlapping phones, aligned linked crops, and readable UI before finishing; never save without authorization.
-- Social graphics: use render_graphics mode "preview" when no client preview is available or verifying a display size.
+- Social graphics: show the final format with preview_graphics. Use render_graphics mode "preview" when no client preview is available or verifying a display size.
 - Promo videos: use review_promo_video then immediately call view_review_snapshot with the returned review object (auto-waits for browser PNG); describe only frames you receive. Use preview_promo_video only for explicit server stills.
 - Exports: check get_plan_usage first. If apiExports.eligible is false or allowance is insufficient, direct the user to Export in the dashboard (never substitute previews). Otherwise use render_screenshots, render_graphics (mode "export"), or export_promo_video + get_promo_video_export (<30s; reuse idempotencyKey on retries). Recover screenshot jobs with list_release_renders / get_release_render; download URLs expire.
 
@@ -83,7 +84,7 @@ Social graphics:
 
 Videos:
 - Device demos without AI copy: create_device_video using list_source_screenshots / list_video_recordings (upload recordings with upload_asset fileType:"recording-library"). Custom motion: generate_promo_video_motion. Device-only/migrated mockups are regular promoVideo variants.
-- AI promos: generate_promo_video (deviceType: phone|tablet|desktop) prepares 3 transient candidates in the picker—let the user choose; do not summarize options or call apply_promo_video_candidate yourself. Without a widget, poll get_promo_video_generation or provide the exact pickerUrl (never regenerate just to reopen). Pass replaceVariantId only with explicit approval.
+- AI promos: generate_promo_video (deviceType: phone|tablet|desktop) prepares 3 transient candidates silently. Poll get_promo_video_generation when pending, then call browse_promo_concepts once with projectId, candidateKey and any approved replaceVariantId—let the user choose; do not summarize options or call apply_promo_video_candidate yourself. Without a widget, poll get_promo_video_generation or provide the exact pickerUrl (never regenerate just to reopen). Pass replaceVariantId only with explicit approval.
 - Direct edits: call get_promo_video then update_promo_video with the full mutated config (keep \`transitionNaming: "content-motion"\`; fix any schema validation issues reported). Use clear_promo_video only on explicit approval. Promo videos have no template gallery.
 
 Localization, website, listing, variants, keywords & project creation:

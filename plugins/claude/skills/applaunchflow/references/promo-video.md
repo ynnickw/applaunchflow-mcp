@@ -4,7 +4,7 @@ Check that the workflow's named tools are exposed by this host. If one is absent
 
 Resolve project, promo variant, source language and intended output: store preview, social video, tablet/desktop or App Store creative. Decide whether the user wants new concepts or edits to saved work. Reuse source captures and recordings; edits don't need a new generation.
 
-For new concepts, inspect `list_source_screenshots` and call `generate_promo_video` with creative direction, deviceType and selectedScreenshotPaths in story order. It prepares/reuses exactly three transient candidates and displays the picker or its URL. Stop for the user's choice; widget confirmation persists the selected option, so don't apply twice. `apply_promo_video_candidate` is for an explicit candidate choice supplied directly in chat or by an API. Don't generate again merely to reopen the candidates or replace saved work. Pass replaceVariantId only for an explicitly requested replacement.
+For new concepts, inspect `list_source_screenshots`. Call `generate_promo_video` with direction, deviceType and ordered selectedScreenshotPaths. Poll `get_promo_video_generation` while pending. Show `browse_promo_concepts` once with projectId and candidateKey, or share pickerUrl. Wait for selection. The picker saves it. Only use `apply_promo_video_candidate` for an explicit chat or API selection. Never regenerate to reopen. Forward replaceVariantId only for approved replacements.
 
 For an existing video, use `get_editing_reference(feature: "promoVideo")` and `get_promo_video` for the exact variant/language. Inspect its config and availableLanguages. Fetch the necessary scene/schema/catalog symbols from the index.
 

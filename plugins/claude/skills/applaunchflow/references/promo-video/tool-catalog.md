@@ -61,3 +61,7 @@ Get Promo Video Export (exportId)
 ## get_promo_video_generation
 
 Get Promo Video Preparation (projectId, generationJobId)
+
+## browse_promo_concepts
+
+Choose a video concept (projectId, candidateKey)
