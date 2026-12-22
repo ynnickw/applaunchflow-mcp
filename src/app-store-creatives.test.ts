@@ -94,10 +94,9 @@ test("App Store creatives support scoped full-layout edits and result previews t
       });
       assert.notEqual(result.isError, true);
       assert.deepEqual(writes.at(-1), { ...target, layout });
-      assert.ok(
-        JSON.stringify(result._meta).includes(format),
-        "saved creative must reach the result widget",
-      );
+      assert.equal(result._meta?.layoutResult, undefined);
+      const preview = await client.callTool({name:"preview_graphics", arguments:target});
+      assert.ok(JSON.stringify(preview._meta).includes(format));
     }
     assert.equal(writes.length, 2);
     const before = writes.length;

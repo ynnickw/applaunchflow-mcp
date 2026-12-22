@@ -253,6 +253,14 @@ Input schema:
         "desktop"
       ]
     },
+    "formatId": {
+      "description": "Open the chosen iOS phone display in the editor. Omit for the main phone, tablet or desktop.",
+      "type": "string",
+      "enum": [
+        "ios-duo-inner",
+        "ios-duo-outer"
+      ]
+    },
     "paletteMode": {
       "description": "Color palette variant. v1 is the original palette; v2 uses stronger color separation. Defaults to v1.",
       "type": "string",

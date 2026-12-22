@@ -214,7 +214,7 @@ Input schema:
 
 ## get_graphics
 
-Returns saved social-graphics layouts, variant metadata, and a client-rendered preview widget for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.
+Returns saved social-graphics layouts and variant metadata for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.
 
 Input schema:
 
@@ -249,7 +249,7 @@ Input schema:
 
 ## get_graphics_format
 
-Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. Read-only.
+Read one format silently before editing. Use browserPreview:true for a private single-use link. This lookup does not display a widget. Returns the same-target editing receipt. Unsaved formats are derived from the primary format without persisting them.
 
 Input schema:
 
@@ -303,10 +303,6 @@ Input schema:
       "description": "For agents with a browser but no widget support. Returns a private one-use dashboard URL valid for five minutes. Do not combine with review:true.",
       "type": "boolean"
     },
-    "review": {
-      "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",
-      "type": "boolean"
-    },
     "projectId": {
       "description": "Alias of generationId (the project id).",
       "type": "string",
@@ -315,7 +311,8 @@ Input schema:
   },
   "required": [
     "format"
-  ]
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -899,5 +896,74 @@ Input schema:
   "required": [
     "formats"
   ]
+}
+```
+
+## preview_graphics
+
+Show the finished social or store graphic. Use review:true for a snapshot to inspect. Returns the same-target editing receipt. Unsaved formats are derived from the primary format without persisting them.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "generationId": {
+      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "variantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "language": {
+      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 16,
+      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "og",
+        "x_post",
+        "instagram_story",
+        "instagram_post",
+        "x_header",
+        "linkedin_banner",
+        "play_store_feature",
+        "app_store_event_card",
+        "app_store_event_details",
+        "app_store_header",
+        "app_store_search",
+        "ad_banner",
+        "ad_mobile_banner",
+        "ad_tablet_banner_720",
+        "ad_tablet_banner_728",
+        "ad_mrec",
+        "ad_phone_portrait",
+        "ad_phone_landscape",
+        "ad_fullscreen_landscape",
+        "ad_tablet_portrait",
+        "ad_tablet_landscape"
+      ]
+    },
+    "review": {
+      "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",
+      "type": "boolean"
+    },
+    "projectId": {
+      "description": "Alias of generationId (the project id).",
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "format"
+  ],
+  "additionalProperties": false
 }
 ```

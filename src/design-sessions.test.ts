@@ -83,6 +83,13 @@ test("compact profile preserves action validation, discoverability, read-only bo
     );
     assert.ok(visible.length <= 75);
     for (const catalog of [full, small]) {
+      for (const name of ["list_projects", "generate_promo_video", "get_promo_video_generation", "read_design", "edit_graphics", "inspect_jobs", "list_assets"]) {
+        const tool = catalog.tools.find(t=>t.name===name);
+        if (tool) assert.equal(tool._meta?.["openai/outputTemplate"], undefined, name);
+      }
+      for (const name of ["browse_assets","browse_templates","browse_social_templates","browse_promo_concepts","preview_graphics","review_promo_video","plan_promo_motion"]) {
+        assert.ok(catalog.tools.find(t=>t.name===name)?._meta?.["openai/outputTemplate"],name);
+      }
       for (const name of [
         "open_design",
         "inspect_design",
@@ -338,14 +345,15 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       data(reversed).items.map((item: Doc) => [item.revision, item.imageIndex]),
       [[2, 0], [3, 1]],
     );
-    assert.equal(reversed._meta.previewGallery.rows[0].revision, 3);
+    assert.equal(reversed._meta.previewGallery.rows[1].revision, 3);
     assert.deepEqual(
       reversed.structuredContent.previewManifest.rows.map((row: Doc) => row.label),
-      ["Latest draft"],
+      ["Before","Latest draft"],
     );
     assert.deepEqual(
       compared._meta.previewGallery.rows.map((r: Doc) => [r.label, r.revision]),
       [
+        ["Before", 2],
         ["Latest draft", 3],
       ],
     );

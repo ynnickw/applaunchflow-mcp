@@ -123,7 +123,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /preview-gallery-v2/,
+      /preview-gallery-v3/,
     );
     assert.ok(
       !tools.some((t) =>

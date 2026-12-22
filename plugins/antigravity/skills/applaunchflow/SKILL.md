@@ -104,7 +104,7 @@ For other drafts and saved sets use `preview_screenshot_set`. Check adjacent scr
 
 For screenshots inspect the server JPEG directly or use `preview_layout` with `browserPreview: true` for a private link.
 
-For social graphics on widget hosts, request `review: true` on `get_graphics_format` for visual inspection. Provide the returned
+For social graphics on widget hosts, request `review: true` on `preview_graphics` for visual inspection. Provide the returned
 `data.review` object unchanged to `view_review_snapshot`. Inspect the PNG
 before describing a result. Retrieval deletes the temporary PNG immediately.
 A preview reference does not confirm rendering.

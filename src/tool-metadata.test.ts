@@ -24,7 +24,7 @@ test("all registered tools expose submission safety metadata and output schemas"
   await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 119);
+    assert.equal(tools.length, 121);
     for (const name of [
       "list_projects", "get_project", "list_assets", "list_variants",
       "get_layout", "save_layout", "transform_layout", "list_translations",

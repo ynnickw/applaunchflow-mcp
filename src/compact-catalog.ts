@@ -18,9 +18,9 @@ export const groups: Record<string, string[]> = {
     "browse_editor_catalog",
     "preview_editor_catalog",
     "get_editor_options",
+    "compose_screenshot_layout",
+    "list_export_formats",
     "get_editing_reference",
-    "browse_templates",
-    "browse_social_templates",
   ],
   measure_design: ["fit_device", "fit_headline", "suggest_magnifier"],
   inspect_jobs: [
@@ -37,11 +37,10 @@ export const groups: Record<string, string[]> = {
     "list_graphics_translations",
     "list_translations",
     "get_design_profile",
-  ],
-  check_design: [
+    "list_variants",
+    "get_website",
+    "get_store_listing",
     "review_screenshot_design",
-    "review_promo_video",
-    "plan_promo_motion",
   ],
   keyword_research: [
     "list_keywords",
@@ -52,6 +51,7 @@ export const groups: Record<string, string[]> = {
   find_inspiration: [
     "search_screenshot_inspiration",
     "get_screenshot_inspiration",
+    "search_stock_photos",
   ],
   manage_asset_folder: [
     "rename_asset_folder",

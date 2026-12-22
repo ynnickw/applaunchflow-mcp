@@ -49,3 +49,7 @@ List Social Graphics Languages
 ## render_graphics
 
 Render Social Graphics (formats)
+
+## preview_graphics
+
+Preview social graphic (format)
