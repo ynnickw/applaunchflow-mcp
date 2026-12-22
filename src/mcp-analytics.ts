@@ -3,8 +3,12 @@ import { requestAnalyticsIdentity } from "./request-context.js";
 import { errorCategory, type ErrorCategory } from "./telemetry.js";
 
 const MAX_IN_FLIGHT = 32;
+const FAILURE_LOG_COOLDOWN_MS = 5 * 60_000;
 let inFlight = 0;
-let reportedFailure = false;
+let lastFailureLogAt = 0;
+let cachedConfig:
+  | { rawKey: string; rawHost: string; apiKey: string; origin: URL; endpoint: URL }
+  | null = null;
 
 export type McpClientName = "Cursor" | "Claude" | "Codex" | "ChatGPT" | "Other";
 
@@ -43,8 +47,21 @@ export function mcpClientName(userAgent: string | undefined): McpClientName {
 }
 
 export function requireMcpAnalyticsConfig() {
-  const apiKey = process.env.APPLAUNCHFLOW_MCP_POSTHOG_KEY?.trim();
-  const host = process.env.APPLAUNCHFLOW_MCP_POSTHOG_HOST?.trim();
+  const rawKey = process.env.APPLAUNCHFLOW_MCP_POSTHOG_KEY ?? "";
+  const rawHost = process.env.APPLAUNCHFLOW_MCP_POSTHOG_HOST ?? "";
+  if (
+    cachedConfig &&
+    cachedConfig.rawKey === rawKey &&
+    cachedConfig.rawHost === rawHost
+  ) {
+    return {
+      apiKey: cachedConfig.apiKey,
+      origin: cachedConfig.origin,
+      endpoint: cachedConfig.endpoint,
+    };
+  }
+  const apiKey = rawKey.trim();
+  const host = rawHost.trim();
   if (!apiKey || !host) {
     throw new Error(
       "Hosted MCP requires APPLAUNCHFLOW_MCP_POSTHOG_KEY and APPLAUNCHFLOW_MCP_POSTHOG_HOST",
@@ -66,7 +83,9 @@ export function requireMcpAnalyticsConfig() {
   ) {
     throw new Error("Invalid MCP PostHog host");
   }
-  return { apiKey, origin };
+  const endpoint = new URL("/i/v0/e/", origin);
+  cachedConfig = { rawKey, rawHost, apiKey, origin, endpoint };
+  return { apiKey, origin, endpoint };
 }
 
 export async function captureMcpTool(args: {
@@ -79,9 +98,12 @@ export async function captureMcpTool(args: {
   if (!identity || inFlight >= MAX_IN_FLIGHT) return;
   inFlight++;
   try {
-    const { apiKey, origin } = requireMcpAnalyticsConfig();
-    const category = errorCategory({ category: args.category });
-    const response = await fetch(new URL("/i/v0/e/", origin), {
+    const { apiKey, endpoint } = requireMcpAnalyticsConfig();
+    const isError = args.outcome !== "success";
+    const category = isError
+      ? errorCategory({ category: args.category })
+      : undefined;
+    const response = await fetch(endpoint, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(2000),
@@ -98,8 +120,8 @@ export async function captureMcpTool(args: {
           $mcp_client_name: identity.clientName,
           $mcp_tool_name: args.tool,
           $mcp_duration_ms: args.durationMs,
-          $mcp_is_error: args.outcome !== "success",
-          ...(args.outcome !== "success"
+          $mcp_is_error: isError,
+          ...(category
             ? {
                 $mcp_error_type: ANALYTICS_ERROR_TYPES[category],
                 error_category: category,
@@ -111,8 +133,9 @@ export async function captureMcpTool(args: {
     await response.body?.cancel();
     if (!response.ok) throw new Error("Analytics capture failed");
   } catch {
-    if (!reportedFailure) {
-      reportedFailure = true;
+    const now = Date.now();
+    if (now - lastFailureLogAt >= FAILURE_LOG_COOLDOWN_MS) {
+      lastFailureLogAt = now;
       console.warn(JSON.stringify({ event: "mcp_analytics_unavailable" }));
     }
   } finally {

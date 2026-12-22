@@ -58,7 +58,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     assert.deepEqual(quiet.structuredContent.data.layout, layout);
     const read = await handlers.get_layout.handler({...target,widget:true}, {});
     const text = read.content.map((c: { text: string }) => c.text).join("\n");
-    const start = text.indexOf("{\n");
+    const start = text.indexOf("{");
     assert.notEqual(
       start,
       -1,
@@ -162,7 +162,7 @@ test("all guarded reads expose identical edit state to text-only clients", async
       const text = result.content
         .map((c: { text: string }) => c.text)
         .join("\n");
-      const data = JSON.parse(text.slice(text.indexOf("{\n")));
+      const data = JSON.parse(text.slice(text.indexOf("{")));
       assert.deepEqual(data, result.structuredContent.data, tool);
       assert.ok(data.readReceipt, tool);
       assert.deepEqual(data.config, fixture.config);

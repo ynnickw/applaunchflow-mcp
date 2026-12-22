@@ -8,11 +8,11 @@ import { getEditorReference } from "./resources/editor-reference.js";
 import { createAppLaunchFlowServer, SERVER_INSTRUCTIONS } from "./index.js";
 import { queryEditorCatalog } from "./tools/editor-catalog.js";
 
-test("editor catalog covers 3D devices, 91/182 handhelds, 182 vector elements, 31 curated elements, social proof, spotlights and settings", () => {
+test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 31 curated elements, social proof, spotlights and settings", () => {
   const overview = queryEditorCatalog({ section: "overview" }) as any;
   assert.equal(overview.summary.devices3dModels, 7);
-  assert.equal(overview.summary.handheldCalibratedPoses, 91);
-  assert.equal(overview.summary.handheldOrientedVariants, 182);
+  assert.equal(overview.summary.handheldCalibratedPoses, 100);
+  assert.equal(overview.summary.handheldOrientedVariants, 200);
   assert.equal(overview.summary.vectorDesignElements, 182);
   assert.equal(overview.summary.curatedIllustrationElements, 31);
   assert.equal(overview.summary.socialProofPresentations, 6);

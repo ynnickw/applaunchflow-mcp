@@ -448,7 +448,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         const text = read.content
           .map((c: { text: string }) => c.text)
           .join("\n");
-        const data = JSON.parse(text.slice(text.indexOf("{\n")));
+        const data = JSON.parse(text.slice(text.indexOf("{")));
         assert.equal(data.layout.language, "en");
         assert.ok(data.readReceipt);
         assert.equal(text.includes("secret-access-token"), false);

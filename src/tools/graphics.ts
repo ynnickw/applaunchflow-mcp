@@ -890,7 +890,11 @@ export function registerGraphicsTools(
           ),
       }),
     },
-    async (args) => {
+    async (args, ctx) => {
+      const stopHeartbeat = startProgressHeartbeat(
+        ctx,
+        "Translating social graphics…",
+      );
       try {
         const result = await client.translateGraphics(args);
         return ok(
@@ -905,6 +909,8 @@ export function registerGraphicsTools(
         );
       } catch (error) {
         return fail(error);
+      } finally {
+        stopHeartbeat();
       }
     },
   );

@@ -2,11 +2,11 @@ import { z } from "zod";
 import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
 import { ok, fail } from "./tools/utils.js";
 import { ToolInputError } from "./telemetry.js";
+import { compactJsonSchema } from "./tool-metadata.js";
 
 export const groups: Record<string, string[]> = {
   asset_catalog: [
     "list_source_screenshots",
-    "list_screenshots",
     "list_assets",
     "list_asset_folders",
     "list_fonts",
@@ -140,10 +140,12 @@ export function compactCatalog(
         if (args.describe)
           return ok({
             description: member.description,
-            inputSchema: z.toJSONSchema(member.schema, {
-              io: "input",
-              unrepresentable: "any",
-            }),
+            inputSchema: compactJsonSchema(
+              z.toJSONSchema(member.schema, {
+                io: "input",
+                unrepresentable: "any",
+              }),
+            ),
           });
         const input = await member.schema.safeParseAsync(args.input ?? {});
         if (!input.success)

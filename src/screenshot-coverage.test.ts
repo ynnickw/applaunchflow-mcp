@@ -118,7 +118,7 @@ test("locale screenshots, layout sync and fonts call the dashboard operations", 
     preview: true,
   });
   assert.doesNotMatch(text(preview), /huge/);
-  assert.match(text(preview), /"shot": "mobile\/ios\/de-1.png"/);
+  assert.match(text(preview), /"shot":\s*"mobile\/ios\/de-1\.png"/);
   const ambiguous = await tools.apply_locale_screenshots.handler(
     {
       projectId: project,

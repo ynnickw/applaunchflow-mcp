@@ -5,7 +5,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import {
@@ -13,11 +13,14 @@ import {
   parseJSONRPCMessage,
   SUPPORTED_PROTOCOL_VERSIONS,
   type AuthInfo,
+  type McpHttpHandler,
 } from "@modelcontextprotocol/server";
-import { toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
+import { toWebRequest } from "@modelcontextprotocol/node";
 import { createCatalogRefresh, normalizePreviewCall } from "./catalog-refresh.js";
 import { createAppLaunchFlowServer } from "./index.js";
 import {
+  currentHostedDispatch,
+  runWithHostedDispatch,
   runWithRequestTelemetry,
   upstreamSignal,
   withWidgetFallback,
@@ -34,10 +37,37 @@ import { mcpClientName, requireMcpAnalyticsConfig } from "./mcp-analytics.js";
 const DEFAULT_PORT = 8787;
 export const MAX_MCP_BODY_BYTES = 36 * 1024 * 1024;
 const INTROSPECTION_TIMEOUT_MS = 10_000;
+const INTROSPECTION_CACHE_TTL_MS = 60_000;
+const INTROSPECTION_CACHE_MAX_ENTRIES = 512;
+const HTTP_KEEP_ALIVE_TIMEOUT_MS = 65_000;
+const HTTP_HEADERS_TIMEOUT_MS = 70_000;
 const DEFAULT_DASHBOARD_URL = "https://dashboard.applaunchflow.com";
 const SERVICE_VERSION = (
   createRequire(import.meta.url)("../package.json") as { version: string }
 ).version;
+
+const introspectionCache = new Map<
+  string,
+  { auth: AuthInfo; expiresAtMs: number }
+>();
+
+export function clearIntrospectionCache(): void {
+  introspectionCache.clear();
+}
+
+function introspectionCacheKey(
+  dashboardUrl: string,
+  expectedResource: string,
+  token: string,
+): string {
+  return createHash("sha256")
+    .update(dashboardUrl)
+    .update("\0")
+    .update(expectedResource)
+    .update("\0")
+    .update(token)
+    .digest("hex");
+}
 
 function sourceCommitSha(): string | null {
   const value = process.env.RAILWAY_GIT_COMMIT_SHA?.trim();
@@ -158,8 +188,22 @@ async function introspectToken(
   token: string,
   onStatus: (status: number) => void,
 ): Promise<AuthInfo | null> {
+  const dashboardUrl = dashboardBaseUrl();
+  const expectedResource = resourceIdentifier(request);
+  const cacheKey = introspectionCacheKey(dashboardUrl, expectedResource, token);
+  const now = Date.now();
+  const cached = introspectionCache.get(cacheKey);
+  if (cached) {
+    if (cached.expiresAtMs > now) {
+      introspectionCache.delete(cacheKey);
+      introspectionCache.set(cacheKey, cached);
+      return cached.auth;
+    }
+    introspectionCache.delete(cacheKey);
+  }
+
   const response = await fetch(
-    `${dashboardBaseUrl()}/api/auth/mcp/introspect`,
+    `${dashboardUrl}/api/auth/mcp/introspect`,
     {
       signal: upstreamSignal(INTROSPECTION_TIMEOUT_MS),
       headers: {
@@ -197,10 +241,9 @@ async function introspectToken(
     return null;
   }
 
-  const expectedResource = resourceIdentifier(request);
   if (payload.resource && payload.resource !== expectedResource) return null;
 
-  return {
+  const auth: AuthInfo = {
     token,
     clientId: payload.clientId || "applaunchflow-mcp",
     scopes: payload.scopes || [],
@@ -208,12 +251,70 @@ async function introspectToken(
     resource: new URL(expectedResource),
     extra: { userId: payload.userId },
   };
+  const tokenExpiryMs =
+    payload.expiresAt !== undefined
+      ? payload.expiresAt * 1000
+      : now + INTROSPECTION_CACHE_TTL_MS;
+  const expiresAtMs = Math.min(now + INTROSPECTION_CACHE_TTL_MS, tokenExpiryMs);
+  if (expiresAtMs - now > 1000) {
+    while (introspectionCache.size >= INTROSPECTION_CACHE_MAX_ENTRIES) {
+      const oldest = introspectionCache.keys().next().value;
+      if (!oldest) break;
+      introspectionCache.delete(oldest);
+    }
+    introspectionCache.set(cacheKey, { auth, expiresAtMs });
+  }
+  return auth;
+}
+
+async function writeWebResponse(
+  webResponse: Response,
+  response: ServerResponse,
+  abortSignal: AbortSignal,
+): Promise<void> {
+  const headers: Record<string, string> = {};
+  for (const [name, value] of webResponse.headers) {
+    headers[name] = value;
+  }
+  response.writeHead(webResponse.status, headers);
+  if (!webResponse.body) {
+    response.end();
+    return;
+  }
+  let drainResolve: (() => void) | undefined;
+  const onDrain = () => {
+    drainResolve?.();
+    drainResolve = undefined;
+  };
+  response.on("drain", onDrain);
+  const aborted = new Promise<void>((resolve) => {
+    if (abortSignal.aborted) resolve();
+    else abortSignal.addEventListener("abort", () => resolve(), { once: true });
+  });
+  try {
+    for await (const chunk of webResponse.body) {
+      if (abortSignal.aborted) break;
+      if (response.write(chunk) === false) {
+        await Promise.race([
+          new Promise<void>((resolve) => {
+            drainResolve = resolve;
+          }),
+          aborted,
+        ]);
+      }
+    }
+  } catch {
+  } finally {
+    response.off("drain", onDrain);
+  }
+  if (!response.writableEnded) response.end();
 }
 
 async function handleMcp(
   request: IncomingMessage,
   response: ServerResponse,
   refreshCatalog: ReturnType<typeof createCatalogRefresh>,
+  mcpHandler: McpHttpHandler,
 ) {
   response.setHeader("Cache-Control", "private, no-store");
   response.setHeader("X-AppLaunchFlow-MCP-Version", SERVICE_VERSION);
@@ -332,42 +433,26 @@ async function handleMcp(
 
   (request as IncomingMessage & { auth?: AuthInfo }).auth = auth;
 
+  const isCompact =
+    new URL(request.url ?? "/mcp", "https://localhost").searchParams.get(
+      "profile",
+    ) === "compact";
   let notifyCatalogChange = false;
-  const handler = createMcpHandler(
-    () =>
-      createAppLaunchFlowServer(
-        { baseUrl: dashboardBaseUrl(), token },
-        { hosted: true, notifyCatalogChange, reader:!auth.scopes.includes("projects:write"), compact:new URL(request.url??"/mcp","https://localhost").searchParams.get("profile")==="compact" },
-      ),
-    {
-      legacy: "stateless",
-      maxRequestBodySize: MAX_MCP_BODY_BYTES,
-      onerror: (error) => {
-        const category = protocolErrorCategory(error);
-        if (!diagnostics.errorCategory || category !== "transport_error") {
-          diagnostics.errorCategory = category;
-        }
-      },
-    },
-  );
-  const nodeHandler = toNodeHandler(handler, {
-    maxRequestBodySize: MAX_MCP_BODY_BYTES,
-    onerror: (error) => {
-      const category = protocolErrorCategory(error);
-      if (!diagnostics.errorCategory || category !== "transport_error") {
-        diagnostics.errorCategory = category;
-      }
-    },
-  });
+  const abortController = new AbortController();
+  const onClose = () => {
+    if (!response.writableFinished) abortController.abort();
+  };
+  response.once("close", onClose);
 
   await runWithRequestTelemetry(requestId, async () => {
     try {
       const webRequest = await toWebRequest(request, undefined, {
         maxRequestBodySize: MAX_MCP_BODY_BYTES,
       });
+      const rawBody = await webRequest.text();
       let parsedBody: unknown;
       try {
-        parsedBody = await webRequest.json();
+        parsedBody = JSON.parse(rawBody);
       } catch {
         diagnostics.errorCategory = "invalid_json";
         json(response, 400, {
@@ -377,21 +462,28 @@ async function handleMcp(
         });
         return;
       }
+      let bodyChanged = false;
+      const forwardHeaders = new Headers(webRequest.headers);
       try {
         const message = parseJSONRPCMessage(parsedBody);
         if ("method" in message && "id" in message) {
-          const nameHeader = request.headers["mcp-name"];
-          const normalized = nameHeader === undefined || nameHeader === message.params?.name
-            ? normalizePreviewCall(parsedBody)
-            : parsedBody;
-          if (normalized !== parsedBody && nameHeader === "preview_screenshots") {
-            request.headers["mcp-name"] = "preview_layout";
+          const nameHeader = forwardHeaders.get("mcp-name");
+          const normalized =
+            nameHeader === null || nameHeader === message.params?.name
+              ? normalizePreviewCall(parsedBody)
+              : parsedBody;
+          if (normalized !== parsedBody) {
+            bodyChanged = true;
+            if (nameHeader === "preview_screenshots") {
+              forwardHeaders.set("mcp-name", "preview_layout");
+            }
           }
           if (typeof protocolVersion !== "string" || protocolVersion < "2026-07-28") {
             notifyCatalogChange = refreshCatalog(
-              token, message.method,
-              normalized !== parsedBody || message.params?.name === "screenshot_draft",
-              new URL(request.url ?? "/mcp", "https://localhost").searchParams.get("profile") === "compact" ? "compact" : "full",
+              token,
+              message.method,
+              bodyChanged || message.params?.name === "screenshot_draft",
+              isCompact ? "compact" : "full",
             );
           }
           parsedBody = normalized;
@@ -407,10 +499,40 @@ async function handleMcp(
         );
         if (method) diagnostics.rpcMethod = method;
       }
-      await withWidgetFallback(
-        /^Cursor\//i.test(request.headers["user-agent"] || ""),
-        () => nodeHandler(request, response, parsedBody),
+      const forwardBody = bodyChanged ? JSON.stringify(parsedBody) : rawBody;
+      forwardHeaders.delete("content-encoding");
+      forwardHeaders.delete("transfer-encoding");
+      forwardHeaders.set(
+        "content-length",
+        String(Buffer.byteLength(forwardBody, "utf8")),
       );
+      const forwardRequest = new Request(webRequest.url, {
+        method: webRequest.method,
+        headers: forwardHeaders,
+        body: forwardBody,
+        signal: abortController.signal,
+      });
+      const webResponse = await runWithHostedDispatch(
+        {
+          baseUrl: dashboardBaseUrl(),
+          token,
+          notifyCatalogChange,
+          reader: !auth.scopes.includes("projects:write"),
+          compact: isCompact,
+          onError: (error) => {
+            const category = protocolErrorCategory(error);
+            if (!diagnostics.errorCategory || category !== "transport_error") {
+              diagnostics.errorCategory = category;
+            }
+          },
+        },
+        () =>
+          withWidgetFallback(
+            /^Cursor\//i.test(request.headers["user-agent"] || ""),
+            () => mcpHandler.fetch(forwardRequest, { authInfo: auth }),
+          ),
+      );
+      await writeWebResponse(webResponse, response, abortController.signal);
     } catch (error) {
       diagnostics.errorCategory = protocolErrorCategory(error);
       if (diagnostics.errorCategory === "request_body_too_large") {
@@ -441,7 +563,7 @@ async function handleMcp(
         });
       }
     } finally {
-      await handler.close().catch(() => undefined);
+      response.off("close", onClose);
     }
   }, typeof auth.extra?.userId === "string" ? {
     userId: auth.extra.userId,
@@ -453,7 +575,29 @@ export function createHttpServer() {
   process.env.APPLAUNCHFLOW_MCP_REMOTE = "1";
 
   const refreshCatalog = createCatalogRefresh();
-  return createServer(async (request, response) => {
+  const mcpHandler = createMcpHandler(
+    () => {
+      const dispatch = currentHostedDispatch();
+      if (!dispatch) throw new Error("Missing hosted request context");
+      return createAppLaunchFlowServer(
+        { baseUrl: dispatch.baseUrl, token: dispatch.token },
+        {
+          hosted: true,
+          notifyCatalogChange: dispatch.notifyCatalogChange,
+          reader: dispatch.reader,
+          compact: dispatch.compact,
+        },
+      );
+    },
+    {
+      legacy: "stateless",
+      maxRequestBodySize: MAX_MCP_BODY_BYTES,
+      onerror: (error) => {
+        currentHostedDispatch()?.onError(error);
+      },
+    },
+  );
+  const server = createServer(async (request, response) => {
     const url = new URL(request.url || "/", publicBaseUrl(request));
 
     if (request.method === "GET" && url.pathname === "/healthz") {
@@ -500,18 +644,35 @@ export function createHttpServer() {
     }
 
     if (url.pathname === "/mcp") {
-      await handleMcp(request, response, refreshCatalog);
+      await handleMcp(request, response, refreshCatalog, mcpHandler);
       return;
     }
 
     json(response, 404, { error: "Not found" });
   });
+  server.once("close", () => {
+    void mcpHandler.close().catch(() => undefined);
+  });
+  server.keepAliveTimeout = HTTP_KEEP_ALIVE_TIMEOUT_MS;
+  server.headersTimeout = HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = 0;
+  return server;
 }
 
 async function main() {
   requireMcpAnalyticsConfig();
   const port = Number(process.env.PORT || DEFAULT_PORT);
   const server = createHttpServer();
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    server.close(() => process.exit(0));
+    const timer = setTimeout(() => process.exit(0), 10_000);
+    if (typeof timer.unref === "function") timer.unref();
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
   server.listen(port, "0.0.0.0", () => {
     console.log(`AppLaunchFlow MCP HTTP server listening on port ${port}`);
   });

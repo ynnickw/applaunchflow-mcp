@@ -56,7 +56,6 @@ const AREAS: Area[] = [
       "upload_screenshots",
       "upload_asset",
       "list_source_screenshots",
-      "list_screenshots",
       "list_assets",
       "list_illustrations",
       "list_fonts",
@@ -115,7 +114,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       CREATIVE_FLOW,
-      "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 91 calibrated handheld poses (182 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
+      "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 100 calibrated handheld poses (200 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
       "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
       "Prefer preview_screenshot_set for a stitched JPEG of a saved variant or unsaved draft. Resume pending jobs with projectId and previewId only. preview_layout uses the same server renderer. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. For a private browser link use preview_layout with browserPreview:true. Open previewUrl privately once within five minutes.",
       "Use list_translations, then get_layout with the exact language and variant. Without a language it only lists translations. Read get_editing_reference for screenshots. Previewing does not grant an edit receipt.",

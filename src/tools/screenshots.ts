@@ -216,30 +216,6 @@ export function registerScreenshotTools(
   );
 
   server.registerTool(
-    "list_screenshots",
-    {
-      title: "List Screenshots",
-      description:
-        "Lists project-relative screenshot paths for one device type and platform. Empty projects can return sample screenshots explicitly marked isSample. Read-only.",
-      inputSchema: z.object({
-        projectId: z.string().uuid(),
-        deviceType: z.enum(["mobile", "tablet", "desktop", "watch"]).optional(),
-        platform: z.enum(["ios", "android"]).optional(),
-      }),
-    },
-    async ({ projectId, deviceType, platform }) => {
-      try {
-        return ok(
-          await client.listScreenshots({ projectId, deviceType, platform }),
-          "Listed screenshots",
-        );
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
-
-  server.registerTool(
     "view_screenshot",
     {
       title: "View Screenshot",
@@ -250,7 +226,7 @@ export function registerScreenshotTools(
         path: z
           .string()
           .describe(
-            "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_screenshots or the layout's screenshot.path field.",
+            "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_source_screenshots, list_assets, or the layout's screenshot.path field.",
           ),
       }),
     },

@@ -120,18 +120,37 @@ export function registerLayoutTools(
         previewScreens: z.array(z.number().int().nonnegative()).min(1).max(6)
           .refine(ids => new Set(ids).size === ids.length, "Select distinct screens")
           .optional().describe("Preview one to six zero-based screen positions in design order. Use for later screens in long sets. Requires language."),
+        devices: z
+          .array(z.enum(["mobile", "tablet", "desktop"]))
+          .min(1)
+          .max(3)
+          .optional()
+          .describe(
+            "Optional device filter to reduce response size (e.g. ['mobile']). Omit to return all saved device layouts.",
+          ),
       }),
     },
-    async ({ generationId, language, variantId, sign, widget, previewLayout, previewScreens }, ctx) => {
+    async ({ generationId, language, variantId, sign, widget, previewLayout, previewScreens, devices }, ctx) => {
       try {
         const focus = previewLayout ?? (previewScreens ? "mobile" : undefined);
         if (focus && !language) throw new ToolInputError("INVALID_TOOL_INPUT", "Provide a language for a focused preview.");
-        const layout = await client.getLayout({
+        const rawLayout = await client.getLayout({
           generationId,
           language,
           variantId,
           sign,
         });
+        const layout =
+          devices && rawLayout && typeof rawLayout === "object"
+            ? Object.fromEntries(
+                Object.entries(rawLayout).filter(([key]) => {
+                  if (key === "mobile_layout") return devices.includes("mobile");
+                  if (key === "tablet_layout") return devices.includes("tablet");
+                  if (key === "desktop_layout") return devices.includes("desktop");
+                  return true;
+                }),
+              )
+            : rawLayout;
         const hasEditReceipt = Boolean(language && layout);
         const formatId = focus && focus !== "mobile" && focus !== "tablet" && focus !== "desktop" ? focus : undefined;
         const editorUrl = buildEditorUrl({ generationId, language, variantId, device: focus, formatId });
@@ -195,7 +214,7 @@ export function registerLayoutTools(
                 `Editor URL: ${editorUrl}`,
                 previewUrl ? `Preview URL: ${previewUrl}` : null,
                 data.nextStep,
-                JSON.stringify(data, null, 2),
+                JSON.stringify(data),
               ]
                 .filter(Boolean)
                 .join("\n"),
