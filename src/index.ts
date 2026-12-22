@@ -1,5 +1,6 @@
 import {registerDesignSessions} from "./tools/design-sessions.js";
 import { DEVICE_FRAME_GUIDANCE } from "./resources/device-frames.js";
+import { SET_DEFAULTS } from "./tools/creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createRequire } from "node:module";
 import { AppLaunchFlowClient, type McpCredentials } from "./client/api.js";
@@ -11,6 +12,8 @@ import { registerAssetManagementTools } from "./tools/asset-management.js";
 import { registerLayoutTools } from "./tools/layouts.js";
 import { registerReviewSnapshotTools } from "./tools/review-snapshot.js";
 import { registerStoreTools } from "./tools/stores.js";
+import { registerIllustrationTools } from "./tools/illustration.js";
+import { registerSocialProofTools } from "./tools/social-proof.js";
 import { registerProjectTools } from "./tools/projects.js";
 import { registerScreenshotTools } from "./tools/screenshots.js";
 import { registerTemplateTools } from "./tools/templates.js";
@@ -43,8 +46,10 @@ AppLaunchFlow MCP manages app launch assets (App Store & Google Play screenshots
 
 Core workflow:
 - Start existing work with get_project (or list_projects if unknown). Keep variant IDs separate per feature. Check get_capabilities for dashboard-only links (store auth, app icon, website publishing, billing).
-- For design edits (screenshots, social graphics, video), use open_design -> inspect_design -> edit_design -> preview_design -> save_design. edit_design supports full creative freedom (add_node/delete_node for screens and all elements, dot-notation update_node, update_screen, update_layout, replace_color, set_z_order, set_headline, fit_text, move_by, fit_device, extend_across_screens, replace_capture, apply_style, align, distribute, reorder_screens, and video scene/theme/audio edits) with undo/redo, fork branching, and instant JPEG previews. Save only with explicit approval.
-- Before editing raw documents, call get_editing_reference with compact:true for only the needed symbols, and editor_catalog to browse or preview devices, poses, and artwork before picking IDs.
+- For design edits (screenshots, social graphics, video), use open_design -> edit_design -> save_design. open_design starts from the saved design, a blank canvas, a template, a gallery composition, your own layout or another draft. Design freely: every element, position, device pose, color, font and background is editable, and each edit returns a JPEG. Look at it, refine, zoom into details, and fork alternatives to compare with preview_design. inspect_design returns ids and exact values. A request to create a design includes saving it as a new variant. Ask before replacing saved work. Saving returns a new session to continue with.
+- The editable design is the deliverable. Never substitute screens composed or rendered with local HTML, scripts or an image tool. Image tools are welcome for single layers in screenshots, social graphics and videos: illustrations, mascots, textures and photos.
+- Screenshot sets: ${SET_DEFAULTS}
+- editor_catalog lists devices, poses, artwork ids and every field of an element type (mode options). Before editing raw documents, call get_editing_reference with compact:true for only the needed symbols.
 ${DEVICE_FRAME_GUIDANCE}
 - Screenshot style picker: list_media(kind:"source_screenshots") (3-7 in story order) -> prepare_screenshot_styles -> immediately call browse_templates with projectId, catalogKey, and deviceType (or share galleryUrl). Never list templates as text bullets or call apply_screenshot_style unless a templateId was given directly.
 - Social graphics style picker: list_media(kind:"source_screenshots") (3-7 in story order) -> prepare_social_graphics_styles -> immediately call browse_social_templates with projectId, catalogKey, and primaryFormat as format (or share galleryUrl).
@@ -53,7 +58,7 @@ ${DEVICE_FRAME_GUIDANCE}
 - Exports: check get_plan_usage first; if apiExports.eligible is false or allowance is insufficient, share the dashboard Export URL and do not retry.
 
 Safety & output rules:
-- Never expose OAuth tokens, authorization codes, PKCE verifiers, or readReceipt values in user-facing text.
+- Never expose OAuth tokens, authorization codes or PKCE verifiers in user-facing text.
 - Require explicit user confirmation before deleting, clearing, overwriting, replacing, or publishing user content.
 - Always paste returned editor, picker, gallery, or download URLs verbatim in your reply without claiming a browser tab opened.
 - Customers count screens from 1 (screen 6 = index 5). Only claim visual verification after inspecting returned rendered images (preview_design, preview_screenshot_set, preview_promo_video, or view_review_snapshot).
@@ -79,7 +84,7 @@ export function createAppLaunchFlowServer(
   const hosted = options.hosted ?? false;
 
   const instructions = options.reader
-    ? "Read-only connection. Inspect saved projects with list_projects, list_variants and get_layout. Render saved screenshots with preview_screenshot_set. Reconnect with the authoring bundle for private editing or saves."
+    ? "Read-only connection. Inspect saved projects with list_projects, list_variants, get_layout, get_graphics and get_promo_video. Render saved screenshots with preview_screenshot_set. Reconnect with an authoring connection to edit or save designs."
     : hosted
       ? HOSTED_SERVER_INSTRUCTIONS
       : SERVER_INSTRUCTIONS;
@@ -101,10 +106,12 @@ export function createAppLaunchFlowServer(
   registerEditorCatalogTools(server, client);
   registerProjectTools(server, client);
   registerStoreTools(server, client);
+  registerSocialProofTools(server, client);
+  registerIllustrationTools(server, client);
   registerAssetTools(server, client, { hosted });
   registerAssetManagementTools(server, client);
   registerScreenshotTools(server, client);
-  registerLayoutTools(server, client, options.reader);
+  registerLayoutTools(server, client);
   registerReviewSnapshotTools(server, client);
   registerTemplateTools(server, client);
   registerGraphicsTools(server, client);

@@ -200,7 +200,7 @@ const catalog = {
       rotationY: 'Negative (-0.25 to -0.55) turns screen left (great when placed on right side); positive turns screen right (great when placed on left side).',
       rotationZ: '3D in-plane roll (positive counter-clockwise). ScreenshotNode.tiltAngle applies an additional 2D degree spin on top (phones/tablets only).',
       legibilityBound: 'Keep |rotationX| <= 0.65 and |rotationY| <= 0.60 when screenshot UI text must stay readable.',
-      precedence: 'model3D > tvId > desktopId > watchId > tabletId > phoneId. Use model3D even for a straight-on frame. transform_layout clears model3D when setting a calibrated handheld-* variant3D or tvId: "tv-flat".',
+      precedence: 'model3D > tvId > desktopId > watchId > tabletId > phoneId. Use model3D even for a straight-on frame. Setting a calibrated handheld-* variant3D or tvId clears model3D.',
     },
     models: [
       {
@@ -279,12 +279,12 @@ const catalog = {
       {
         name: 'Subtle Organic Front',
         rotation: [-0.04, 0.08, 0],
-        placement: 'Phone canvas 1290x2796: center x=645, y=1800..1950, scale 1.5..1.65 below headline.',
+        placement: 'Phone canvas 1290x2796: center x=645, y=1800..1950, scale 2.5..2.8 below headline.',
       },
       {
         name: 'Hero Cover Pitch-Back',
         rotation: [-0.48, 0.30, 0.14],
-        placement: 'Slide 0 hero cover: x=645, y=1850, scale 1.55..1.75 with bold headline at y=220..480.',
+        placement: 'Slide 0 hero cover: x=645, y=1850, scale 2.6..2.9 with bold headline at y=220..480.',
       },
       {
         name: 'Extreme Low-Angle Showcase',
@@ -304,7 +304,7 @@ const catalog = {
       {
         name: 'Cross-Screen Overflow Bridge',
         rotation: [0, -0.32, -0.24],
-        placement: 'Set overflow: true and place near x=1150..1350 on screen 0 to bridge onto screen 1 (set screenshotGap: false for seamless seam).',
+        placement: 'Set overflow: true and place near x=1150..1350 on screen 0 to bridge onto screen 1. The small step at the gap is intended.',
       },
       {
         name: 'MacBook Pro Hero',
@@ -317,7 +317,7 @@ const catalog = {
       tvId: 'tv-flat',
       variants: ['flat', 'none'],
       dimensions: { width: 1944, height: 1142, screenWidth: 1920, screenHeight: 1080 },
-      note: 'Set model3D: null and tvId: "tv-flat" (transform_layout clears conflicting frame IDs automatically).',
+      note: 'Set model3D: null and tvId: "tv-flat" (conflicting frame IDs are cleared automatically).',
     },
   },
   handheldFrames,
@@ -325,37 +325,52 @@ const catalog = {
   curatedElements,
   socialProof: {
     nodeType: 'rating',
-    note: 'Use only substantiated claims, quotes and ratings. Examples are placeholders. Extend RatingNode via presentation (default "stars") and accentColor. Use "\\n" in label for 2-line award/quote/milestone copy.',
+    note: 'Use only substantiated claims, quotes and ratings. Examples are placeholders. Extend RatingNode via presentation (default "stars") and accentColor. Use "\\n" in label for 2-line award/quote/review/milestone copy. A presentation is 2.4 times as wide as size, placed by its top-left corner.',
     presentations: [
       {
         id: 'stars',
         label: 'Star rating',
-        example: { id: 'proof-1', presentation: 'stars', rating: 4.9, label: 'App Store rating', accentColor: '#F59E0B', labelColor: '#111827', size: 220, starsBelow: false, position: { x: 645, y: 240 }, zIndex: 10 },
+        example: { id: 'proof-1', presentation: 'stars', rating: 4.9, label: 'App Store rating', accentColor: '#F59E0B', labelColor: '#111827', size: 220, starsBelow: false, position: { x: 381, y: 240 }, zIndex: 10 },
       },
       {
         id: 'score',
         label: 'Rating score',
-        example: { id: 'proof-2', presentation: 'score', rating: 4.9, label: 'App Store rating', accentColor: '#6366F1', labelColor: '#111827', size: 260, position: { x: 645, y: 240 }, zIndex: 10 },
+        example: { id: 'proof-2', presentation: 'score', rating: 4.9, label: 'App Store rating', accentColor: '#6366F1', labelColor: '#111827', size: 260, position: { x: 333, y: 240 }, zIndex: 10 },
       },
       {
         id: 'laurel-rating',
         label: 'Laurel rating',
-        example: { id: 'proof-3', presentation: 'laurel-rating', rating: 4.9, label: 'App Store rating', accentColor: '#6366F1', labelColor: '#111827', size: 320, position: { x: 645, y: 240 }, zIndex: 10 },
+        example: { id: 'proof-3', presentation: 'laurel-rating', rating: 4.9, label: 'App Store rating', accentColor: '#6366F1', labelColor: '#111827', size: 320, position: { x: 261, y: 240 }, zIndex: 10 },
       },
       {
         id: 'laurel-award',
         label: 'Laurel award',
-        example: { id: 'proof-4', presentation: 'laurel-award', label: 'EDITORS\' CHOICE\nApp Store', accentColor: '#6366F1', labelColor: '#111827', size: 320, position: { x: 645, y: 240 }, zIndex: 10 },
+        example: { id: 'proof-4', presentation: 'laurel-award', label: 'Award name\nAwarded by', accentColor: '#6366F1', labelColor: '#111827', size: 320, position: { x: 261, y: 240 }, zIndex: 10 },
       },
       {
         id: 'testimonial',
         label: 'Customer quote',
-        example: { id: 'proof-5', presentation: 'testimonial', label: '“My new favorite app.”\n— Customer name', accentColor: '#6366F1', labelColor: '#111827', size: 320, position: { x: 645, y: 240 }, zIndex: 10 },
+        example: { id: 'proof-5', presentation: 'testimonial', label: '“My new favorite app.”\n— Customer name', accentColor: '#6366F1', labelColor: '#111827', size: 320, position: { x: 261, y: 240 }, zIndex: 10 },
+      },
+      {
+        id: 'review-card',
+        label: 'Card review',
+        example: { id: 'proof-7', presentation: 'review-card', rating: 5, label: 'My new favorite app.\nAlex', accentColor: '#6366F1', labelColor: '#111827', size: 400, position: { x: 165, y: 240 }, zIndex: 10 },
+      },
+      {
+        id: 'review-spotlight',
+        label: 'Spotlight review',
+        example: { id: 'proof-8', presentation: 'review-spotlight', rating: 5, label: 'My new favorite app.\nAlex', accentColor: '#6366F1', labelColor: '#111827', size: 400, position: { x: 165, y: 240 }, zIndex: 10 },
+      },
+      {
+        id: 'review-editorial',
+        label: 'Editorial review',
+        example: { id: 'proof-9', presentation: 'review-editorial', rating: 5, label: 'My new favorite app.\nAlex', accentColor: '#6366F1', labelColor: '#111827', size: 400, position: { x: 165, y: 240 }, zIndex: 10 },
       },
       {
         id: 'milestone',
         label: 'Milestone',
-        example: { id: 'proof-6', presentation: 'milestone', label: '100K+\nDownloads', accentColor: '#6366F1', labelColor: '#111827', size: 300, position: { x: 645, y: 240 }, zIndex: 10 },
+        example: { id: 'proof-6', presentation: 'milestone', label: '100K+\nDownloads', accentColor: '#6366F1', labelColor: '#111827', size: 300, position: { x: 285, y: 240 }, zIndex: 10 },
       },
     ],
   },
@@ -430,7 +445,7 @@ const catalog = {
       'android-desktop-play',
     ],
     sharedAssetLibraries: {
-      note: 'Use list_illustrations(source: "shared") for Undraw SVGs, 3D Icons (4 styles x 3 angles), Phosphor Icons (6 weights), and 2D Stickers. Use search_stock_photos / import_stock_photo for Pexels & Unsplash backgrounds. Use list_fonts for 16 built-in + 772 Google Fonts + custom uploaded fonts.',
+      note: 'Use list_media kind illustrations with source shared for Undraw SVGs, 3D Icons (4 styles x 3 angles), Phosphor Icons (6 weights), and 2D Stickers. Use search_stock_photos / import_stock_photo for Pexels & Unsplash backgrounds. Use list_media kind fonts for 16 built-in + 772 Google Fonts + custom uploaded fonts.',
     },
   },
 };

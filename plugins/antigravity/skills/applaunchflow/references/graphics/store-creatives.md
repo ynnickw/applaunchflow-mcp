@@ -12,7 +12,7 @@ This describes AppLaunchFlow's renderer contract, not a promise that a platform 
 
 For new static headers, prepare_social_graphics_styles accepts 1–7 existing source screenshots when primaryFormat is app_store_header. Other formats require at least three. The picker creates only after the user chooses; preserve the returned catalog and don't generate again just to revisit it.
 
-For an existing graphics variant, get_graphics_format retrieves the chosen format even if it has to derive it from the primary design. Read its derived flag. Edit the single screen at the exact canvas size and save_graphics_format with its matching receipt. Adapt hierarchy, copy placement, screenshot/device size, crop and decorations; do not just stretch an old canvas or overwrite all formats. Targeting a headline is a text-node edit; adding the format itself is not adding a HeaderNode.
+For an existing graphics variant, open_design with the chosen format derives it from the primary design when it was never saved. Adapt hierarchy, copy placement, device size, crop and decorations with edit_design; do not just stretch an old canvas or overwrite all formats. Targeting a headline is a text edit; adding the format itself is not adding a header node.
 
 Shared layout support includes rich text, 2D/3D devices, illustrations, logos, ratings, badges, shapes, magnifiers, backgrounds and panoramas. Fetch typed references before creating elements; preserve IDs, rich text, themes/colorRefs and stacking. Do not invent testimonials, awards or review ratings. Use brand-appropriate visual hierarchy and a useful product demonstration rather than adding decorations just because the schema permits them.
 
@@ -22,7 +22,7 @@ Shared layout support includes rich text, 2D/3D devices, illustrations, logos, r
 - Search creative: compose deliberately for 3:2; do not crop a 21:9 header blindly.
 - Story/vertical: keep copy and key UI away from edges and overlay-prone regions; maintain a clear focal point and generous separation.
 - Small ad banner: use minimal copy and strong contrast. Fine body copy from a full-size story will not remain readable at a small ad size.
-- Format sync: transform_graphics syncFrom intentionally recomposes and replaces target layouts. Confirm the requested scope if targets contain custom work; use individual format edits when preservation is required.
+- Format sync: sync_design action sync_graphics_formats intentionally recomposes and replaces target layouts. Confirm the requested scope if targets contain custom work; use individual format edits when preservation is required.
 
 ## Current native output constraints
 

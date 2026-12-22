@@ -217,7 +217,12 @@ Input schema:
 
 ## manage_variant
 
-Creates an empty variant, duplicates an existing variant, renames a variant, switches the active variant, or permanently deletes a variant (requires confirm:true).
+Create, copy, rename, activate or delete a variant. Choose action (* = required):
+- create: Creates an empty variant. It opens as a blank canvas. The first variant of a content type becomes active, later ones stay inactive. Counts against the per-type limit (2 on Free, 30 on Unlimited or an active Launch Provide). Fields: contentType*, label, setActive, projectId*.
+- duplicate: Copies a variant's saved content and translations into a new inactive variant. Counts against the same limit. Fields: variantId*.
+- rename: Change only a variant label in the specified project and content type. Preserves its content, translations and active selection. Fields: projectId*, contentType*, variantId*, label*.
+- set_active: Sets the project's active variant for the specified content type. Does not delete or rewrite the other variants. Fields: projectId*, contentType*, variantId*.
+- delete: Permanently deletes the specified variant and all of its content and translations. Cannot be undone. Deleting the active variant promotes the newest remaining variant, which is returned as promotedVariant. Fields: projectId*, contentType*, variantId*, confirm*.
 
 Input schema:
 
@@ -235,10 +240,6 @@ Input schema:
         "delete"
       ]
     },
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
     "contentType": {
       "type": "string",
       "enum": [
@@ -250,16 +251,24 @@ Input schema:
         "appIcon"
       ]
     },
+    "label": {
+      "type": "string"
+    },
+    "setActive": {
+      "description": "Not supported: an empty active variant would replace what the hub shows and what render_screenshots exports. Fill the variant, then activate it with action set_active.",
+      "type": "boolean"
+    },
+    "projectId": {
+      "description": "Project id (list_projects/get_project); design tools call it generationId.",
+      "type": "string",
+      "format": "uuid"
+    },
     "variantId": {
       "type": "string",
       "format": "uuid"
     },
-    "label": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    },
     "confirm": {
+      "description": "Must be true: confirms the user explicitly asked to delete this variant.",
       "type": "boolean",
       "const": true
     }

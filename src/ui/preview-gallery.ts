@@ -14,13 +14,8 @@ export const GALLERY_URI = versionWidgetResourceUri(
   "ui://applaunchflow/preview-gallery-v2.html",
 );
 export const galleryToolMeta = pickerToolMeta(GALLERY_URI);
-export const galleryTools = new Set([
-  "preview_design",
-  "preview_screenshot_set",
-  "preview_layout",
-  "compare_screenshot_designs",
-]);
-const previewResults = new Set([...galleryTools, "edit_design", "review_screenshot_design"]);
+export const galleryTools = new Set(["preview_design", "preview_screenshot_set"]);
+const previewResults = new Set([...galleryTools, "edit_design"]);
 type RecordValue = Record<string, any>;
 export function galleryResult(
   name: string,
@@ -28,8 +23,7 @@ export function galleryResult(
   args: RecordValue = {},
   compact = false,
 ) {
-  if ((name === "edit_design" && args.preview === "none") ||
-      (name === "review_screenshot_design" && args.visual === false)) return result;
+  if (name === "edit_design" && args.preview === "none") return result;
   if (!previewResults.has(name) || !result || typeof result !== "object")
     return result;
   const r = result as RecordValue;
@@ -39,8 +33,7 @@ export function galleryResult(
       (c: RecordValue) => c.type === "image" && c.mimeType === "image/jpeg",
     )
     .map((c: RecordValue) => c.data);
-  const legacy = r._meta?.comparisonRows;
-  const source: RecordValue[] = data.items ?? legacy ?? [data];
+  const source: RecordValue[] = data.items ?? [data];
   const sameSession =
     source.length > 1 &&
     source.every(
@@ -54,14 +47,13 @@ export function galleryResult(
     : source;
   const rows = items.map((item, i) => {
     const index = items.length === 1 ? 0 : item.imageIndex;
-    const image =
-      item.image ?? (Number.isInteger(index) ? images[index] : undefined);
-    const preview = item.preview ?? item.visual ?? r.structuredContent?.preview ?? item;
+    const image = Number.isInteger(index) ? images[index] : undefined;
+    const preview = item.preview ?? r.structuredContent?.preview ?? item;
     const screens =
       Array.isArray(preview.screens) && preview.screens.every(Number.isInteger)
         ? preview.screens
         : args.screens;
-    const revision = item.revision ?? args.draft?.revision;
+    const revision = item.revision;
     const state = image
       ? "ready"
       : r.isError
@@ -79,9 +71,7 @@ export function galleryResult(
             ? "Latest draft"
             : "Before"
           : String.fromCharCode(65 + i)
-        : name === "compare_screenshot_designs"
-          ? "Comparison"
-          : args.dryRun
+        : args.dryRun
             ? "Dry run"
             : (item.forkedFrom ?? data.forkedFrom)
               ? "Branch from revision " + (item.forkedFrom ?? data.forkedFrom)
@@ -101,8 +91,6 @@ export function galleryResult(
             : undefined));
     return {
       label,
-      ...(name === "preview_layout" && data.previewUrl ? {notice:"Private preview link ready"} :
-        {}),
       revision,
       screens,
       state,
@@ -113,7 +101,6 @@ export function galleryResult(
       note: typeof note === "string" ? note.slice(0, 280) : undefined,
     };
   });
-  const { comparisonRows, ...meta } = r._meta ?? {};
   const {
     projectId,
     variantId,
@@ -124,9 +111,8 @@ export function galleryResult(
     screens,
   } = args;
   const saved =
-    (name === "preview_screenshot_set" || name === "preview_layout") &&
+    name === "preview_screenshot_set" &&
     projectId &&
-    !args.draft &&
     !args.layout &&
     !args.previewId &&
     !r.isError
@@ -147,18 +133,18 @@ export function galleryResult(
     language: language ?? target?.language,
     device: device ?? target?.device,
   };
-  const manifest = legacy
-    ? undefined
-    : {
-        ...previewGallery,
-        rows: rows.map(({ image, ...row }, i) => ({
-          ...row,
-          ...(image ? { imageIndex: items[i].imageIndex ?? 0 } : {}),
-        })).slice(-1),
-      };
+  const manifest = {
+    ...previewGallery,
+    rows: rows
+      .map(({ image, ...row }, i) => ({
+        ...row,
+        ...(image ? { imageIndex: items[i].imageIndex ?? 0 } : {}),
+      }))
+      .slice(-1),
+  };
   return {
     ...r,
-    ...(manifest && r.structuredContent
+    ...(r.structuredContent
       ? {
           structuredContent: {
             ...r.structuredContent,
@@ -166,7 +152,7 @@ export function galleryResult(
           },
         }
       : {}),
-    _meta: { ...meta, previewGallery },
+    _meta: { ...r._meta, previewGallery },
   };
 }
 

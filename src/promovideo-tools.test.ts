@@ -35,11 +35,6 @@ function setup(overrides: Record<string, unknown>) {
       sourceLanguage: "en",
       availableLanguages: ["en", "de"],
     }),
-    updatePromoVideo: record("updatePromoVideo", {
-      durationInFrames: 300,
-      filledDefaults: ["version"],
-      derived: ["phoneId"],
-    }),
     ...Object.fromEntries(
       Object.entries(overrides).map(([key, value]) => [
         key,
@@ -202,64 +197,6 @@ test("export options follow the editor dialog rules and the video's format", () 
       ),
     /MP4 at 1080p/,
   );
-});
-
-test("get returns the config as `config` and receipts are scoped per language", async () => {
-  const { call, calls } = setup({});
-  const read = await call("get_promo_video", {
-    generationId: projectId,
-    language: "de",
-  });
-  assert.equal(read.structuredContent.data.config.previewFormat, "social:9:16");
-  assert.equal(read.structuredContent.data.project.remotion_code, undefined);
-  assert.deepEqual(read.structuredContent.data.availableLanguages, [
-    "en",
-    "de",
-  ]);
-  assert.deepEqual(calls[0].args, [projectId, undefined, "de"]);
-
-  const blocked = await call("update_promo_video", {
-    projectId,
-    config: { scenes: [] },
-  });
-  assert.equal(blocked.isError, true);
-  assert.match(blocked.content[0].text, /get_promo_video first/);
-
-  const saved = await call("update_promo_video", {
-    projectId,
-    language: "de",
-    config: { scenes: [] },
-  });
-  assert.equal(saved.isError, undefined);
-  const body = calls.find((c) => c.name === "updatePromoVideo")!
-    .args[0] as Record<string, unknown>;
-  assert.equal(body.language, "de");
-  assert.deepEqual(saved.structuredContent.data.filledDefaults, ["version"]);
-  assert.match(saved.content[0].text, /Derived: phoneId/);
-});
-
-test("update surfaces every server validation issue to the agent", async () => {
-  const { call } = setup({
-    updatePromoVideo: () => {
-      throw new AppLaunchFlowApiError("Invalid video config", 400, {
-        error: "Invalid video config: scenes.1.content.title: Invalid input",
-        code: "VALIDATION_ERROR",
-        details: [
-          {
-            path: ["scenes", 1, "content", "title"],
-            message: "Invalid input: expected string, received undefined",
-          },
-        ],
-      });
-    },
-  });
-  await call("get_promo_video", { generationId: projectId });
-  const result = await call("update_promo_video", {
-    projectId,
-    config: { scenes: [] },
-  });
-  assert.equal(result.isError, true);
-  assert.match(result.content[0].text, /scenes\.1\.content\.title/);
 });
 
 test("preview returns the PNG as image content with its timing", async () => {
@@ -502,5 +439,20 @@ test("motion plans are proposals, never an update or export", async () => {
     calls.map((c) => c.name),
     ["requestJson"],
   );
-  assert.ok((await call("update_promo_video", { projectId, config })).isError);
+});
+
+test("get_promo_video returns the saved config for one language", async () => {
+  const { call, calls } = setup({});
+  const read = await call("get_promo_video", {
+    generationId: projectId,
+    language: "de",
+  });
+  assert.equal(read.structuredContent.data.config.previewFormat, "social:9:16");
+  assert.equal(read.structuredContent.data.project.remotion_code, undefined);
+  assert.equal(read.structuredContent.data.readReceipt, undefined);
+  assert.deepEqual(read.structuredContent.data.availableLanguages, [
+    "en",
+    "de",
+  ]);
+  assert.deepEqual(calls[0].args, [projectId, undefined, "de"]);
 });

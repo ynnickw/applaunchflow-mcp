@@ -15,7 +15,7 @@ test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 
   assert.equal(overview.summary.handheldOrientedVariants, 200);
   assert.equal(overview.summary.vectorDesignElements, 182);
   assert.equal(overview.summary.curatedIllustrationElements, 31);
-  assert.equal(overview.summary.socialProofPresentations, 6);
+  assert.equal(overview.summary.socialProofPresentations, 9);
   assert.equal(overview.summary.visualContactSheets, 14);
 
   const handheldIphone = queryEditorCatalog({
@@ -53,7 +53,7 @@ test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 
   assert.ok(d3.placementRecipes.length >= 7);
 
   const proof = queryEditorCatalog({ section: "social_proof" }) as any;
-  assert.equal(proof.presentations.length, 6);
+  assert.equal(proof.presentations.length, 9);
 
   const settings = queryEditorCatalog({ section: "settings_and_backgrounds" }) as any;
   assert.equal(settings.customPhoneFormats.length, 8);

@@ -27,26 +27,6 @@ test("partial comparison keeps the missing first revision and a byte-free manife
   assert.equal(result.structuredContent.previewManifest.rows[0].imageIndex, 0);
   assert.ok(!JSON.stringify(result.structuredContent).includes("/9j/"));
 });
-test("older draft comparisons retain a native sheet and expose individual rows only to the widget", () => {
-  const content = [{ type: "image", mimeType: "image/jpeg", data: "sheet" }];
-  const result = galleryResult("compare_screenshot_designs", {
-    content,
-    _meta: {
-      comparisonRows: [
-        { sessionId: "x", revision: 1, image: "first" },
-        { sessionId: "y", revision: 2, image: "second" },
-      ],
-    },
-  }) as any;
-  assert.equal(result.content, content);
-  assert.equal(result._meta.comparisonRows, undefined);
-  assert.deepEqual(
-    result._meta.previewGallery.rows.map((r: any) => [r.label, r.image]),
-    [
-      ["B", "second"],
-    ],
-  );
-});
 test("resuming a pending edit exposes only preview identifiers, never operations", () => {
   const result = galleryResult(
     "edit_design",
@@ -122,26 +102,8 @@ test("a fork identifies its origin even when its revision resets", () => {
   assert.equal(result._meta.previewGallery.rows[0].label, "Branch from revision 3");
 });
 
-test("server reviews use the selected screens and can resume without resending the layout", () => {
-  const previewId = "a".repeat(64);
-  const result = galleryResult("review_screenshot_design", {
-    structuredContent: {data:{screens:[{index:0}],visual:{status:"pending", screens:[3]},previewId}},
-  }, {projectId:"project",layout:{}}) as any;
-  assert.deepEqual(result._meta.previewGallery.rows[0].screens,[3]);
-  assert.equal(result.structuredContent.previewManifest.rows[0].previewId,previewId);
-  assert.equal(result._meta.previewGallery.rows[0].projectId,"project");
-});
-test("private links stay private and nonvisual operations return no gallery", () => {
-  const result = galleryResult("preview_layout", {
-    structuredContent: {data:{previewUrl:"https://example.test/#private"}},
-  }, {projectId:"project",browserPreview:true}) as any;
-  assert.equal(result._meta.previewGallery.rows[0].notice,"Private preview link ready");
-  assert.doesNotMatch(JSON.stringify(result._meta), /#private/);
-  const review = galleryResult("review_screenshot_design", {
-    structuredContent: {data:{visual:{status:"disabled"}}},
-  }, {visual:false}) as any;
-  assert.equal(review._meta, undefined);
-  assert.equal(review.structuredContent.previewManifest, undefined);
+test("an edit without a preview returns no gallery", () => {
   const edit = { structuredContent: { data: { revision: 3 } } };
-  assert.equal(galleryResult("edit_design", edit, {preview:"none"}), edit);
+  assert.equal(galleryResult("edit_design", edit, { preview: "none" }), edit);
+  assert.equal(galleryResult("save_design", edit), edit);
 });

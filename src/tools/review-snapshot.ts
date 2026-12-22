@@ -1,59 +1,7 @@
-import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { fail, ok } from "./utils.js";
-
-export const browserPreviewOption = z
-  .boolean()
-  .optional()
-  .describe(
-    "For agents with a browser but no widget support. Returns a private one-use dashboard URL valid for five minutes. Do not combine with review:true.",
-  );
-
-export const browserPreviewInstructions =
-  'Open previewUrl privately once in a browser with WebGL. Never share this bearer link or submit it to an external service. Wait for main[data-preview-state="ready"] and inspect each image, scrolling horizontally if needed. Report approximate fonts or errors. Request a fresh link if needed, never repeat an edit.';
-
-export function browserPreviewLink(
-  client: AppLaunchFlowClient,
-  input: unknown,
-  kind: "screenshots" | "graphics" = "graphics",
-) {
-  const parsed = z
-    .object({
-      token: z.string().regex(/^[\w-]{43}$/),
-      expiresAt: z.string().datetime(),
-    })
-    .safeParse(input);
-  if (!parsed.success || Date.parse(parsed.data.expiresAt) <= Date.now())
-    throw new Error(
-      "Browser preview unavailable. Request a fresh link from a compatible dashboard.",
-    );
-  const url = new URL(
-    kind === "screenshots" ? "/mcp-assets/screenshot-preview.html" : "/mcp-assets/layout-result.html",
-    client.credentials.baseUrl,
-  );
-  url.hash = "preview=" + parsed.data.token;
-  return { previewUrl: url.href, expiresAt: parsed.data.expiresAt };
-}
-
-export const layoutReviewOption = z
-  .boolean()
-  .optional()
-  .describe(
-    "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Pass the returned review object to view_review_snapshot.",
-  );
-
-export function layoutReview(projectId: string) {
-  const snapshotId = randomUUID();
-  return {
-    widget: { snapshotId, expiresAt: Date.now() + 120_000 },
-    review: { projectId, snapshotId, waitForPreview: true },
-  };
-}
-
-export const layoutReviewInstructions =
-  "Call view_review_snapshot with the returned review object to inspect this exact client preview. If no PNG arrives, report that visual inspection is unconfirmed. Never repeat a save to retry a preview.";
 
 export function registerReviewSnapshotTools(
   server: McpServer,

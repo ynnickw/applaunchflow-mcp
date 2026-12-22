@@ -29,4 +29,4 @@ Use the live `get_editing_reference` index to retrieve full validators and catal
 - Custom 3D keyframe time is normalized 0–1; x/y are scene units, not frame percentages, and scale is model-relative. Consult modelCustomMotion fields before constructing a path.
 - Changing musicId resets the music start to 0, but doesn't recut scene timings. Generated candidates are beat-synced; direct edits retain authored timing.
 - Hidden scenes contribute no duration. previewFormat selects the default output frame shape; it doesn't automatically re-author every scene for a new aspect ratio.
-- Retain rich-text style marks and font size reference fields. Theme font names must be from PROMO_FONT_FAMILIES or supported script/custom families. Generic list_fonts availability doesn't prove a font is supported by promo's narrower catalog.
+- Retain rich-text style marks and font size reference fields. Theme font names must be from PROMO_FONT_FAMILIES or supported script/custom families. Being listed in list_media kind fonts doesn't prove a font is supported by promo's narrower catalog.

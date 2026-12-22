@@ -33,8 +33,8 @@
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
 - **Art-direct screenshots for phones, tablets and desktops.** `compose_screenshot_layout` uses the dashboard API to adapt dashboard templates or 20 gallery designs to your own captures, copy, brand colors and artwork. The [custom design guide](plugins/claude/skills/applaunchflow/references/custom-screenshots.md) includes a working draft, image preparation and an editable save workflow.
-- **Compare drafts before saving.** Call `preview_screenshot_set` with a project ID and one complete layout to inspect a stitched JPEG. Use `preview_layout` with `browserPreview:true` for a private single-use link.
-- **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` to read the document, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
+- **Edit designs visually.** Open a private draft with `open_design`, change anything with `edit_design` and get an image back after every edit. Zoom into details, undo, fork alternatives and compare up to three with `preview_design`. Nothing changes in your project until `save_design`. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
+- **Browse the whole editor catalog.** `editor_catalog` shows 3D devices, handheld poses, illustrations and effects as images and lists every field of each element.
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
 - **Create graphics and videos.** Make social graphics and AI promo videos from your app screenshots, or animate screenshots and recordings in device demos. Preview and continue editing in AppLaunchFlow.
 
@@ -219,17 +219,17 @@ preview is available.
 ### Device-only videos and migrated mockups
 
 Use `create_device_video` to save a device demo from project screenshots or recordings. Use
-`list_source_screenshots` for screenshots, `list_video_recordings` for clips, and
+`list_media` for screenshots (kind source_screenshots) and clips (kind recordings), and
 `generate_promo_video_motion` for prompt-driven keyframes. The tool returns a Video variant
 and an editor link. Use `list_variants(contentType: "promoVideo")` to find migrated mockups,
-then use `get_promo_video`, `update_promo_video`, `review_promo_video`, and
-`export_promo_video` tools. The old Mockups tools were retired in 0.9.0.
+then edit them with `open_design` and `edit_design` and check them with `review_promo_video` before
+`export_promo_video`. The old Mockups tools were retired in 0.9.0.
 
 ### Local promo video review
 
 Use `review_promo_video` for browser playback and frame strips. The widget renders the selected frames locally and automatically stores a private PNG for the requesting user. Pass the returned `review` object directly to `view_review_snapshot` to wait for the PNG. The image expires after 15 minutes. This requires unrestricted preview access, a host that runs MCP Apps and allows app tool calls, and the snapshot permission. No follow-up chat message is sent. A reference alone does not establish that frames were rendered.
 
-Use `plan_promo_motion` to preview proposed changes on a saved variant. It returns an editable configuration. Applying the proposal requires a separate authorized update with a fresh read receipt.
+Use `review_promo_video` with mode plan_motion to preview proposed changes on a saved variant. It returns an editable configuration. Apply the parts you want in a video draft with `edit_design`.
 
 ### Inline screenshot picker
 
@@ -287,7 +287,7 @@ Screenshot and social-graphics styles are prepared once for the selected app scr
 
 For App Store screenshots:
 
-1. `list_source_screenshots`
+1. `list_media` with kind source_screenshots
 2. `prepare_screenshot_styles` with 3-7 ordered paths
 3. `browse_templates` with the returned generationId/catalogKey and requested deviceType displays the cached picker. Compare V1/V2, then confirm the choice; the picker creates the new variant and opens the editor.
 
@@ -296,7 +296,7 @@ remains available when an API client supplies a template id directly.
 
 For social graphics:
 
-1. `list_source_screenshots`
+1. `list_media` with kind source_screenshots
 2. `prepare_social_graphics_styles` with 3-7 ordered paths
 3. `browse_social_templates` with the returned generationId/catalogKey and primaryFormat as format displays the cached picker. The user chooses a template and palette there;
    the choice creates a variant with every format and opens the graphics editor.
@@ -346,11 +346,12 @@ with the requested variant when supplied.
 `get_project` returns the brief, font families, access role, linked stores,
 missing deliverables, variant status, website publication state and device
 counts such as `assets.screenshotCountsByPlatform.mobile.android`. Each editor
-has its own variants. Use `rename_variant` to relabel one without switching it.
+has its own variants. Use `manage_variant` with action rename to relabel one
+without switching it.
 For an existing website draft, pass the inspected `updatedAt` as
 `expectedUpdatedAt` when saving pages. Review and publish in Website Studio.
 
-Recover screenshot API jobs with `list_release_renders`. Use `get_release_render`
+Recover screenshot API jobs with `inspect_jobs` kind list_renders. Use kind render
 for the selected job's validation and download. Only `cancel_release_render`
 can cancel a queued API job, with explicit confirmation before dispatch.
 See the [agent workflow audit](docs/agent-workflows.md) for coverage and limitations.
@@ -366,33 +367,19 @@ the result. Each new render uses the preview allowance. Identical results
 can be reused privately for up to 24 hours. No design is saved or export credit
 used. Use the export workflow for final files.
 
-For the same server renderer with an optional private browser link use `preview_layout`. Both tools take
-`projectId` and one of the following inputs.
+The tool takes `projectId` and one of the following inputs.
 
 - Supply `layout` for a complete unsaved draft with project-relative asset paths.
 - Supply `variantId` for a saved design, or omit both to inspect the active variant.
 
-For `preview_layout` choose up to six distinct zero-based `screens` in each request. The default
-is the first six. Include `language`, `device`, `platform` and `displaySize`
-as needed. For example, use `"platform":"android","displaySize":"play-high"`
-for the Google Play phone layout. Use `get_layout` before an edit.
+Include `language`, `device`, `platform` and `displaySize` as needed. For
+example, use `"platform":"android","displaySize":"play-high"` for the Google
+Play phone layout.
 
-The dashboard validates access and renders screenshots on the server. Reads,
-saves and structural checks (visual: false) do not request images. For browser
-inspection use `preview_layout` with `browserPreview: true`. The private link
-is valid once for five minutes. Never publish it or send it to a link inspector.
-Wait for `main[data-preview-state="ready"]`. The browser receives a JPEG and
-no project asset URLs. Request another link after a reload.
-
-Social graphics retain their client renderer. On widget hosts pass `review: true`
-to `get_graphics_format`, then pass the returned review object to
-`view_review_snapshot`. For private WebGL browser inspection use
-`browserPreview: true` instead.
-
-Apply the browser-preview migration and deploy the dashboard before enabling this workflow in the connector.
-Clients with older tool schemas can omit `review`.
-Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
-receive an editor link for saved designs. Drafts remain unsaved.
+Drafts from `open_design` are rendered by `edit_design` and `preview_design`
+through the same server renderer, for screenshots and social graphics alike.
+The dashboard validates access and renders the image. `review_design` checks
+the structure of a draft without rendering it.
 
 The screenshot preview API keeps `clientPreview: true` for compatibility.
 It normally returns a signed layout and selected indices. Add `serverPreview: true`
@@ -407,22 +394,21 @@ and an `upgradeUrl`. Only HTTP 429 is marked retryable. Paid variant caps
 
 Other tools in this area:
 
-- Store listing text: `get_store_listing`, `generate_store_listing`,
-  `update_store_listing` (merges only the fields passed, enforces store
-  character limits), `translate_store_listing`.
-- Keywords: `add_keywords` resolves the store and app from the project's linked
-  app; `remove_keywords`, `suggest_keywords`, `add_keyword_competitors`,
-  `remove_keyword_competitors`, `suggest_keyword_competitors`.
-- Variants: `create_variant` makes an empty variant. The first variant of a
-  content type becomes active automatically. Later variants start inactive.
-  The saved variant limit per project and content type is 2 on Free and 30
-  on Unlimited or an active Launch Pass.
-  `duplicate_variant` copies content and returns an editor URL;
-  `set_active_variant` refuses empty variants; `delete_variant` needs
+- Store listing text: `get_store_listing` and `manage_store_listing`. Action
+  update merges only the fields passed and enforces store character limits.
+  `translate_content` translates listings, screenshots, graphics and videos.
+- Keywords: `inspect_keywords` reads tracked terms, competitors, suggestions and
+  history. `manage_keywords` resolves the store and app from the project's
+  linked app.
+- Variants: `manage_variant` creates, duplicates, renames, activates and deletes.
+  Action create makes an empty variant. The first variant of a content type
+  becomes active automatically. Later variants start inactive. The saved variant
+  limit per project and content type is 2 on Free and 30 on Unlimited or an
+  active Launch Pass. Action set_active refuses empty variants and delete needs
   `confirm: true`.
 - `create_project` accepts `appStore` (Apple id or apps.apple.com URL) to import
   name, category, description and icon and link the app.
-- Tools that take `generationId` also accept `projectId`; both are the project id.
+- Every tool takes the project as `projectId`.
 
 ## Releasing
 
@@ -443,6 +429,8 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**Next release** replaces the 117 agent tools of 0.31.0 with 68. Designs are edited in private drafts, and the separate read, save and transform tools are gone. Deploy the dashboard first, then the `screenshot-preview` renderer, then this package. `find_social_proof` needs `/api/v1/store/proof`. Google fonts, connected artwork and review cards in previews need the new renderer. `generate_illustration` uses the existing illustration endpoint and its plan allowance. Store badges in draft previews still need the dashboard and the renderer to accept the bundled badge images. Until then the MCP leaves the badges out of the image and says so.
 
 **0.25.0** supports a standalone `projects:read` OAuth grant for saved designs and previews. Omit the scope to retain the authoring default. Use dashboard commit `8624aa5c5` or later. [Revision workflows](STUDIO.md) cover grouped titles and partial comparisons. Ready revision previews can be reused on the same MCP worker for 30 seconds after access is checked. The private dashboard preview cache still applies across workers.
 
@@ -504,12 +492,11 @@ submission checklist and manual test cases.
 
 ## Embedded project and asset lists
 
-Use `list_projects` and `list_assets` for background lookups. They return data
-without opening a widget. Screenshot layout reads, saves and transforms stay
-quiet too. Use `preview_screenshot_set` or `compare_screenshot_designs` when
-the user needs a gallery. Edits and reviews can return images directly.
+Use `list_projects` and `list_media` for background lookups. They return data
+without opening a widget. Use `preview_screenshot_set` or `preview_design` when
+the user needs a gallery. Edits return images directly.
 
-In the full catalog, `browse_projects` shows a compact list with app icons, explicit project selection,
+`browse_projects` shows a compact list with app icons, explicit project selection,
 and dashboard links. `browse_assets` shows uploaded screenshots, illustrations,
 icons, recordings, backgrounds, fonts, and music/clips using the same browser
 component as the dashboard Hub. The Upload button accepts up to 10 files per
@@ -523,7 +510,7 @@ The app-only `prepare_asset_upload` tool uses the connected account to authorize
 one uniquely named storage object. Its signed URL is returned in widget
 metadata (with the Cursor compatibility fallback described below). The browser sends the file bytes directly to storage; neither file
 contents nor account credentials pass through the model. Refreshing calls the
-read-only `list_assets` tool. No upload is triggered by merely opening the list.
+app-only `list_assets` tool. No upload is triggered by merely opening the list.
 
 Project selection uses standard MCP Apps messaging, or ChatGPT's native
 `sendFollowUpMessage` bridge when the host does not advertise text messaging.
@@ -575,7 +562,7 @@ Long-running style generation sends progress when the MCP request supplies a
 progress token. Clients must request progress and reset their timeout on it;
 a fixed client deadline can still end the call. After an uncertain generation,
 inspect project/catalog state before retrying. For rendering, reuse the original
-idempotency key and poll `get_release_render` until the job reaches a terminal
+idempotency key and poll `inspect_jobs` kind render until the job reaches a terminal
 status; acceptance alone does not prove the package succeeded.
 
 ### Interrupted screenshot uploads
@@ -587,7 +574,7 @@ paths, rather than consuming one mutation per file.
 
 An incomplete batch includes `recovery.phase`, the failed source/file indices,
 and `recovery.nextStep`. Retry only the failed and remaining sources. If only
-folder assignment failed, use `move_assets` on unassigned paths without
+folder assignment failed, use `manage_asset_folder` action move on unassigned paths without
 uploading again. A `pendingUpload` or `pendingOverwrite` means a write's outcome
 needs checking before retrying. No signed upload URLs or source URLs are
 returned in recovery diagnostics. Quota exhaustion (HTTP 402) is classified as
@@ -596,16 +583,15 @@ returned in recovery diagnostics. Quota exhaustion (HTTP 402) is classified as
 
 ### Independent phone-format layouts
 
-`get_layout` includes `format_layouts` for sizes edited separately from the main phone layout. Editing `mobile` intentionally preserves those independent designs. To edit Duo Open, read the language and variant first, then call `transform_layout` with `formatId: "ios-duo-inner"` and operations (omit `layouts`). To return that size to the main design, call the same tool with `formatId`, `resetFormat: true`, no operations, and the fresh read receipt. `save_layout` also accepts the complete `formatLayouts` map: omit it to preserve existing overrides; `{}` resets all overrides. `list_export_formats` includes `ios.phone.duo-inner` and `ios.phone.duo-outer`; preset exports use the same saved format as the editor. Store-validated Fastlane exports retain the ten-image iOS limit.
+Open a single size with `open_design` and its `format`, for example `ios-duo-inner`. The first draft is derived from the main phone design. Once saved, the size is independent and later changes to the main design do not touch it. `sync_design` with action reset_format makes it follow the main design again. `list_export_formats` includes `ios.phone.duo-inner` and `ios.phone.duo-outer`; preset exports use the same saved format as the editor. Store-validated Fastlane exports retain the ten-image iOS limit.
 
 ## App Store creative editing
 
 Product Page Header (`app_store_header`, 3840×1646) and Search Results Creative
 (`app_store_search`, 1920×1280) use the same graphics tools as social designs.
-Prepare/browse/apply styles, then read with `get_graphics_format` and save the
-complete edited layout with `save_graphics_format`, passing the fresh read receipt.
-Text, images, logos, device frames, backgrounds and positions remain editable;
-the save returns the existing result-preview widget. Other formats are preserved.
+Prepare/browse/apply styles, then open the format with `open_design` and edit it
+with `edit_design`. Text, images, logos, device frames, backgrounds and positions
+remain editable, and saving one format leaves the others unchanged.
 Header preparation accepts 1–7 screenshots; other formats require 3–7.
 These tools edit designs inside AppLaunchFlow, not published App Store listings.
 

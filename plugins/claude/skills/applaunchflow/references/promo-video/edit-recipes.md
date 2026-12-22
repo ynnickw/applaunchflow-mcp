@@ -1,6 +1,6 @@
 # Promo editing and visual checks
 
-Always read the current target/language and the relevant schema symbols before changing the complete config. Preview changed scenes serially rather than launching many renderer calls together. Preserve export settings/quality when tuning previews.
+Open the exact variant and language with `open_design` and change single fields with `edit_design`. Preview changed scenes serially rather than launching many renderer calls together. Preserve export settings/quality when tuning previews.
 
 | Request | Edit | Verify |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Always read the current target/language and the relevant schema symbols before c
 | Change camera/device motion | Use supported presets or authored normalized custom path | Several times along the path; no clipped/off-frame poses |
 | Carry a device between scenes | Check compatible consecutive visible feature scenes, source media and minimum overlap | Boundary samples plus editor playback; no false claim from one still |
 | Replace music | Preserve authored scene timing, audio settings and trim; musicId resets start | Editor playback for beat/audio; stills cannot establish it |
-| Translate | translate_promo_video, then inspect each language through normal read/update/preview | Long copy, fonts, CTA language and screenshot language |
+| Translate | translate_content target video, then open and inspect each language | Long copy, fonts, CTA language and screenshot language |
 
 ## Screen recordings and overlays
 

@@ -220,9 +220,10 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 68);
+        assert.equal(tools.length, 72);
         assert.ok(tools.some(t => t.name === "list_media"));
-        assert.ok(!tools.some(t => t.name === "list_assets"));
+        const appOnly = tools.filter(t => (t._meta?.ui as any)?.visibility?.includes("app") && !(t._meta?.ui as any).visibility.includes("model"));
+        assert.deepEqual(appOnly.map(t => t.name).sort(), ["get_promo_video_generation", "list_assets", "prepare_asset_upload", "store_review_snapshot"]);
         const preview = tools.find(tool => tool.name === "preview_screenshot_set")!;
         assert.deepEqual(preview.inputSchema.required, ["projectId"]);
         assert.ok(!("maxEdge" in preview.inputSchema.properties!));
@@ -302,7 +303,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
       await client.connect(transport);
       try {
         const catalog = await client.listTools();
-        assert.equal(catalog.tools.length, 68);
+        assert.equal(catalog.tools.length, 72);
         assert.equal(catalog.ttlMs, 0);
         assert.equal(catalog.cacheScope, "private");
         assert.ok(observedProtocolVersions.includes("2026-07-28"));
@@ -381,7 +382,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.ok(!events.includes("preview_screenshots"));
         const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
         assert.ok(!caps.isError);
-        assert.equal(events.length, 68);
+        assert.equal(events.length, 72);
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);

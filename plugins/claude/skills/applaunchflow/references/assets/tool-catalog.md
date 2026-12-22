@@ -32,7 +32,7 @@ delete assets (projectId, paths)
 
 ## manage_asset_folder
 
-Manage Asset Folders (action, projectId)
+Manage Asset Folders (action, projectId, folderId)
 
 ## search_stock_photos
 

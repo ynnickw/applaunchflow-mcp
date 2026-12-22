@@ -109,7 +109,6 @@ test("diagnostic categories never echo arbitrary errors or method names", () => 
     "aborted",
   );
   for (const [code, category] of [
-    ["READ_BEFORE_EDIT_REQUIRED", "read_before_edit_required"],
     ["HOSTED_FILE_PATH_UNSUPPORTED", "hosted_file_path_unsupported"],
   ] as const) {
     const result = fail(new ToolInputError(code, "Actionable user guidance"));

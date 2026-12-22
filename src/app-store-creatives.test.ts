@@ -24,6 +24,13 @@ test("App Store creatives support scoped full-layout edits and pickers through c
         }
         return Response.json({ snapshot: revisions.get(key) });
       }
+      if (url.pathname.endsWith("/screenshots/preview"))
+        return Response.json({
+          previewId: "a".repeat(64),
+          status: "ready",
+          image: "/9j/2Q==",
+          screens: [0],
+        });
       if (init?.method === "POST") {
         writes.push(body);
         if (String(input).includes("/generate"))

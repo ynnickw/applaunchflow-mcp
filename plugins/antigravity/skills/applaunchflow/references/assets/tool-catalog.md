@@ -32,7 +32,13 @@ Input schema:
 
 ## list_media
 
-Lists project assets, source screenshots, screenshot folders, shared or project illustrations, available font families, or uploaded video recordings. Select kind to choose which library to inspect. Read-only.
+Browse the media and fonts a design can use. Choose kind (* = required):
+- assets: List project assets and relative paths for lookups. Follow nextOffset when truncated. Fields: projectId*, offset.
+- source_screenshots: Lists real uploaded app screenshots across device types and platforms, with project-relative paths and preview metadata suitable as generation inputs. Does not add sample screenshots. Fields: projectId*.
+- folders: Lists screenshot folders with explicit device, platform and optional locale bindings. Folder names do not imply language. Fields: projectId*, offset.
+- illustrations: Browse dashboard illustrations by search, category, style and page, or list project uploads. Bind shared storagePath via {sharedPath: storagePath} in composition artwork. Fields: source*, projectId, category, search, style, librarySource, limit, offset.
+- fonts: Lists built-in, Google and project-uploaded font families with their available weights. Layout validation accepts these exact family names in rich-text font fields. Fields: projectId*, query, limit.
+- recordings: Lists saved screen recordings for device-only or promo videos. Set includeMetadata to get the duration, dimensions and cloud-render suitability. Returns project-relative paths. Fields: projectId*, includeMetadata.
 
 Input schema:
 
@@ -52,6 +58,7 @@ Input schema:
       ]
     },
     "projectId": {
+      "description": "illustrations: Required when source is 'project'. recordings: Project / generation UUID.",
       "type": "string",
       "format": "uuid"
     },
@@ -60,12 +67,8 @@ Input schema:
       "minimum": 0,
       "maximum": 100000
     },
-    "limit": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 200
-    },
     "source": {
+      "description": "'shared' for the shared library, 'project' for project-uploaded illustrations.",
       "type": "string",
       "enum": [
         "shared",
@@ -73,19 +76,39 @@ Input schema:
       ]
     },
     "category": {
+      "description": "Filter shared library by category (e.g. 'Icons', 'Sticker', 'Illustrations').",
       "type": "string"
     },
     "search": {
+      "description": "Search term to filter by name.",
       "type": "string"
     },
     "style": {
-      "type": "string"
+      "type": "string",
+      "enum": [
+        "comic",
+        "abstract",
+        "realistic",
+        "other"
+      ]
     },
     "librarySource": {
-      "type": "string"
+      "description": "Shared catalog or your own generated artwork.",
+      "type": "string",
+      "enum": [
+        "admin",
+        "ai-generated"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
     },
     "query": {
-      "type": "string"
+      "description": "Case-insensitive substring filter, e.g. 'serif' or 'grotesk'.",
+      "type": "string",
+      "maxLength": 100
     },
     "includeMetadata": {
       "type": "boolean"
@@ -172,7 +195,7 @@ Input schema:
 
 ## upload_asset
 
-Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
+Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. For a local file on the hosted connector, such as a picture you generated, send only its filename to get a one-time upload command. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.
 
 Input schema:
 
@@ -196,7 +219,7 @@ Input schema:
         "mockup-media",
         "promo-media"
       ],
-      "description": "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or choose background for a screen backdrop, panorama for a continuous strip, illustration for movable artwork and logo for a logo. Use list_video_recordings with includeMetadata to check a recording for cloud rendering."
+      "description": "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or choose background for a screen backdrop, panorama for a continuous strip, illustration for movable artwork and logo for a logo. Use list_media kind recordings with includeMetadata to check a recording for cloud rendering."
     },
     "source": {
       "type": "object",
@@ -209,10 +232,12 @@ Input schema:
           "type": "string"
         },
         "filename": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
         }
       },
-      "description": "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio."
+      "description": "An HTTPS URL, base64 with a filename, or only the filename of a local file."
     },
     "registerFont": {
       "description": "Font uploads only (default true): add the file to the project's custom fonts (metadata.customFonts) like the editor's font upload. Family, weight and style come from the filename (e.g. Inter-BoldItalic.ttf).",
@@ -250,7 +275,7 @@ Input schema:
     },
     "path": {
       "type": "string",
-      "description": "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_source_screenshots, list_assets, or the layout's screenshot.path field."
+      "description": "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_media, or a design's screenshot.path field."
     }
   },
   "required": [
@@ -327,7 +352,12 @@ Input schema:
 
 ## manage_asset_folder
 
-Creates, renames, deletes, binds locales on, or moves screenshots between device- and platform-scoped asset folders without altering storage paths or saved designs.
+Organize project assets in folders. Storage paths and saved designs stay unchanged. Choose action (* = required):
+- create: Creates a screenshot folder for an explicit device and platform, optionally bound to a locale. A caller-supplied UUID folderId makes retries reuse the same folder. Storage paths and saved designs are unchanged. Fields: projectId*, folderId*, name*, deviceType*, platform*, locale.
+- rename: Renames a screenshot folder. Its ID, locale binding, asset storage paths and saved designs are unchanged. Fields: projectId*, folderId*, name*.
+- delete: Deletes a screenshot folder and ungroups its files. Does not delete asset files, storage objects or saved-design references. Fields: projectId*, folderId*.
+- set_locale: Sets a screenshot folder's explicit language code, or clears its locale binding with null. Does not infer language from the folder name or alter saved designs. Fields: projectId*, folderId*, locale*.
+- move: Groups screenshot assets in a folder with the same device and platform, or ungroups them when folderId is null. Storage paths and saved designs are unchanged. Fields: projectId*, paths*, folderId*.
 
 Input schema:
 
@@ -405,7 +435,8 @@ Input schema:
   },
   "required": [
     "action",
-    "projectId"
+    "projectId",
+    "folderId"
   ],
   "additionalProperties": false
 }

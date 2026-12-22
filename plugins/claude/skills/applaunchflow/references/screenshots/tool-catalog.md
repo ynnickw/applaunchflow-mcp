@@ -24,11 +24,11 @@ List Translations (projectId)
 
 ## translate_content
 
-Translate Project Content (target, projectId, targetLanguages)
+Translate Project Content (target, targetLanguages, projectId)
 
 ## sync_design
 
-Sync Layout, Locale Screenshots, or Graphics Formats (action, projectId)
+Sync or Reset Saved Designs Across Languages and Formats (action, projectId)
 
 ## preview_screenshot_set
 
@@ -62,6 +62,10 @@ Compose Screenshot Layout
 
 Search and Inspect Screenshot Inspiration (mode)
 
+## find_social_proof
+
+Find real social proof
+
 ## get_design_profile
 
 Get Design Profile (projectId)
@@ -69,6 +73,10 @@ Get Design Profile (projectId)
 ## save_design_profile
 
 Save Design Profile (projectId, profile)
+
+## generate_illustration
+
+Generate Illustration (projectId)
 
 ## get_project_artwork
 

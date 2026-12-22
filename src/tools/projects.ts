@@ -93,7 +93,7 @@ export function dashboardUrl(
 
 type StoreProvider = "app_store" | "google_play";
 
-function linkedStore(metadata: Record<string, any>) {
+export function linkedStore(metadata: Record<string, any>) {
   const appleAppId =
     typeof metadata.appleAppId === "string" ||
     typeof metadata.appleAppId === "number"

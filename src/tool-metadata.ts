@@ -2,7 +2,6 @@ import {
   CONSOLIDATED_ANNOTATIONS,
   isConsolidatedMember,
   registerConsolidatedCatalog,
-  RETIRED_LEGACY_TOOLS,
   type CatalogMember,
 } from "./canonical-catalog.js";
 import {
@@ -11,6 +10,7 @@ import {
 } from "./tools/stores.js";
 import { ok, fail } from "./tools/utils.js";
 import { ToolInputError } from "./telemetry.js";
+import { currentToolNames } from "./tool-names.js";
 import type {
   ListToolsResult,
   McpServer,
@@ -57,6 +57,7 @@ const openWorldCreate: ToolAnnotations = {
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   open_design:createOrAppend,inspect_design:readOnly,edit_design:createOrAppend,preview_design:readOnly,review_design:readOnly,save_design:overwriteOrDelete,
   inspect_store: { ...readOnly, openWorldHint: true },
+  find_social_proof: { ...readOnly, openWorldHint: true },
   prepare_store_change: { ...readOnly, openWorldHint: true, idempotentHint: false },
   apply_store_change: { ...overwriteOrDelete, openWorldHint: true },
   get_editing_reference: readOnly,
@@ -65,10 +66,9 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_screenshot_inspiration: { ...readOnly, openWorldHint: true },
   get_design_profile: readOnly,
   save_design_profile: { ...overwriteOrDelete, idempotentHint: true },
+  generate_illustration: createOrAppend,
   get_project_artwork: { ...createOrAppend, idempotentHint: true },
-  review_screenshot_design: readOnly,
   fit_device:readOnly, fit_headline:readOnly,suggest_magnifier:readOnly,
-  screenshot_draft:createOrAppend, compare_screenshot_designs:{...readOnly,idempotentHint:false},
   browse_editor_catalog: readOnly,
   preview_editor_catalog: readOnly,
   list_export_formats: readOnly,
@@ -101,7 +101,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   apply_screenshot_style: createOrAppend,
   list_source_screenshots: readOnly,
   view_screenshot: readOnly,
-  preview_layout: readOnly,
   preview_screenshot_set: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
@@ -111,16 +110,12 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   store_review_snapshot: createOrAppend,
   view_review_snapshot: overwriteOrDelete,
   get_layout: readOnly,
-  save_layout: overwriteOrDelete,
-  transform_layout: overwriteOrDelete,
+  reset_layout_format: overwriteOrDelete,
   browse_templates: readOnly,
   prepare_social_graphics_styles: createOrAppend,
   apply_social_graphics_style: createOrAppend,
   browse_social_templates: readOnly,
   get_graphics: readOnly,
-  get_graphics_format: readOnly,
-  save_graphics: overwriteOrDelete,
-  save_graphics_format: overwriteOrDelete,
   translate_graphics: overwriteOrDelete,
   list_graphics_translations: readOnly,
   transform_graphics: overwriteOrDelete,
@@ -130,7 +125,6 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_promo_video_generation: readOnly,
   apply_promo_video_candidate: overwriteOrDelete,
   get_promo_video: readOnly,
-  update_promo_video: overwriteOrDelete,
   clear_promo_video: overwriteOrDelete,
   translate_promo_video: overwriteOrDelete,
   review_promo_video: readOnly,
@@ -171,6 +165,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
 export function withProjectIdAlias(inputSchema: unknown): {
   schema: unknown;
   aliased: boolean;
+  required?: boolean;
 } {
   const shape = (inputSchema as { shape?: Record<string, z.ZodType> })?.shape;
   if (
@@ -203,7 +198,7 @@ export function withProjectIdAlias(inputSchema: unknown): {
     schema = schema.refine(
       (value: Record<string, unknown>) =>
         Boolean(value.generationId || value.projectId),
-      { message: "generationId (the project id) is required", path: ["generationId"] },
+      { message: "projectId is required", path: ["projectId"] },
     ) as unknown as typeof schema;
   schema = schema.refine(
     (value: Record<string, unknown>) =>
@@ -212,7 +207,7 @@ export function withProjectIdAlias(inputSchema: unknown): {
       value.generationId === value.projectId,
     { message: "generationId and projectId must be the same project id", path: ["projectId"] },
   ) as unknown as typeof schema;
-  return { schema, aliased: true };
+  return { schema, aliased: true, required: !optional };
 }
 
 export function resolveProjectIdAlias(args: unknown): unknown {
@@ -222,10 +217,46 @@ export function resolveProjectIdAlias(args: unknown): unknown {
   return { ...rest, generationId: rest.generationId ?? projectId };
 }
 
+const READER_ONLY_TOOLS = new Set([
+  "get_layout",
+  "get_graphics",
+  "get_promo_video",
+]);
+
+const readerTools = new Set([
+  ...READER_ONLY_TOOLS,
+  "get_capabilities",
+  "list_projects",
+  "get_project",
+  "list_variants",
+  "list_translations",
+  "list_graphics_translations",
+  "get_editing_reference",
+  "preview_screenshot_set",
+  "list_source_screenshots",
+  "list_assets",
+  "list_asset_folders",
+  "list_fonts",
+  "list_illustrations",
+  "browse_editor_catalog",
+  "preview_editor_catalog",
+  "get_editor_options",
+]);
+
+const WIDGET_MEMBERS = new Set(["list_assets", "get_promo_video_generation"]);
+
+const APP_ONLY_META = {
+  ui: { visibility: ["app"] },
+  "openai/widgetAccessible": true,
+  "openai/visibility": "private",
+};
+
 export const CANONICAL_TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   ...Object.fromEntries(
     Object.entries(TOOL_ANNOTATIONS).filter(
-      ([name]) => !RETIRED_LEGACY_TOOLS.has(name) && !isConsolidatedMember(name),
+      ([name]) =>
+        WIDGET_MEMBERS.has(name) ||
+        (!READER_ONLY_TOOLS.has(name) && !isConsolidatedMember(name)),
     ),
   ),
   ...CONSOLIDATED_ANNOTATIONS,
@@ -235,11 +266,8 @@ const IMAGE_RESULT_TOOLS = new Set([
   "edit_design",
   "preview_design",
   "editor_catalog",
-  "preview_layout",
   "preview_screenshot_set",
   "view_review_snapshot",
-  "compare_screenshot_designs",
-  "review_screenshot_design",
   "view_screenshot",
   "preview_promo_video",
   "preview_editor_catalog",
@@ -256,7 +284,8 @@ const OAUTH_SECURITY_SCHEME = {
 };
 
 
-const readerTools = new Set(["get_capabilities","list_projects","get_project","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
+const READER_SECURITY_SCHEME = { type: "oauth2", scopes: ["projects:read"] };
+
 function securitySchemeFor(name: string) {
   if (!["inspect_store", "prepare_store_change", "apply_store_change"].includes(name))
     return OAUTH_SECURITY_SCHEME;
@@ -285,10 +314,7 @@ const MAX_SAFE_INT = 9007199254740991;
 const MIN_SAFE_INT = -9007199254740991;
 
 const COMPOSITION_REFERENCE_TOOLS = new Set([
-  "screenshot_draft",
   "preview_screenshot_set",
-  "review_screenshot_design",
-  "preview_layout",
   "open_design",
 ]);
 
@@ -306,10 +332,7 @@ function isEmptyObject(value: unknown): boolean {
   return isPlainRecord(value) && Object.keys(value).length === 0;
 }
 
-const OPERATIONS_COMPACT_TOOLS = new Set([
-  "compose_screenshot_layout",
-  "transform_graphics",
-]);
+const OPERATIONS_COMPACT_TOOLS = new Set(["compose_screenshot_layout"]);
 
 const STORE_CHANGE_SUMMARY =
   "Store change payload keyed by action. Common shapes: publish(screenshots?,listing?,locales,sizes,versionId?,version?), reply(reviewId,replyText), link-app(storeAppId,appName?), create-version(versionString,track?,versionCode?), submit-version(target,fraction?), set-rollout(target,state,fraction?), upload-build(artifact). Set describe:true inside change with action to inspect any action schema.";
@@ -335,6 +358,10 @@ export function compactJsonSchema(
     if (key === "minimum" && item === MIN_SAFE_INT) continue;
     if (key === "propertyNames" && isRedundantStringPropertyNames(item)) continue;
     if (key === "additionalProperties" && isEmptyObject(item)) continue;
+    if (wireOptimize && key === "description" && typeof item === "string") {
+      out[key] = currentToolNames(item);
+      continue;
+    }
     if (
       wireOptimize &&
       key === "change" &&
@@ -371,10 +398,9 @@ export function compactJsonSchema(
     }
     if (
       key === "operations" &&
-      (toolName === "screenshot_draft" ||
-        (wireOptimize &&
-          toolName !== undefined &&
-          OPERATIONS_COMPACT_TOOLS.has(toolName))) &&
+      wireOptimize &&
+      toolName !== undefined &&
+      OPERATIONS_COMPACT_TOOLS.has(toolName) &&
       isPlainRecord(item) &&
       item.type === "array" &&
       isPlainRecord(item.items) &&
@@ -386,9 +412,8 @@ export function compactJsonSchema(
         ),
         items: {
           type: "object",
-          description: wireOptimize
-            ? "Transform operation object (see layout/transform editing reference)."
-            : "Transform operation object (same schema as transform_layout.operations).",
+          description:
+            "Transform operation object (see layout/transform editing reference).",
         },
       };
       continue;
@@ -431,7 +456,6 @@ export function installToolMetadataPolicy(
     reader?: boolean;
   } = {},
 ) {
-  const wireOptimize = !options.reader;
   const members = new Map<string, CatalogMember>();
   const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
@@ -441,14 +465,14 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
-    if (options.reader && !readerTools.has(name)) return;
-    if (!options.reader && RETIRED_LEGACY_TOOLS.has(name)) return;
+    if (!(options.reader ? readerTools.has(name) : !READER_ONLY_TOOLS.has(name)))
+      return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {
       throw new Error(`Missing tool safety annotations for ${name}`);
     }
 
-    const existingMeta = (config._meta || {}) as Record<string, unknown>;
+    let existingMeta = (config._meta || {}) as Record<string, unknown>;
     const visibility = (existingMeta.ui as { visibility?: string[] } | undefined)?.visibility;
     const isModelVisible =
       existingMeta["openai/visibility"] !== "private" &&
@@ -466,7 +490,7 @@ export function installToolMetadataPolicy(
           originalCallback(resolveProjectIdAlias(input), ...rest)
       : originalCallback;
     const toolCallback =
-      wireOptimize && name === "prepare_store_change"
+      name === "prepare_store_change"
         ? async (input: unknown, ...rest: unknown[]) => {
             const payload = input as {
               projectId: string;
@@ -586,21 +610,24 @@ export function installToolMetadataPolicy(
       }
     };
 
-    if (!options.reader && isConsolidatedMember(name) && isModelVisible) {
+    if (isConsolidatedMember(name) && isModelVisible) {
       members.set(name, {
         schema: originalSchema,
         handler: instrumentedCallback,
         description: String(config.description),
         annotations,
+        ...(alias.aliased
+          ? { aliasedProjectId: alias.required ? "required" : "optional" }
+          : {}),
       });
-      return;
-    }
-    if (isModelVisible) {
+      if (options.reader || !WIDGET_MEMBERS.has(name)) return;
+      existingMeta = APP_ONLY_META;
+    } else if (isModelVisible) {
       agentTools.add(name);
     }
 
     const effectiveInputSchema =
-      wireOptimize && name === "prepare_store_change"
+      name === "prepare_store_change"
         ? z.strictObject({
             projectId: z.string().uuid(),
             provider: z.enum(["apple", "google_play"]),
@@ -631,7 +658,7 @@ export function installToolMetadataPolicy(
       ? undefined
       : config.outputSchema
         ? config.outputSchema
-        : !wireOptimize || hasWidgetMeta
+        : hasWidgetMeta
           ? GENERIC_OUTPUT_SCHEMA
           : COMPACT_OBJECT_OUTPUT_SCHEMA;
 
@@ -639,6 +666,9 @@ export function installToolMetadataPolicy(
       name,
       {
         ...config,
+        ...(existingMeta === APP_ONLY_META
+          ? { description: `App-only: ${config.description}` }
+          : {}),
         title: typeof config.title === "string" ? config.title : name.replaceAll("_", " "),
         inputSchema: effectiveInputSchema,
         annotations: {
@@ -653,7 +683,7 @@ export function installToolMetadataPolicy(
           ...(galleryTools.has(name) ? galleryToolMeta : {}),
           ...(name === "preview_screenshot_set" || name === "list_translations" ? { "openai/widgetAccessible": true } : {}),
           ...(options.hosted
-            ? { securitySchemes: [options.reader?{type:"oauth2",scopes:["projects:read"]}:securitySchemeFor(name)] }
+            ? { securitySchemes: [options.reader ? READER_SECURITY_SCHEME : securitySchemeFor(name)] }
             : {}),
         },
       } as never,
@@ -664,17 +694,22 @@ export function installToolMetadataPolicy(
   return {
     agentTools,
     finish: () => {
-      if (!options.reader)
-        registerConsolidatedCatalog(
-          registerTool,
-          agentTools,
-          members,
-          options.hosted ? { securitySchemes: [OAUTH_SECURITY_SCHEME] } : {},
-          {
-            widget: GENERIC_OUTPUT_SCHEMA,
-            compactObject: COMPACT_OBJECT_OUTPUT_SCHEMA,
-          },
-        );
+      registerConsolidatedCatalog(
+        registerTool,
+        agentTools,
+        members,
+        options.hosted
+          ? {
+              securitySchemes: [
+                options.reader ? READER_SECURITY_SCHEME : OAUTH_SECURITY_SCHEME,
+              ],
+            }
+          : {},
+        {
+          widget: GENERIC_OUTPUT_SCHEMA,
+          compactObject: COMPACT_OBJECT_OUTPUT_SCHEMA,
+        },
+      );
       const handlers = (
         server.server as unknown as {
           _requestHandlers?: Map<
@@ -698,7 +733,7 @@ export function installToolMetadataPolicy(
                   inputSchema: compactJsonSchema(
                     tool.inputSchema,
                     tool.name,
-                    wireOptimize,
+                    true,
                   ) as ListToolsResult["tools"][number]["inputSchema"],
                 }
               : {}),
@@ -707,7 +742,7 @@ export function installToolMetadataPolicy(
                   outputSchema: compactJsonSchema(
                     tool.outputSchema,
                     undefined,
-                    wireOptimize,
+                    true,
                   ) as ListToolsResult["tools"][number]["outputSchema"],
                 }
               : {}),

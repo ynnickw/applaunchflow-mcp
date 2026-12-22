@@ -77,7 +77,7 @@ Validate before submission with `claude plugin validate plugins/claude --strict`
 - All tools provide explicit titles, structured output schemas, and centralized `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` annotations.
 - Store tools contact Apple and Google. Applying a change can publish external content or release a build to users. The apply tool is annotated as destructive and open-world.
 - Destructive tools are explicitly annotated, and the connector instructions require confirmation before deletion, clearing, or irreversible replacement.
-- Composition-sensitive edits require a fresh, token-bound, target-bound read receipt before the server accepts a write.
+- Design edits happen in private drafts. A save names the exact target and is refused if the saved design changed after the draft was opened.
 
 ## Store management update for MCP 0.18.0
 

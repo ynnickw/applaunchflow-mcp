@@ -1,39 +1,37 @@
 # Screenshot edit recipes
 
-First read get_editing_reference for screenshots, the relevant symbols, and get_layout for the explicit variant/language. Preserve the current document. All snippets below are operation fragments, not complete requests: resolve node IDs from the read, and supply that read's opaque receipt and target scope.
+Open the exact variant and language with `open_design`. Each recipe is one or more `edit_design` operations. Take ids from the returned outline and look at the image after every step.
 
 ## Bind an uploaded capture into an existing frame
 
-1. Find the requested source path using list_source_screenshots/list_assets; inspect view_screenshot if the content is ambiguous.
-2. Resolve the existing ScreenshotNode on the user's requested screen. For two-device screens, clarify only if the target device cannot be inferred.
-3. transform_layout uses update_node with target nodeType screenshot, its nodeId and screens containing the zero-based screen index; set changes.path to the returned relative source path.
-4. Omit platform only when both platform views should use it: this clears iosPath/androidPath. Pass ios/android for an override only.
-5. Preview the changed saved screen in the intended size/platform. Do not add a new frame or regenerate the design merely because the existing frame was empty.
+Find the path with `list_media` kind source_screenshots and check it with `view_screenshot` if the content is unclear. Use `replace_capture` with the screen, the device's `nodeId` and the path. Leave out `platform` when both stores should show it, because that clears separate iOS and Android images. Do not add a second frame because the existing one was empty.
 
 ## Change a headline or emphasize a phrase
 
-Find the actual text node rather than matching every text on a screen. Retain richContent structure, paragraph alignment, marks, defaults and sizing fields. Change only the requested text/marks; preserve line breaks unless fit requires an intentional adjustment. Use the current TextNode/rich-content reference to distinguish fixed sizing, auto-fit and font reference size. Prefer short, readable marketing copy grounded in the product, not invented claims. Inspect line breaks and overlaps in the renderer, including the longest localized string.
+`set_headline` keeps the type style of a stacked title and accepts one line per node. `style_text` with the matched phrase colors or resizes just those words. Check line breaks in the image and in the longest translation. Keep claims true to the product.
 
-## Recolor a brand or select a palette
+## Recolor a design
 
-For a theme-role change, use update_node on nodeType layout and changes.themeColors with the intended role(s). For a generated alternate palette use changes.themePaletteMode v1/v2. Preserve colorRefs: literal node changes may not affect colors linked to roles. For intentional literal replacement, replace_color accepts changes.find and changes.replace; scope screens explicitly. Don't replace every occurrence of a color when only a single element was requested.
+`update_layout` with `themeColors` changes every element linked to a role. `replace_color` swaps one literal color, in selected screens or everywhere. `apply_style` restyles one element type. If a color does not change, look for a `colorRefs` link with `inspect_design` detail nodes.
 
-## Add illustration, logo, background or decorative content
+## Add illustration, logo, background or decoration
 
-Inspect list_illustrations/list_assets, or upload the needed owned media first. Fetch the relevant node type and add a valid unique ID with position, dimensions and zIndex. Use illustration/logo.path, backgroundImage.storagePath or panoramaBackground.storagePath as appropriate; they have different geometry/scope. HeaderNode is a background block shared by layouts, not a product-page header format and not the rendered headline's text node.
+`add_node` accepts text, screenshot, illustration, logo, pill, badge, blob, rating, emoji, magnifier and header. A full-bleed picture belongs in `backgroundImage` or `panoramaBackground`, a movable subject in an illustration node. A header node is a background block shared by all screens. It is neither the headline nor the App Store header format. Keep decoration behind or beside the real UI.
 
-All node families are available through the shared layout contract: text, screenshots, headers, illustrations, magnifiers, pills, badges, blobs, ratings, logos and emojis. Read the matching symbol before creating a family not present in the saved design. Keep decorative content subordinate to the app benefit and real UI.
+## Add a screen
 
-## Add a screen without changing the rest
+`add_node` with `nodeType` screen adds a whole screen, and its `node` can already contain texts, screenshots and artwork. `duplicate` copies an existing screen as a starting point. Render the neighbors as well when artwork crosses the edge.
 
-Inspect nearby screen structure and visual rhythm. Add the screen container, then valid typed content with fresh IDs, maintaining arrays and document order. Reuse appropriate assets and typography, but do not duplicate IDs. A full save must preserve untouched device layouts. Render the new screen and its neighbors when artwork/panoramas cross screen boundaries. The dashboard's AI Add Screen flow is not a dedicated MCP tool.
+## Change a device
 
-## Edit a device or one independent phone format
+Pick a model and finish from `editor_catalog`. `update_node` with `model3D` turns or replaces it. `scale` on the screenshot node controls the size and `fit_device` places it in a target area. A capture for another device family needs its own source image.
 
-Read valid device/model/finish catalogs through the editing reference. Preserve scale/crop/position while changing only the requested model or finish; check contentOrientation when media rotation changes. ScreenshotNode.scale controls device size; 3D rotations use radians. For a size-specific design, inspect format_layouts, then transform with formatId, never with both formatId and layouts. A reset is destructive to that format's authored override and requires explicit intent.
+## Design one phone format separately
 
-## Assign locale images safely
+Open it with its `format`. The first time it is derived from the main design. After saving it is independent and no longer follows later changes. `sync_design` action reset_format makes it follow the main design again and drops its own images and fonts, so use it only when asked.
 
-Translate missing languages first using translate_layouts; assigning media does not translate text. Preview apply_locale_screenshots for the exact variant/device/platform and locale source set. A frame map is per language, not one image per screen. In tools supporting guarded assignments, pass the preview hash and map back; null keeps an existing image. Require every selected language's assignment. If any layout changed, refresh the preview rather than stripping the hash. If the current host lacks this schema, use per-frame transforms with fresh read receipts instead.
+## Assign locale images
 
-Use sync_layout only for a requested design sync, not a localized image change; it affects all non-source languages. Re-translation can reset manual language-specific design work even when it retains localized images.
+`translate_content` creates missing languages. Images are separate: preview `sync_design` action apply_locale_screenshots with `preview` true, check the assignment for each language and then apply it. For one frame in one language, open that language and use `replace_capture`.
+
+`sync_design` action sync_layout copies the source design to all other languages and replaces design changes made in a language. Translating again does the same.

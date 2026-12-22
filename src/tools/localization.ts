@@ -126,8 +126,8 @@ export function registerLocalizationTools(
     async ({ generationId, variantId }) => {
       try {
         return ok(
-          await client.getLayout({ generationId, variantId }),
-          "Fetched translations",
+          await client.listTranslations(generationId, variantId),
+          "Open one language with open_design to read or edit its design.",
         );
       } catch (error) {
         return fail(error);

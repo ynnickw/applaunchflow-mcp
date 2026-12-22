@@ -78,7 +78,7 @@ test("canonical catalog preserves typed validation, discoverability, read-only b
     const visible = listed.tools.filter(
       (t) => t._meta?.["openai/visibility"] !== "private",
     );
-    assert.ok(visible.length <= 70);
+    assert.ok(visible.length <= 72);
     for (const name of [
       "open_design",
       "inspect_design",
@@ -196,7 +196,7 @@ test("semantic batches preserve rich text, coordinates, source captures and over
     }),
   );
 });
-test("shared revisions survive worker changes, reject concurrent edits and stale saves, and retry previews without another mutation", async (t) => {
+test("shared revisions survive worker changes, branch concurrent edits, reject stale saves, and retry previews without another mutation", async (t) => {
   const snapshots = new Map<string, Doc>(),
     writes: Doc[] = [];
   let stale = false,
@@ -268,9 +268,24 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
     const edit = await b.call("edit_design", { ...ref, operations: [move] });
     assert.equal(data(edit).revision, 2);
     assert.equal(edit.content[1].type, "image");
-    assert.ok(
-      (await a.call("edit_design", { ...ref, operations: [move] })).isError,
+    const branched = data(
+      await a.call("edit_design", { ...ref, operations: [move] }),
     );
+    assert.notEqual(branched.sessionId, ref.sessionId);
+    assert.equal(branched.revision, 1);
+    assert.equal(branched.forkedFrom, 1);
+    assert.match(branched.note, /Use the returned sessionId/);
+    const back = data(
+      await b.call("edit_design", {
+        projectId,
+        sessionId: branched.sessionId,
+        revision: 1,
+        history: "undo",
+        preview: "none",
+      }),
+    );
+    assert.deepEqual([back.sessionId, back.revision], [ref.sessionId, 1]);
+    assert.equal(snapshots.size, 3);
     const second = { ...ref, revision: 2 };
     assert.equal(
       data(

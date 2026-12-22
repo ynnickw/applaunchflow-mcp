@@ -31,7 +31,9 @@ Input schema:
 
 ## manage_store_listing
 
-Generates new App Store/Google Play ASO listing copy in a variant or patches source and existing localized listing fields within store character limits. Does not publish to stores.
+Write App Store and Google Play listing text in the project. Does not publish to the stores. Choose action (* = required):
+- generate: Generates store-listing text in a new ASO-copy variant using project context and requested options. Optional replaceVariantId retires a prior variant after successful replacement. Does not publish text to Apple or Google. Fields: projectId*, targetStore, competitorAppIds, competitorStoreProvider, replaceVariantId.
+- update: Updates only supplied source-language fields and existing translations in a listing variant. Preserves other fields, insights and languages and enforces store character limits. Editing source text does not automatically translate it or publish it to a store. Fields: projectId*, variantId, fields, translations.
 
 Input schema:
 
@@ -50,11 +52,8 @@ Input schema:
       "type": "string",
       "format": "uuid"
     },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
     "targetStore": {
+      "description": "Choose Google Play for an 80-character short description on a shared project.",
       "type": "string",
       "enum": [
         "app_store",
@@ -62,6 +61,7 @@ Input schema:
       ]
     },
     "competitorAppIds": {
+      "description": "Competitor store app ids to analyze (Apple numeric ids or Play package names).",
       "maxItems": 20,
       "type": "array",
       "items": {
@@ -71,6 +71,7 @@ Input schema:
       }
     },
     "competitorStoreProvider": {
+      "description": "Store of competitorAppIds. Defaults to app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -78,16 +79,87 @@ Input schema:
       ]
     },
     "replaceVariantId": {
+      "description": "Retire this existing listing variant after the new one saves. Only with explicit user approval.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "variantId": {
       "type": "string",
       "format": "uuid"
     },
     "fields": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "promotionalText": {
+          "description": "App Store promotional text, max 170 characters.",
+          "type": "string",
+          "maxLength": 170
+        },
+        "shortDescription": {
+          "description": "iOS subtitle (max 30 characters) or Google Play short description (max 80).",
+          "type": "string",
+          "maxLength": 80
+        },
+        "fullDescription": {
+          "description": "Full description, max 4000 characters.",
+          "type": "string",
+          "maxLength": 4000
+        },
+        "keywords": {
+          "description": "App Store keyword field: comma-separated, max 100 characters.",
+          "type": "string",
+          "maxLength": 100
+        },
+        "whatsNew": {
+          "description": "Release notes (App Store max 4000; Google Play max 500 per language).",
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "additionalProperties": false
     },
     "translations": {
       "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 35
+      },
       "additionalProperties": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "promotionalText": {
+            "description": "App Store promotional text, max 170 characters.",
+            "type": "string",
+            "maxLength": 170
+          },
+          "shortDescription": {
+            "description": "iOS subtitle (max 30 characters) or Google Play short description (max 80).",
+            "type": "string",
+            "maxLength": 80
+          },
+          "fullDescription": {
+            "description": "Full description, max 4000 characters.",
+            "type": "string",
+            "maxLength": 4000
+          },
+          "keywords": {
+            "description": "App Store keyword field: comma-separated, max 100 characters.",
+            "type": "string",
+            "maxLength": 100
+          },
+          "whatsNew": {
+            "description": "Release notes (App Store max 4000; Google Play max 500 per language).",
+            "type": "string",
+            "maxLength": 4000
+          },
+          "appName": {
+            "description": "Localized store name, max 30 characters.",
+            "type": "string",
+            "maxLength": 30
+          }
+        },
+        "additionalProperties": false
       }
     }
   },

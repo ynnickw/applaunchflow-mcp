@@ -285,7 +285,7 @@ Input schema:
       "format": "uuid"
     },
     "selectedScreenshotPaths": {
-      "description": "Optional project-relative screenshot paths (1–10) from list_source_screenshots, in story order. They must match deviceType (phone → mobile/…, tablet → tablet/…, desktop → desktop/…).",
+      "description": "Optional project-relative screenshot paths (1–10) from list_media kind source_screenshots, in story order. They must match deviceType (phone → mobile/…, tablet → tablet/…, desktop → desktop/…).",
       "minItems": 1,
       "maxItems": 10,
       "type": "array",
@@ -384,7 +384,9 @@ Input schema:
 
 ## review_promo_video
 
-Renders on-device review frames for a saved promo video (strip, scenes, or transition) or generates an unsaved read-only motion plan proposal with preview frames. Read-only.
+Look at a saved promo video, or preview a motion proposal for it. Needs a client that shows widgets. Without one, render a still instead. Choose mode (* = required):
+- review: Shows one frame, up to six frames, a scene overview or a transition strip of the saved video and stores a private temporary PNG for inspection. Fields: projectId*, variantId, language, sceneIndex, frames, strip, format.
+- plan_motion: Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved. Fields: projectId*, variantId, language, sceneIndex, frames, strip, format, plan*.
 
 Input schema:
 
@@ -409,44 +411,137 @@ Input schema:
       "format": "uuid"
     },
     "language": {
+      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language.",
       "type": "string",
-      "minLength": 1
+      "minLength": 2,
+      "maxLength": 16
     },
-    "reviewKind": {
-      "type": "string",
-      "enum": [
-        "strip",
-        "scenes",
-        "transition"
-      ]
+    "sceneIndex": {
+      "description": "Zero-based scene index, outgoing scene for a transition.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
     },
-    "scenes": {
+    "frames": {
+      "description": "Absolute 30 fps frames, instead of a strip.",
+      "minItems": 1,
+      "maxItems": 6,
       "type": "array",
       "items": {
         "type": "integer",
         "minimum": 0
       }
     },
-    "transitionIndex": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "previewFormat": {
-      "type": "string"
-    },
-    "goal": {
-      "type": "string"
-    },
-    "intensity": {
+    "strip": {
       "type": "string",
       "enum": [
-        "subtle",
-        "balanced",
-        "dynamic"
+        "transition",
+        "scenes"
       ]
     },
-    "speed": {
-      "type": "number"
+    "format": {
+      "description": "For example social:9:16, social:16:9 or social:1:1.",
+      "type": "string"
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "gentle",
+            "punchy"
+          ]
+        },
+        "story": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "hook-first"
+          ]
+        },
+        "syncBeats": {
+          "type": "boolean"
+        },
+        "adaptFormats": {
+          "type": "boolean"
+        },
+        "focus": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sceneIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "sceneIndex",
+              "x",
+              "y"
+            ]
+          }
+        },
+        "paths": {
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sceneIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              "points": {
+                "minItems": 2,
+                "maxItems": 120,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "stroke": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            },
+            "required": [
+              "sceneIndex",
+              "points",
+              "stroke"
+            ]
+          }
+        }
+      }
     }
   },
   "required": [
@@ -478,7 +573,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language."
     },
     "sceneIndex": {
       "type": "integer",
@@ -533,7 +628,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language."
     },
     "category": {
       "type": "string",

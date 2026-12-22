@@ -1,4 +1,3 @@
-import { canonicalMemberTarget } from "../canonical-catalog.js";
 import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -16,7 +15,7 @@ type Area = {
 };
 
 const AREAS: Area[] = [
- {id:"sessions",label:"Design revisions",tools:["open_design","inspect_design","edit_design","preview_design","review_design","save_design"],notes:["Open one target. Edit in batches, review the returned image and save the chosen revision. Revisions expire after 24 hours. Exports and publication remain separate."]},
+ {id:"sessions",label:"Design revisions",tools:["open_design","inspect_design","edit_design","preview_design","review_design","save_design"],notes:["One workflow for screenshots, social graphics and video. Open one target, edit in batches, look at each returned image and save the chosen revision. Every element and property is editable, and a design can start blank, from a template, a gallery composition, a layout or another draft. Revisions expire after 24 hours. Exports and publication remain separate."]},
   {
     id: "stores",
     label: "Store management",
@@ -34,16 +33,12 @@ const AREAS: Area[] = [
       "create_project",
       "delete_project",
       "list_variants",
-      "create_variant",
-      "duplicate_variant",
-      "rename_variant",
-      "set_active_variant",
-      "delete_variant",
+      "manage_variant",
     ],
     notes: [
       "Start with get_project. Use the app brief, font families, linked stores, source counts and missing items as context. Use hasContent to distinguish an empty variant. Inspect store jobs for recent publication status. Legacy ready flags cannot establish it.",
       "projectId and generationId are the same project id. Each editor has independent variant IDs. Use list_variants for screenshots, socialGraphics, promoVideo, asoCopy, appIcon or website. Rename without switching the active selection.",
-      "create_variant makes an EMPTY variant; AI generation tools create their own variants.",
+      "manage_variant action create makes an EMPTY variant, which open_design opens as a blank canvas; AI generation tools create their own variants.",
     ],
     editor: "/app/{project}",
     dashboardOnly: [
@@ -56,25 +51,17 @@ const AREAS: Area[] = [
     tools: [
       "upload_screenshots",
       "upload_asset",
-      "list_source_screenshots",
-      "list_assets",
+      "list_media",
       "browse_assets",
-      "list_illustrations",
-      "list_fonts",
       "search_stock_photos",
       "import_stock_photo",
       "view_screenshot",
       "replace_asset",
       "delete_assets",
-      "list_asset_folders",
-      "create_asset_folder",
-      "rename_asset_folder",
-      "delete_asset_folder",
-      "move_assets",
-      "set_asset_folder_locale",
+      "manage_asset_folder",
     ],
     notes: [
-      "Inspect list_assets and list_asset_folders before uploading. Follow nextOffset when truncated. Match platform, device and locale. Use list_fonts for exact family names and list_video_recordings for motion sources.",
+      "Inspect list_media (kinds assets and folders) before uploading. Follow nextOffset when truncated. Match platform, device and locale. Kind fonts has the exact family names and kind recordings the motion sources.",
       "Uploads store files only. Edit a design to apply them. Replacing an existing asset can affect designs that reference it.",
     ],
     editor: "/app/{project}?section=assets",
@@ -83,44 +70,42 @@ const AREAS: Area[] = [
     id: "screenshots",
     label: "App Store / Google Play screenshots",
     tools: [
+      "get_layout",
+      "open_design",
+      "edit_design",
+      "preview_design",
+      "save_design",
+      "editor_catalog",
       "get_editing_reference",
-      "get_editor_options",
-      "browse_editor_catalog",
-      "preview_editor_catalog",
-      "search_screenshot_inspiration",
-      "get_screenshot_inspiration",
+      "measure_design",
+      "screenshot_inspiration",
       "get_design_profile",
       "save_design_profile",
+      "generate_illustration",
       "get_project_artwork",
-      "review_screenshot_design", "screenshot_draft", "compare_screenshot_designs", "suggest_magnifier", "fit_device", "fit_headline",
-      "list_source_screenshots",
+      "find_social_proof",
+      "list_media",
       "compose_screenshot_layout",
       "prepare_screenshot_styles",
       "browse_templates",
       "apply_screenshot_style",
-      "get_layout",
-      "transform_layout",
-      "save_layout",
       "preview_screenshot_set",
-      "preview_layout",
-      "apply_locale_screenshots",
-      "sync_layout",
-      "translate_layouts",
+      "sync_design",
+      "translate_content",
       "list_translations",
       "view_review_snapshot",
       "list_export_formats",
       "render_screenshots",
-      "list_release_renders",
-      "get_release_render",
+      "inspect_jobs",
       "cancel_release_render",
     ],
     notes: [
       CREATIVE_FLOW,
-      "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 100 calibrated handheld poses (200 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
-      "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
-      "Prefer preview_screenshot_set for a stitched JPEG of a saved variant or unsaved draft. Resume pending jobs with projectId and previewId only. preview_layout uses the same server renderer. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. For a private browser link use preview_layout with browserPreview:true. Open previewUrl privately once within five minutes.",
-      "Use list_translations, then get_layout with the exact language and variant. Without a language it only lists translations. Read get_editing_reference for screenshots. Previewing does not grant an edit receipt.",
-      "Use list_export_formats before render_screenshots. Recover existing API jobs with list_release_renders, then get_release_render. Cancel only an explicitly requested queued job.",
+      "Call editor_catalog (mode browse or preview) to see available 3D angles, 100 calibrated handheld poses (200 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 9 social proof styles, standalone UI spotlights, and artwork effects.",
+      "compose_screenshot_layout with {} lists dashboard templates and gallery directions for iOS or Android phone, tablet or desktop. Open one with open_design and source {composition: {templateId, sources}} using matching captures. Bind dashboard artwork via list_media kind illustrations (sharedPath or project path) or editor_catalog (annotationId or curatedElementId).",
+      "edit_design and preview_design render the draft. preview_screenshot_set renders a saved variant. Resume pending previews with projectId and previewId only. For stock panoramas use search_stock_photos (landscape), import_stock_photo and update_layout with panoramaBackground.",
+      "Use list_translations for the saved languages and open one with its exact language and variant.",
+      "Use list_export_formats before render_screenshots. Recover existing API jobs with inspect_jobs. Cancel only an explicitly requested queued job.",
     ],
     editor: "/editor?projectId={project}",
     dashboardOnly: ["Undo history"],
@@ -129,26 +114,25 @@ const AREAS: Area[] = [
     id: "socialGraphics",
     label: "Social graphics and store creatives",
     tools: [
+      "get_graphics",
+      "open_design",
+      "edit_design",
+      "preview_design",
+      "save_design",
+      "editor_catalog",
       "get_editing_reference",
-      "browse_editor_catalog",
-      "preview_editor_catalog",
-      "view_review_snapshot",
       "prepare_social_graphics_styles",
       "browse_social_templates",
       "apply_social_graphics_style",
-      "get_graphics",
-      "get_graphics_format",
-      "save_graphics_format",
-      "save_graphics",
-      "transform_graphics",
-      "update_graphics_settings",
-      "translate_graphics",
-      "list_graphics_translations",
+      "generate_illustration",
+      "sync_design",
+      "translate_content",
+      "list_translations",
       "render_graphics",
     ],
     notes: [
-      "Use get_graphics for saved formats and languages. Use get_graphics_format for a specific size. A derived layout has not been saved. Read the same variant, format and language again after editing.",
-      "For a single format use get_graphics_format with review:true and pass review to view_review_snapshot. Read get_editing_reference (feature socialGraphics) before editing; inspect current state and edits via the client-side preview widget (view_review_snapshot) by default, using browserPreview:true instead if a browser is available without widgets. Use render_graphics mode 'preview' only if neither client preview works.",
+      "Open one format at a time with open_design kind graphics. A format that was never saved opens derived from the primary one, or empty with source blank. browse_social_templates lists the formats.",
+      "sync_design rebuilds the other formats from a saved one and changes the template, primary format or platform. render_graphics mode export returns the files.",
     ],
     editor: "/graphics?projectId={project}",
   },
@@ -156,27 +140,27 @@ const AREAS: Area[] = [
     id: "promoVideo",
     label: "Promo videos",
     tools: [
+      "get_promo_video",
+      "open_design",
+      "edit_design",
+      "save_design",
       "get_editing_reference",
-      "view_review_snapshot",
+      "list_media",
       "create_device_video",
-      "list_video_recordings",
       "generate_promo_video_motion",
       "generate_promo_video",
-      "get_promo_video_generation",
       "apply_promo_video_candidate",
-      "get_promo_video",
-      "update_promo_video",
       "clear_promo_video",
-      "export_promo_video",
-      "get_promo_video_export",
-      "translate_promo_video",
       "review_promo_video",
-      "plan_promo_motion",
       "preview_promo_video",
+      "view_review_snapshot",
+      "translate_content",
+      "export_promo_video",
+      "inspect_jobs",
     ],
     notes: [
-      "Read get_editing_reference (feature promoVideo) before editing the config.",
-      "Read get_promo_video for the selected language. Use plan_promo_motion for a proposal. Inspect review_promo_video or proposal frames with view_review_snapshot using the returned review. A proposal is unsaved. Verify the saved video after update_promo_video.",
+      "Open a video with open_design kind video and change scenes, theme and video settings with edit_design. get_editing_reference (feature promoVideo) documents every field.",
+      "Stills need a saved video. Save, then look at it with review_promo_video and view_review_snapshot, or preview_promo_video without widget support, and continue with the session save_design returned. review_promo_video mode plan_motion previews a motion proposal without saving.",
       "Device-only videos and migrated mockups use the same Video variant and editor.",
     ],
     editor: "/promovideo?projectId={project}",
@@ -186,12 +170,11 @@ const AREAS: Area[] = [
     label: "Store listing text (ASO copy)",
     tools: [
       "get_store_listing",
-      "generate_store_listing",
-      "update_store_listing",
-      "translate_store_listing",
+      "manage_store_listing",
+      "translate_content",
     ],
     notes: [
-      "The variant type is asoCopy. Read get_store_listing before and after editing. Patch only requested fields. Use translate_store_listing for new languages. Listing keywords and tracked keyword ranks are separate.",
+      "The variant type is asoCopy. Read get_store_listing before and after editing. Patch only requested fields. Use translate_content target store_listing for new languages. Listing keywords and tracked keyword ranks are separate.",
       "Use inspect_store before publishing saved variants.",
     ],
     editor: "/asocopy?projectId={project}",
@@ -199,7 +182,7 @@ const AREAS: Area[] = [
   {
     id: "websitePages",
     label: "Website pages, links and SEO",
-    tools: ["get_website", "save_website_pages", "save_website_custom_page"],
+    tools: ["get_website", "save_website"],
     notes: [
       "The variant type is website. Read get_website before edits. Carry updatedAt into expectedUpdatedAt and re-read the saved draft after changes. Empty strings clear fields.",
       "Works on a website already created in the dashboard and never publishes. Tell the user to reload the studio if it is open.",
@@ -210,18 +193,11 @@ const AREAS: Area[] = [
     id: "keywords",
     label: "Keyword tracking",
     tools: [
-      "list_keywords",
-      "add_keywords",
-      "remove_keywords",
-      "suggest_keywords",
-      "get_keyword_history",
-      "list_keyword_competitors",
-      "suggest_keyword_competitors",
-      "add_keyword_competitors",
-      "remove_keyword_competitors",
+      "inspect_keywords",
+      "manage_keywords",
     ],
     notes: [
-      "Resolve the linked store app with get_project. Read list_keywords and list_keyword_competitors. Suggestions do not enable tracking. Confirm changes by country and tracked ID. Ranking history does not edit listing copy.",
+      "Resolve the linked store app with get_project. Read inspect_keywords (views tracked and competitors). Suggestions do not enable tracking. Confirm changes by country and tracked ID. Ranking history does not edit listing copy.",
     ],
     editor: "/app/{project}?section=keywords",
     dashboardOnly: [
@@ -260,7 +236,7 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
   },
   {
     feature: "Export history",
-    what: "Dashboard export history is in each editor’s Export dialog. For screenshot API jobs, use list_release_renders.",
+    what: "Dashboard export history is in each editor’s Export dialog. For screenshot API jobs, use inspect_jobs.",
     route: "/promovideo?projectId={project}",
   },
   {
@@ -298,15 +274,15 @@ export function buildCapabilities(
   projectId: string | undefined,
   availableTools: ReadonlySet<string>,
 ) {
+  const authoring = availableTools.has("open_design");
   return {
     previewWorkflow: {
       saved: "preview_screenshot_set",
-      ...(availableTools.has("open_design") ? {
+      ...(authoring ? {
         privateEdit: ["open_design", "edit_design", "preview_design"],
-        comparison: "Pass the earlier revision first and the new revision in compare. Save only with approval.",
-        olderClients: "If session tools are missing, use screenshot_draft with preview_screenshot_set or compare_screenshot_designs."
+        comparison: "Pass the earlier revision first and the new revision in compare. Ask before replacing saved work.",
       } : {}),
-      display: "Inspect the returned JPEG. If the gallery is hidden, use preview_layout when available. Never fabricate an image URL."
+      display: "Inspect the returned JPEG. Never fabricate an image URL."
     },
     areas: AREAS.map((area) => {
       const editorUrl = area.editor
@@ -315,19 +291,8 @@ export function buildCapabilities(
       return {
         id: area.id,
         label: area.label,
-        tools: [
-          ...new Set(
-            area.tools
-              .map((tool) => {
-                if (availableTools.has(tool)) return tool;
-                const mapped = canonicalMemberTarget(tool);
-                if (mapped && availableTools.has(mapped)) return mapped;
-                return undefined;
-              })
-              .filter((tool): tool is string => tool !== undefined),
-          ),
-        ],
-        notes: area.notes,
+        tools: area.tools.filter((tool) => availableTools.has(tool)),
+        ...(authoring ? { notes: area.notes } : {}),
         ...(editorUrl ? { editorUrl } : {}),
         ...(area.dashboardOnly ? { dashboardOnly: area.dashboardOnly } : {}),
       };

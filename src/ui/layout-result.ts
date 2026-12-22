@@ -5,8 +5,6 @@ export const LAYOUT_RESULT_URI = versionWidgetResourceUri(
   "ui://applaunchflow/layout-result-v11.html",
 );
 
-export type LayoutResultMode = "current" | "edit";
-
 export function graphicsResultMetadata(
   saved: {
     variantId?: string;
@@ -16,7 +14,6 @@ export function graphicsResultMetadata(
   projectId: string,
   formats: string[],
   editorUrl: string,
-  mode: LayoutResultMode = "edit",
 ) {
   const layouts = Object.fromEntries(
     formats.flatMap((format) => {
@@ -29,7 +26,7 @@ export function graphicsResultMetadata(
   return {
     layoutResult: {
       kind: "graphics",
-      ...(mode === "current" ? { mode: "current" as const } : {}),
+      mode: "current" as const,
       projectId,
       variantId: saved.variantId,
       language: saved.language || "en",

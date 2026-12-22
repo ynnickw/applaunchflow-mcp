@@ -30,6 +30,8 @@ const BENCHMARK_PROMPTS: ReadonlyArray<{
   { query: "browse 3D device models and calibrated handheld poses", accepted: ["editor_catalog"] },
   { query: "calculate headline font size fit to avoid clipping", accepted: ["measure_design"] },
   { query: "search App Store screenshot inspiration for fitness apps", accepted: ["screenshot_inspiration"] },
+  { query: "draw a custom mascot illustration for my screenshots", accepted: ["generate_illustration"] },
+  { query: "find real App Store ratings, customer reviews and press logos for social proof", accepted: ["find_social_proof"] },
   { query: "translate my screenshots into Japanese and German", accepted: ["translate_content"] },
   { query: "translate social graphics into Spanish", accepted: ["translate_content"] },
   { query: "duplicate an existing screenshot variant", accepted: ["manage_variant"] },
@@ -110,11 +112,18 @@ test("canonical MCP catalog stays compact, unambiguous, and high-recall on BM25 
     const listed = await client.listTools();
     const tools = listed.tools as ToolEntry[];
     const instructions = client.getInstructions() ?? "";
-    const wireBytes = Buffer.byteLength(JSON.stringify(listed), "utf8");
-    const instrBytes = Buffer.byteLength(instructions, "utf8");
-    const estTokens = Math.round((wireBytes + instrBytes) / 4);
     const visible = tools.filter(
       (t) => t._meta?.["openai/visibility"] !== "private",
+    );
+    const modelFacing = visible.map(({ name, description, inputSchema }) => ({
+      name,
+      description,
+      inputSchema,
+    }));
+    const estTokens = Math.round(
+      (Buffer.byteLength(JSON.stringify(modelFacing), "utf8") +
+        Buffer.byteLength(instructions, "utf8")) /
+        4,
     );
 
     let top1 = 0;
@@ -126,9 +135,10 @@ test("canonical MCP catalog stays compact, unambiguous, and high-recall on BM25 
         top3 += 1;
     }
 
-    assert.equal(tools.length, 68);
+    assert.equal(tools.length, 72);
+    assert.equal(visible.length, 68);
     assert.ok(estTokens < 30000, `Expected <30k tokens, got ${estTokens}`);
-    assert.ok(top1 >= 22, `Expected BM25 Top-1 >= 22/26, got ${top1}/26`);
+    assert.ok(top1 >= 22, `Expected BM25 Top-1 >= 22, got ${top1} of ${BENCHMARK_PROMPTS.length}`);
     assert.equal(top3, BENCHMARK_PROMPTS.length);
   } finally {
     await client.close();

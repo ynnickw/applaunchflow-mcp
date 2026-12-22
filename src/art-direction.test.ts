@@ -98,7 +98,7 @@ test("design review stays quiet on a varied, on-brand set and passes server find
     screens: [
       screen(0, { screenshots: [shot("a.png", { model3D: { rotationY: 0.4, rotationX: 0.1 } })], texts: [text("Your real age", 110, 180)] }),
       screen(1, { screenshots: [shot("b.png"), shot("c.png")], texts: [text("Every biomarker", 104, 2300)] }),
-      screen(2, { screenshots: [shot("d.png", { variant3D: "handheld-right" })], texts: [text("Plans that adapt", 104, 180, "#0F6E5A")], illustrations: [{ id: "i", path: "ai-1.png" }] }),
+      screen(2, { screenshots: [shot("d.png", { variant3D: "handheld-right", overflow: true })], texts: [text("Plans that adapt", 104, 180, "#0F6E5A")], illustrations: [{ id: "i", path: "ai-1.png" }] }),
     ],
   };
   const { findings } = reviewLayout(layout, { brand: ["#0F6E5A", "#F4F1EA", "#111111"], status: [] }, {

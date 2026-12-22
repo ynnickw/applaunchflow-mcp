@@ -16,7 +16,7 @@ import {
 } from "./tools/projects.js";
 import { mergeStoreListing } from "./tools/store-listing.js";
 import { fail } from "./tools/utils.js";
-import { TOOL_ANNOTATIONS } from "./tool-metadata.js";
+import { CANONICAL_TOOL_ANNOTATIONS } from "./tool-metadata.js";
 
 const BASE = "https://dashboard.applaunchflow.com";
 const PROJECT = "00000000-0000-4000-8000-000000000001";
@@ -90,7 +90,7 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
   const error = (result.structuredContent as { error: Record<string, any> }).error;
   assert.equal(error.recovery.kind, "keyword_limit");
   assert.match(result.content[0].text, /Retrying the same call will fail again/);
-  assert.match(result.content[0].text, /remove_keywords/);
+  assert.match(result.content[0].text, /manage_keywords/);
 });
 
 test("project state exposes linked store ids and absolute dashboard URLs", () => {
@@ -190,7 +190,7 @@ test("store listing edits merge onto the saved copy", () => {
   assert.deepEqual(confirmedWhatsNewLanguages, ["de"]);
   assert.throws(
     () => mergeStoreListing(current, undefined, { ja: { promotionalText: "x" } }),
-    /translate_store_listing/,
+    /translate_content/,
   );
 });
 
@@ -198,13 +198,13 @@ test("capabilities only list registered tools and give per-project dashboard lin
   const caps = buildCapabilities(
     BASE,
     PROJECT,
-    new Set(Object.keys(TOOL_ANNOTATIONS)),
+    new Set(Object.keys(CANONICAL_TOOL_ANNOTATIONS)),
   );
-  const registered = new Set(Object.keys(TOOL_ANNOTATIONS));
+  const registered = new Set(Object.keys(CANONICAL_TOOL_ANNOTATIONS));
   for (const area of caps.areas)
     for (const tool of area.tools) assert.ok(registered.has(tool), tool);
   const promo = caps.areas.find((area) => area.id === "promoVideo")!;
-  assert.ok(promo.tools.includes("update_promo_video"));
+  assert.ok(promo.tools.includes("edit_design"));
   assert.equal(promo.editorUrl, `${BASE}/promovideo?projectId=${PROJECT}`);
   const byFeature = Object.fromEntries(
     caps.notAvailableViaMcp.map((entry) => [entry.feature, entry.dashboardUrl]),
@@ -511,7 +511,7 @@ test("plan-limit failures from the dashboard reach the agent with recovery guida
       assert.equal(result.isError, true);
       assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
       assert.equal(result.structuredContent.error.recovery.upgradeUrl, `${base}/`);
-      assert.match(result.content[0].text, /delete_variant/);
+      assert.match(result.content[0].text, /manage_variant/);
     },
   );
 });

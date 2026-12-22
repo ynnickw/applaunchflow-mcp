@@ -22,7 +22,7 @@ Input schema:
         "type": "string",
         "minLength": 1
       },
-      "description": "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_source_screenshots, in story order."
+      "description": "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_media kind source_screenshots, in story order."
     },
     "primaryFormat": {
       "description": "Format to preview first. Defaults to og.",

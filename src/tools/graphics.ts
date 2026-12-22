@@ -1,18 +1,5 @@
-import {
-  browserPreviewInstructions,
-  browserPreviewLink,
-  browserPreviewOption,
-  layoutReview,
-  layoutReviewInstructions,
-  layoutReviewOption,
-} from "./review-snapshot.js";
-import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
-import {
-  CURRENT_LAYOUT_REVIEW_GUIDANCE,
-  RESULT_REVIEW_GUIDANCE,
-} from "../result-review-guidance.js";
-import { ToolInputError } from "../telemetry.js";
+import { CURRENT_LAYOUT_REVIEW_GUIDANCE } from "../result-review-guidance.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { listPublicTemplateIds } from "../catalog.js";
@@ -23,14 +10,11 @@ import {
   type SocialFormat,
 } from "../social-template-previews.js";
 import {
-  createHostedReadReceipt,
   fail,
-  hostedMcpEnabled,
   ok,
   openUrl,
   resolveRequestedTemplateIds,
   startProgressHeartbeat,
-  verifyHostedReadReceipt,
 } from "./utils.js";
 import {
   createSocialGraphicsPickerResult,
@@ -41,7 +25,6 @@ import {
   graphicsResultMetadata,
   LAYOUT_RESULT_URI,
 } from "../ui/layout-result.js";
-import { transformOperationSchema } from "./layout-schema.js";
 
 const MAX_INLINE_PREVIEWS = 6;
 
@@ -56,7 +39,7 @@ const graphicsLanguageSchema = z
   )
   .optional()
   .describe(
-    "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+    "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_translations with target graphics for the saved languages and translate_content to add one.",
   );
 
 type SocialTemplateCatalogPayload = {
@@ -123,7 +106,7 @@ export function registerGraphicsTools(
               message: "Screenshot paths must be unique",
             })
             .describe(
-              "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_source_screenshots, in story order.",
+              "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_media kind source_screenshots, in story order.",
             ),
           primaryFormat: z
             .enum(SOCIAL_FORMATS)
@@ -476,27 +459,13 @@ export function registerGraphicsTools(
     },
   );
 
-  const graphicsReadReceipts = new Set<string>();
-  const graphicsReceiptKey = (args: {
-    generationId: string;
-    variantId?: string;
-    language?: string;
-    format: SocialFormat;
-  }) =>
-    [
-      args.generationId,
-      args.variantId || "active",
-      args.language || "source",
-      args.format,
-    ].join("::");
-
   server.registerTool(
     "get_graphics",
     {
       title: "Get Social Graphics",
       _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns saved social-graphics layouts, variant metadata, and a client-rendered preview widget for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.",
+        "Returns the saved social graphics layouts of one variant and language, with the primary format, the available languages and a rendered preview in clients that show widgets. Formats that are only derived from the primary format are absent. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -537,7 +506,6 @@ export function registerGraphicsTools(
               generationId,
               formats,
               editorUrl,
-              "current",
             )
           : undefined;
         return {
@@ -549,7 +517,7 @@ export function registerGraphicsTools(
                 "Fetched social graphics.",
                 metadata ? CURRENT_LAYOUT_REVIEW_GUIDANCE : null,
                 `Editor URL: ${editorUrl}`,
-                "Use get_graphics_format before a direct one-format edit.",
+                "Editing requires an authoring connection.",
               ]
                 .filter(Boolean)
                 .join("\n"),
@@ -557,307 +525,8 @@ export function registerGraphicsTools(
           ],
           structuredContent: {
             success: true,
-            data: { ...result, editorUrl, readBeforeEditSatisfied: false },
+            data: { ...result, editorUrl },
             message: "Fetched social graphics",
-          },
-        };
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
-
-  server.registerTool(
-    "get_graphics_format",
-    {
-      title: "Get One Social Graphics Format",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
-      description:
-        "Returns one social or store-creative format layout, canvas dimensions, a client-rendered preview widget, and a same-target editing read receipt. An unsaved format is derived from the primary format and marked derived:true without persisting it. Includes App Store headers/search creatives. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. Read-only.",
-      inputSchema: z.object({
-        generationId: z.string().uuid(),
-        variantId: z.string().uuid().optional(),
-        language: graphicsLanguageSchema,
-        format: z.enum(SOCIAL_FORMATS),
-        browserPreview: browserPreviewOption,
-        review: layoutReviewOption,
-      }),
-    },
-    async ({
-      generationId,
-      variantId,
-      language,
-      format,
-      review,
-      browserPreview,
-    }) => {
-      try {
-        if (review && browserPreview)
-          throw new ToolInputError(
-            "INVALID_TOOL_INPUT",
-            "Choose either browserPreview or review.",
-          );
-        const { browserPreview: link, ...result } =
-          await client.getGraphicsFormat(
-            generationId,
-            format,
-            variantId,
-            language,
-            browserPreview,
-          );
-        const browser = browserPreview
-          ? browserPreviewLink(client, link)
-          : undefined;
-        const derived =
-          Array.isArray(result?.derivedFormats) &&
-          result.derivedFormats.includes(format);
-        const editorUrl = buildGraphicsEditorUrl(client, {
-          generationId,
-          variantId: result?.variantId ?? variantId,
-          format,
-          language,
-        });
-        const receiptKey = graphicsReceiptKey({
-          generationId,
-          variantId,
-          language,
-          format,
-        });
-        graphicsReadReceipts.add(receiptKey);
-        const readReceipt = hostedMcpEnabled()
-          ? createHostedReadReceipt(receiptKey, client.credentials.token)
-          : undefined;
-        const metadata = graphicsResultMetadata(
-          result,
-          generationId,
-          [format],
-          editorUrl,
-          "current",
-        );
-
-        const handoff =
-          review && metadata ? layoutReview(generationId) : undefined;
-        return {
-          ...ok(
-            {
-              ...result,
-              ...browser,
-              ...(handoff ? { review: handoff.review } : {}),
-              derived,
-              editorUrl,
-              readBeforeEditSatisfied: true,
-              readReceipt,
-            },
-            (derived
-              ? `${format} was never saved on this variant: this layout was derived from the primary format like the editor does. It is not stored until save_graphics_format saves it. `
-              : "Fetched one social graphics format. ") +
-              (browser
-                ? browserPreviewInstructions + " "
-                : handoff
-                  ? layoutReviewInstructions + " "
-                  : metadata
-                    ? CURRENT_LAYOUT_REVIEW_GUIDANCE + " "
-                    : "") +
-              "Pass readReceipt to the matching edit tool; do not display it to the user.",
-          ),
-          ...(!browser && metadata
-            ? {
-                _meta: {
-                  layoutResult: {
-                    ...metadata.layoutResult,
-                    previewReview: handoff?.widget,
-                  },
-                },
-              }
-            : {}),
-        };
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
-
-  server.registerTool(
-    "save_graphics",
-    {
-      title: "Save Social Graphics",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
-      description:
-        "Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. " + DEVICE_FRAME_GUIDANCE,
-      inputSchema: z.object({
-        generationId: z.string().uuid(),
-        variantId: z.string().uuid().optional(),
-        language: graphicsLanguageSchema,
-        socialTemplateId: z.string().min(1),
-        socialPrimaryFormat: z
-          .enum(SOCIAL_FORMATS)
-          .describe("The variant's default format (persisted)."),
-        graphics: z
-          .array(
-            z.object({
-              format: z.enum(SOCIAL_FORMATS),
-              layout: z
-                .record(z.string(), z.any())
-                .describe(
-                  "Complete Layout object for this format — the SAME shape screenshot layouts use, with exactly one entry in screens[] and canvasWidth/canvasHeight matching the format. Full field reference: applaunchflow://schema/layout.",
-                ),
-            }),
-          )
-          .min(1),
-      }),
-    },
-    async (args) => {
-      try {
-        const result = await client.saveGraphics(args);
-        let metadata;
-        let editorUrl = buildGraphicsEditorUrl(client, {
-          ...args,
-          format: args.socialPrimaryFormat,
-        });
-        try {
-          const saved = await client.getGraphics(
-            args.generationId,
-            args.variantId,
-            args.language,
-          );
-          editorUrl = buildGraphicsEditorUrl(client, {
-            ...args,
-            variantId: saved.variantId,
-            format: args.socialPrimaryFormat,
-          });
-          const formats = args.graphics.map((item) => item.format);
-          formats.sort(
-            (a, b) =>
-              Number(b === args.socialPrimaryFormat) -
-              Number(a === args.socialPrimaryFormat),
-          );
-          metadata = graphicsResultMetadata(
-            saved,
-            args.generationId,
-            formats,
-            editorUrl,
-          );
-        } catch {
-          metadata = undefined;
-        }
-        return {
-          ...ok(
-            { ...result, editorUrl },
-            metadata
-              ? `Saved social graphics. ${RESULT_REVIEW_GUIDANCE}`
-              : "Saved social graphics. The preview is unavailable; open the editor without repeating the save.",
-          ),
-          ...(metadata ? { _meta: metadata } : {}),
-        };
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
-
-  server.registerTool(
-    "save_graphics_format",
-    {
-      title: "Save One Social Graphics Format",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
-      description:
-        "Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. " + DEVICE_FRAME_GUIDANCE,
-      inputSchema: z.object({
-        generationId: z.string().uuid(),
-        variantId: z.string().uuid().optional(),
-        language: graphicsLanguageSchema,
-        format: z.enum(SOCIAL_FORMATS),
-        layout: z
-          .record(z.string(), z.any())
-          .describe(
-            "Complete Layout object for this one format — the SAME shape screenshot layouts use, with exactly one entry in screens[] and canvasWidth/canvasHeight matching the format. " +
-              "Full field reference: read the resource applaunchflow://schema/layout.",
-          ),
-        readReceipt: z
-          .string()
-          .optional()
-          .describe(
-            "Hosted connector only: pass the readReceipt returned by the immediately preceding get_graphics_format call.",
-          ),
-      }),
-    },
-    async (args) => {
-      try {
-        const receiptKey = graphicsReceiptKey({
-          generationId: args.generationId,
-          variantId: args.variantId,
-          language: args.language,
-          format: args.format,
-        });
-
-        const hasReceipt = hostedMcpEnabled()
-          ? verifyHostedReadReceipt(
-              args.readReceipt,
-              receiptKey,
-              client.credentials.token,
-            )
-          : graphicsReadReceipts.has(receiptKey);
-        if (!hasReceipt) {
-          return fail(
-            new ToolInputError(
-              "READ_BEFORE_EDIT_REQUIRED",
-              "Call get_graphics_format first for this generation/variant/language/format before save_graphics_format. Direct editing is locked until the current same-format state has been read.",
-            ),
-          );
-        }
-
-        const { readReceipt: _readReceipt, ...saveArgs } = args;
-        const result = await client.saveGraphicsFormat(saveArgs);
-        graphicsReadReceipts.delete(receiptKey);
-
-        const editorUrl = buildGraphicsEditorUrl(client, {
-          generationId: args.generationId,
-          variantId: result.variantId || args.variantId,
-          format: args.format,
-          language: args.language,
-        });
-
-        let metadata;
-        try {
-          const saved = await client.getGraphicsFormat(
-            args.generationId,
-            args.format,
-            result.variantId || args.variantId,
-            args.language,
-          );
-          metadata = graphicsResultMetadata(
-            saved,
-            args.generationId,
-            [args.format],
-            editorUrl,
-          );
-        } catch {
-          metadata = undefined;
-        }
-
-        return {
-          ...(metadata ? { _meta: metadata } : {}),
-          content: [
-            {
-              type: "text" as const,
-              text: [
-                `Saved social graphics format ${args.format}.`,
-                `Editor URL: ${editorUrl}`,
-                metadata
-                  ? RESULT_REVIEW_GUIDANCE
-                  : "The preview is unavailable; open the editor without repeating the save.",
-                "This save consumed the current same-format read receipt. Call get_graphics_format again before the next direct edit.",
-              ].join("\n"),
-            },
-          ],
-          structuredContent: {
-            success: true,
-            data: {
-              result,
-              editorUrl,
-              nextEditRequiresFreshRead: true,
-            },
-            message: "Saved one social graphics format",
           },
         };
       } catch (error) {
@@ -941,15 +610,15 @@ export function registerGraphicsTools(
   server.registerTool(
     "transform_graphics",
     {
-      title: "Transform Social Graphics Formats",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
+      title: "Sync Social Graphics Formats",
       description:
-        "Applies layout operations across the selected social-graphics formats and languages. syncFrom recomposes target formats from the specified source and replaces their current layouts, including custom work. Changes are validated before saving.",
+        "Recomposes the listed formats from the saved syncFrom format and replaces their layouts, including custom work. Omitting formats rebuilds all other formats.",
       inputSchema: z
         .strictObject({
           generationId: z.string().uuid(),
           variantId: z.string().uuid().optional(),
           language: graphicsLanguageSchema,
+          syncFrom: z.enum(SOCIAL_FORMATS).describe("Source format."),
           formats: z
             .array(z.enum(SOCIAL_FORMATS))
             .min(1)
@@ -959,63 +628,31 @@ export function registerGraphicsTools(
             })
             .optional()
             .describe(
-              "Without syncFrom: formats the operations edit (default: primary format). With syncFrom: list distinct destinations excluding the source. Omitting formats rebuilds ALL other formats.",
+              "Formats to rebuild, without the source. Omit to rebuild every other format.",
             ),
-          operations: z
-            .array(transformOperationSchema)
-            .max(100)
-            .optional()
-            .describe("Layout operations; optional when syncFrom is set."),
-          syncFrom: z
-            .enum(SOCIAL_FORMATS)
-            .optional()
-            .describe("Source format for 'Sync to all formats'."),
         })
-        .refine((args) => !args.syncFrom || !args.formats?.includes(args.syncFrom), {
+        .refine((args) => !args.formats?.includes(args.syncFrom), {
           message: "Exclude the syncFrom source from destination formats.",
           path: ["formats"],
-        })
-        .refine((args) => args.syncFrom || args.operations?.length, {
-          message: "Pass at least one operation, syncFrom, or both.",
-          path: ["operations"],
         }),
     },
     async (args) => {
       try {
-        const result = await client.transformGraphics({
-          ...args,
-          operations: args.operations ?? [],
-        });
-        const updatedFormats: SocialFormat[] = result.updatedFormats ?? [];
-        const editorUrl = buildGraphicsEditorUrl(client, {
-          generationId: args.generationId,
-          variantId: result.variantId ?? args.variantId,
-          format: args.syncFrom ?? updatedFormats[0],
-          language: args.language,
-        });
-        const metadata = graphicsResultMetadata(
+        const { graphics: _graphics, ...summary } =
+          await client.transformGraphics({ ...args, operations: [] });
+        const updated: SocialFormat[] = summary.updatedFormats ?? [];
+        return ok(
           {
-            variantId: result.variantId,
-            language: result.language,
-            graphics: (result.graphics ?? []).filter(
-              (graphic: { format: SocialFormat }) =>
-                updatedFormats.includes(graphic.format),
-            ),
+            ...summary,
+            editorUrl: buildGraphicsEditorUrl(client, {
+              generationId: args.generationId,
+              variantId: summary.variantId ?? args.variantId,
+              format: args.syncFrom,
+              language: args.language,
+            }),
           },
-          args.generationId,
-          updatedFormats,
-          editorUrl,
+          `Rebuilt ${updated.length} formats: ${updated.join(", ")}. Open one with open_design kind graphics and look at it with preview_design.`,
         );
-        const { graphics: _graphics, ...summary } = result;
-        return {
-          ...ok(
-            { ...summary, editorUrl },
-            `Updated ${updatedFormats.length} social format(s): ${updatedFormats.join(", ")}. ` +
-              (metadata ? `${RESULT_REVIEW_GUIDANCE} ` : "") +
-              "Without widgets, use get_graphics_format with browserPreview:true in a private browser. If neither client preview works, fall back to render_graphics (mode preview).",
-          ),
-          ...(metadata ? { _meta: metadata } : {}),
-        };
       } catch (error) {
         return fail(error);
       }

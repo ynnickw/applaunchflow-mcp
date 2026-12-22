@@ -1,6 +1,6 @@
 # Iterative design editing
 
-Open a saved variant with `open_design` and the exact project, variant and language. Select one device or independent phone format for screenshots, one format for graphics, or a video. A screenshot source layout or gallery composition starts a replacement concept against that target. For a new project with no saved translation, use the template or composition workflow first.
+Open a variant with `open_design` and the exact project, variant and language. Select one device or independent phone format for screenshots, one format for graphics, or a video. An empty variant opens as a blank canvas. `source` starts from a blank canvas, a template or gallery composition, your own layout or another draft instead.
 
 Keep the returned `projectId`, `sessionId` and `revision`. Each immutable revision is private to the user and project and expires after 24 hours. The size limit is 512 KiB. Use `inspect_design` with zero-based screens and a node ID to retrieve only the elements needed. Set detail to `document` only when required.
 
@@ -16,11 +16,11 @@ An example batch for `edit_design` follows. Add the revision fields and substitu
 }
 ```
 
-A batch creates one revision. Use `dryRun` to calculate without writing. Text fitting estimates one or two lines. Supply explicit rich content for mixed emphasis. Alignment and distribution use position anchors in canvas units. Fit devices with measured display bounds. Top-level patches replace each supplied field and null removes it. Keep nested siblings when changing objects.
+A batch creates one revision. Use `dryRun` to calculate without writing. Text fitting estimates one or two lines. Use `style_text` for mixed emphasis. Alignment and distribution use position anchors in canvas units. Fit devices with measured display bounds. Dot paths such as `model3D.rotationY` change one nested value, objects are merged and null removes a field. Missing ids and defaults are filled in, and warnings name fields without effect.
 
-The default preview covers edited panels and conservatively includes the set for overflowing elements. Up to ten panels render at once. For pending jobs, poll `preview_screenshot_set` with the project ID and preview ID. If a revision exists and its preview fails, retry just the preview. Compare up to three revisions with `preview_design`. Supply the earlier revision first and the later one in `compare`. The JPEG and gallery use the same render. If the gallery is hidden, use `preview_layout` with the exact layout. Never invent image links. Older catalogs can use `screenshot_draft`, `preview_screenshot_set` and `compare_screenshot_designs`. Use `review_design` for structural feedback and inspect the actual image before judging the result. Video sessions support scene and theme patches. Video stills require a saved configuration.
+The default preview covers edited panels and conservatively includes the set for overflowing elements. Up to ten panels render at once. For pending jobs, poll `preview_screenshot_set` with the project ID and preview ID. If a revision exists and its preview fails, retry just the preview. Compare up to three revisions with `preview_design`. Supply the earlier revision first and the later one in `compare`. The JPEG and gallery use the same render. Never invent image links. Use `zoom` to enlarge one band of the design. Use `review_design` for structural feedback and inspect the actual image before judging the result. Video sessions support scene and theme patches. Video stills require a saved configuration.
 
-Select an earlier or later revision with history set to `undo` or `redo`. Set `fork` to branch from an earlier revision and keep the original sequence. With authorization, send `save_design` the revision and its exact target. Reopen after saving or on conflicts. Screenshots have an atomic database version check. Graphics and video recheck content before the existing save call. Keep exports separate and use the existing format, quota and idempotency checks.
+Select an earlier or later revision with history set to `undo` or `redo`. Set `fork` to branch on purpose. Editing an earlier revision branches by itself and keeps the original sequence. With authorization, send `save_design` the revision and its exact target. Saving returns a new session to continue with. On a conflict open the target again with the draft as `source`. Screenshots have an atomic database version check. Graphics and video recheck content before the existing save call. Keep exports separate and use the existing format, quota and idempotency checks.
 
 ## Revising a headline and checking previews
 
@@ -28,13 +28,7 @@ Use `headlineNodeIds` in the outline to identify a stacked title. Omit `nodeId` 
 
 Check `complete` and each comparison item's `imageIndex` before comparing images. A pending or failed item has no image. Resume pending work with `preview_screenshot_set` and only `projectId` and `previewId`. For `asset_unavailable`, inspect the reported zero-based screen and element. Keep the draft revision and retry only the preview after correcting the asset.
 
-For a read-only connection use `list_variants`, `get_layout` and `preview_screenshot_set`. Reconnect with authoring permissions for drafts and saves. If an authoring connection lacks `open_design`, refresh the host tool list and use the available legacy draft workflow until the updated catalog is available.
-
-## Compact catalog
-
-Use `https://mcp.applaunchflow.com/mcp?profile=compact` to opt into grouped actions. The regular endpoint keeps the existing tool names and widget bindings. For example, call `asset_catalog` with `action` set to `list_source_screenshots` and `input` containing the project ID. Set `describe` to true to inspect the original schema without executing. Grouped calls retain original argument validation and permission checks. Use the regular endpoint for interactive widget workflows.
-
-Legacy hosted screenshot drafts also use the private revision store. Local legacy drafts last up to 30 minutes on their worker. Draft comparisons use server previews when no local preview worker is configured.
+For a read-only connection use `list_variants`, `get_layout` and `preview_screenshot_set`. Reconnect with authoring permissions for drafts and saves. If an authoring connection lacks `open_design`, refresh the host tool list.
 
 ## Inspiration search
 

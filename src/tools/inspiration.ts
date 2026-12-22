@@ -452,7 +452,7 @@ const searchSchema = z.object({
 });
 
 const getSchema = z.object({
-  appId: z.string().min(1).describe("appId from search_screenshot_inspiration."),
+  appId: z.string().min(1).describe("appId from mode search."),
   screens: z
     .array(z.number().int().min(0).max(19))
     .max(10)
@@ -502,7 +502,7 @@ export function registerInspirationTools(server: McpServer, previewBaseUrl = DEF
           })),
           missingImages: [...sheet.missing, ...previews.missing],
           usage: USAGE,
-          next: "Read each set in order. Identify the opening promise, how later screens demonstrate it, and the closing benefit. Compare transitions and repetition across sets. Missing frames are marked X. Use get_screenshot_inspiration for individual images at larger size. Then begin each concept from a different dashboard template, usually these startingTemplates (any template from compose_screenshot_layout {} works too): compose_screenshot_layout with its templateId and the project's captures as ordered sources. The template is a reference, not a rule. Reshape it freely with what the sets taught you.",
+          next: "Read each set in order. Identify the opening promise, how later screens demonstrate it, and the closing benefit. Compare transitions and repetition across sets. Missing frames are marked X. Use mode get for individual images at larger size. Then begin each concept from a blank canvas or a different dashboard template, usually one of these startingTemplates (any template from compose_screenshot_layout {} works too): open_design with source {composition: {templateId, sources}} and the project's captures in order. The template is a reference, not a rule. Reshape it freely with what the sets taught you.",
         };
         return {
           content: [
@@ -532,7 +532,7 @@ export function registerInspirationTools(server: McpServer, previewBaseUrl = DEF
         if (!app)
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            `Unknown inspiration appId "${args.appId}". Use an appId from search_screenshot_inspiration.`,
+            `Unknown inspiration appId "${args.appId}". Use an appId from mode search.`,
           );
         const requested = args.screens ?? app.screens.map((_, i) => i).slice(0, 10);
         const indexes = [...new Set(requested)].filter((i) => i < app.screens.length);

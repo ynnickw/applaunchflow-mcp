@@ -6,7 +6,7 @@ Use your AppLaunchFlow account to turn app captures into store screenshots, soci
 
 When you ask AppLaunchFlow to generate store copy, translate text or suggest keywords, AppLaunchFlow sends your request and the relevant project content to OpenAI. A GPT model operated by OpenAI writes the answer that AppLaunchFlow returns to Claude. Review generated text before publishing it.
 
-When you request new illustrations, AppLaunchFlow can send a design brief and up to three project screenshots to an image model operated by OpenAI. Generating a new illustration pack uses your plan allowance. You can also reuse existing artwork. Review the resulting images before saving a design.
+When Claude creates new illustrations for your designs, AppLaunchFlow can send a design brief and up to three project images to an image model operated by OpenAI. Each generation uses your plan allowance. You can also reuse existing artwork. Review the resulting images before saving a design.
 
 ## What Claude can do
 

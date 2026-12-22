@@ -1,7 +1,6 @@
 export class ToolInputError extends Error {
   constructor(
     public readonly code:
-      | "READ_BEFORE_EDIT_REQUIRED"
       | "HOSTED_FILE_PATH_UNSUPPORTED"
       | "INVALID_UPLOAD_INPUT"
       | "INVALID_TOOL_INPUT"
@@ -19,7 +18,6 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 const ERROR_CATEGORY_LIST = [
-  "read_before_edit_required",
   "hosted_file_path_unsupported",
   "cancelled",
   "timeout",
@@ -52,8 +50,6 @@ export function errorCategory(error: unknown): ErrorCategory {
     value.name === "ZodError"
   )
     return "validation";
-  if (value.code === "READ_BEFORE_EDIT_REQUIRED")
-    return "read_before_edit_required";
   if (value.code === "HOSTED_FILE_PATH_UNSUPPORTED")
     return "hosted_file_path_unsupported";
   if (value.code === "REQUEST_CANCELLED") return "cancelled";
