@@ -45,7 +45,6 @@ test("safe project state removes internal records and signed asset URLs", () => 
       tabletScreenshots: [],
       desktopScreenshots: ["https://storage.example/two?token=secret"],
       logo: "https://storage.example/logo?token=secret",
-      qrCodes: [{ signedUrl: "https://storage.example/qr?token=secret" }],
     },
     content: {
       screenshots: {
@@ -90,7 +89,6 @@ test("safe project state removes internal records and signed asset URLs", () => 
   assert.deepEqual(state.assets, {
     screenshotCounts: { mobile: 1, tablet: 0, desktop: 1 },
     hasLogo: true,
-    qrCodeCount: 1,
   });
   assert.deepEqual(Object.keys(state.content as object), [
     "screenshots",
@@ -132,7 +130,6 @@ test("project counts cover all stored assets, separately from the limited defaul
     screenshotCounts: { mobile: 39, tablet: 27, desktop: 1, watch: 2 },
     screenshotCountsByPlatform: counts,
     hasLogo: false,
-    qrCodeCount: 0,
   });
 });
 
