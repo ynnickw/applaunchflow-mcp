@@ -55,17 +55,15 @@ test("App Store proof keeps the review text and offers a rating element with cou
   assert.deepEqual(data.ratings.map((entry: { strong: boolean }) => entry.strong), [true, false]);
   assert.deepEqual(data.reviews, [{ ...review, country: "us" }]);
   assert.deepEqual(data.reviewsUnavailable, ["de"]);
-  assert.match(data.rules.join(" "), /reviewer's permission/);
 });
 
-test("Google Play proof returns the numbers without a ready-made screenshot element", async () => {
+test("Google Play proof offers the same rating element and the installs", async () => {
   const { data } = await callProof(
     { app: "com.example.demo" },
     { ...storeProof, provider: "google_play", storeAppId: "com.example.demo", installs: 50000 },
   );
-  assert.equal(data.ratings[0].element, undefined);
+  assert.equal(data.ratings[0].element.node.label, "4K+ ratings");
   assert.equal(data.installs, 50000);
-  assert.match(data.rules.join(" "), /without ratings/);
 });
 
 test("an unlinked project asks for the store link and never looks up a rating", async () => {
@@ -98,7 +96,7 @@ test("website mentions combine a press link with its logo and skip store badges,
   assert.equal(pressPage, "https://demo.example/press");
 });
 
-test("the design review reports sample proof, store awards, unreadable quotes and Play claims", () => {
+test("the design review reports sample proof, store awards and unreadable quotes, on both stores", () => {
   const rating = (label: string, extra = {}) => ({
     id: label.slice(0, 6), nodeType: "rating", presentation: "review-card", rating: 5, label, labelColor: "#111111",
     position: { x: 600, y: 900 }, size: 300, ...extra,
@@ -112,7 +110,8 @@ test("the design review reports sample proof, store awards, unreadable quotes an
   const sample = codes(layout("ios", [rating("My new favorite app\nReviewer name"), rating("EDITORS’ CHOICE\nApp Store")]));
   assert.ok(sample.includes("placeholder-proof") && sample.includes("store-recognition"));
   assert.ok(codes(layout("ios", [rating("Replaced my scrolling\nSam", { cardColor: "#1F3B2A" })])).includes("low-contrast-proof"));
-  const real = codes(layout("ios", [rating("Replaced my scrolling\nSam", { cardColor: "#FBFAF5" })]));
-  assert.ok(!real.some((code) => /proof|recognition|play-store/.test(code)));
-  assert.ok(codes(layout("android", [rating("Replaced my scrolling\nSam")])).includes("play-store-claims"));
+  for (const platform of ["ios", "android"]) {
+    const real = codes(layout(platform, [rating("Replaced my scrolling\nSam", { cardColor: "#FBFAF5" })]));
+    assert.ok(!real.some((code) => /proof|recognition/.test(code)));
+  }
 });

@@ -149,6 +149,7 @@ const AREAS: Area[] = [
       "create_device_video",
       "generate_promo_video_motion",
       "generate_promo_video",
+      "browse_promo_concepts",
       "apply_promo_video_candidate",
       "clear_promo_video",
       "review_promo_video",
@@ -243,11 +244,6 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
     feature: "Collaborators",
     what: "Inviting members and managing project access.",
     route: "/app/{project}?section=collaborators",
-  },
-  {
-    feature: "QR codes",
-    what: "Store QR codes for the app.",
-    route: "/app/{project}?section=qr",
   },
   {
     feature: "Developer API keys",

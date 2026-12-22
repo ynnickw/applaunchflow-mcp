@@ -44,8 +44,8 @@ test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 
   const d3 = queryEditorCatalog({ section: "3d_devices" }) as any;
   assert.equal(d3.models.length, 7);
   const phone = d3.models.find((model: any) => model.modelId === "iphone-17-pro");
-  assert.equal(phone.label, "iPhone 18 Pro");
-  assert.equal(phone.editorLabel, "iPhone 18 Pro");
+  assert.equal(phone.label, "iPhone 18 Pro Max");
+  assert.equal(phone.editorLabel, "iPhone 18 Pro Max");
   const resource = SUPPORTED_DEVICES.models3D.find((model) => model.modelId === phone.modelId);
   assert.equal(resource?.label, phone.label);
   assert.equal(resource?.editorLabel, phone.editorLabel);

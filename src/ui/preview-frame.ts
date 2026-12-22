@@ -82,22 +82,33 @@ function render() {
   if (!gallery) return;
   const { rows } = gallery;
   for (const dispose of menus.splice(0)) dispose();
-  if (!valid(rows[0].image) && rows[0].state !== "pending") {
-    root.replaceChildren();
-    if (rows[0].notice) el("p",root,rows[0].notice).className="px-4 py-2 text-sm text-slate-600";
-    return;
-  }
+  const expanded = root.querySelector("details")?.open;
   root.replaceChildren();
-  const header = el("header", root);
-  header.className = "justify-between border-b border-slate-200 px-4 py-2";
+  const main = el("main", root);
+  main.className = "p-2 gap-3";
+  const details = el("details", root);
+  details.open = !!expanded;
+  el("summary", details, "Preview options");
+  const header = el("header", details);
+  header.className = "justify-between py-1";
   const controls = el("section", header);
-  if (rows.length === 1 && !gallery.saved)
-    el("strong", controls, label(rows[0])).className =
-      "text-base font-bold tracking-tight";
+  if (
+    rows.length === 1 &&
+    !gallery.saved &&
+    /draft|dry run|branch/i.test(rows[0].label)
+  )
+    el("strong", main, label(rows[0])).className = "text-sm font-semibold";
   const screens = rows.find((r) => r.screens?.length)?.screens;
   const same = rows.every(
     (r) => JSON.stringify(r.screens) === JSON.stringify(screens),
   );
+  if (
+    rows.length > 1 &&
+    (selected >= 0 || rows.every((row) => row.screens?.length === 1))
+  ) {
+    main.style.gridTemplateColumns = `repeat(${rows.length},minmax(0,1fr))`;
+    main.classList.add("comparison");
+  }
   if (screens && screens.length > 1 && same) {
     dropdown(
       controls,
@@ -118,18 +129,18 @@ function render() {
   }
   if (gallery.saved && rows[0].state === "ready")
     savedControls(controls, gallery.saved);
-  if (!controls.childElementCount) header.remove();
-  const main = el("main", root);
-  main.className = "bg-slate-50 px-4 py-2 gap-3";
+  if (!controls.childElementCount) details.remove();
   for (const row of rows) {
     const fig = el("figure", main);
+    if (rows.length > 1) el("figcaption", fig, label(row));
     if (!valid(row.image)) {
       el(
         "p",
         fig,
         row.state === "pending"
           ? "Preview is still rendering. Ask in chat to check again."
-          : (row.note ??
+          : (row.notice ??
+              row.note ??
               (row.state === "no-preview"
                 ? "No preview requested."
                 : "Preview unavailable. Request the preview again.")),
@@ -139,7 +150,7 @@ function render() {
     const stage = el("div", fig);
     stage.className = "stage";
     stage.style.setProperty("--ratio", "0.46");
-    const count = same && screens?.length ? screens.length : 1;
+    const count = row.screens?.length || 1;
     const visible = selected >= 0 ? 1 : count;
     const tile = el("div", stage);
     const img = el("img", tile);
@@ -164,7 +175,7 @@ function render() {
     img.onload = () => {
       const ratio = img.naturalWidth / img.naturalHeight / count;
       stage.style.setProperty("--ratio", String(ratio * visible));
-      stage.style.gap = 2 / visible + "%";
+      stage.style.gap = "min(6px, " + 9 / visible + "%)";
       tile.style.borderRadius = Math.min(15, 3.5 / ratio) + "% / 3.5%";
       for (let i = 1; i < visible; i++) {
         const copy = el("div", stage);
@@ -238,7 +249,7 @@ function receive(value: Envelope) {
     result.rows.length > 3
   )
     return;
-  gallery = { ...result, rows: result.rows.slice(-1) };
+  gallery = result;
   selected = -1;
   render();
 }

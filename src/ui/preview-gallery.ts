@@ -11,7 +11,7 @@ import {
 } from "./widget-metadata.js";
 
 export const GALLERY_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/preview-gallery-v2.html",
+  "ui://applaunchflow/preview-gallery-v3.html",
 );
 export const galleryToolMeta = pickerToolMeta(GALLERY_URI);
 export const galleryTools = new Set(["preview_design", "preview_screenshot_set"]);
@@ -76,12 +76,12 @@ export function galleryResult(
             : (item.forkedFrom ?? data.forkedFrom)
               ? "Branch from revision " + (item.forkedFrom ?? data.forkedFrom)
               : revision
-              ? "Private draft"
-              : args.layout
-                ? "Draft"
-                : args.previewId
-                  ? "Preview"
-                  : "Saved design";
+                ? "Private draft"
+                : args.layout
+                  ? "Draft"
+                  : args.previewId
+                    ? "Preview"
+                    : "Saved design";
     const note =
       typeof item.preview === "string"
         ? item.preview
@@ -96,7 +96,10 @@ export function galleryResult(
       state,
       image,
       ...(state === "pending"
-        ? { projectId: args.projectId, previewId: preview.previewId ?? item.previewId }
+        ? {
+            projectId: args.projectId,
+            previewId: preview.previewId ?? item.previewId,
+          }
         : {}),
       note: typeof note === "string" ? note.slice(0, 280) : undefined,
     };
@@ -127,20 +130,24 @@ export function galleryResult(
         }
       : undefined;
   const target = items.at(-1)?.target;
+  const firstVisible = sameSession && !rows.at(-1)?.image ? rows.length - 1 : 0;
   const previewGallery = {
-    rows: rows.slice(-1),
+    rows: rows.slice(firstVisible),
     saved: saved ? { ...saved, compact } : undefined,
     language: language ?? target?.language,
     device: device ?? target?.device,
   };
   const manifest = {
     ...previewGallery,
-    rows: rows
-      .map(({ image, ...row }, i) => ({
-        ...row,
-        ...(image ? { imageIndex: items[i].imageIndex ?? 0 } : {}),
-      }))
-      .slice(-1),
+    rows: previewGallery.rows.map(({ image, ...row }, i) => ({
+      ...row,
+      ...(image
+        ? {
+            imageIndex:
+              items.length === 1 ? 0 : (items[firstVisible + i].imageIndex ?? 0),
+          }
+        : {}),
+    })),
   };
   return {
     ...r,
@@ -159,13 +166,21 @@ export function galleryResult(
 export function registerGallery(server: McpServer, baseUrl: string) {
   const origin = new URL(baseUrl).origin;
   const description =
-    "AppLaunchFlow screenshot previews. Shows the latest requested preview. Comparison images remain available to the assistant.";
+    "AppLaunchFlow screenshot previews. Shows the requested design or labeled comparison images.";
   const legacyUri = versionWidgetResourceUri(
     "ui://applaunchflow/preview-gallery-v1.html",
   );
   for (const [name, uri] of [
     ["preview-gallery", GALLERY_URI],
     ["preview-gallery-previous-uri", previousWidgetResourceUri(GALLERY_URI)!],
+    [
+      "preview-gallery-v2",
+      versionWidgetResourceUri("ui://applaunchflow/preview-gallery-v2.html"),
+    ],
+    [
+      "preview-gallery-v2-previous-uri",
+      "ui://applaunchflow/preview-gallery-v2.html",
+    ],
     ["preview-gallery-v1", legacyUri],
     ["preview-gallery-v1-previous-uri", previousWidgetResourceUri(legacyUri)!],
   ]) {
@@ -204,7 +219,16 @@ function dropdownScript() {
   ).then((bytes) => gunzipSync(bytes).toString("utf8")));
 }
 const styles = `
+html,body,#root{background:transparent;color-scheme:light dark}
 section{width:100%}
+figure{margin:0}
+.comparison{max-width:560px;margin:auto}
+.comparison figcaption{text-align:center}
+details{margin:0 8px 6px}
+summary{cursor:pointer;width:fit-content;font-size:13px;color:var(--color-slate-600);padding:6px 4px}
+@media(prefers-color-scheme:dark){summary{color:#cbd5e1}}
+figcaption{font-size:13px;font-weight:600;margin-bottom:5px}
+@media(prefers-color-scheme:dark){figcaption,header strong,p{color:#cbd5e1}}
 header,section{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 small:empty{display:none}
 button{cursor:pointer}
@@ -212,9 +236,9 @@ button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--color-blue-500);outline-offset:-2px}
 main{display:grid;grid-template-columns:minmax(0,1fr)}
 figure{min-width:0}
-.stage{max-width:calc(var(--ratio) * 240px);display:flex;margin:auto}
+.stage{max-width:calc(var(--ratio) * 360px);display:flex;margin:auto}
 .stage>div{flex:1 1 0;min-width:0;overflow:hidden}
 .stage img{display:block;width:100%;height:auto;max-width:none}
 p{padding:16px;text-align:center;color:var(--color-slate-600);overflow-wrap:anywhere}
-@media(max-width:485px){.stage{max-width:calc(var(--ratio) * 210px)}header{padding:8px 12px}main{padding:8px 12px;gap:8px}section button{font-size:12px;padding-inline:8px;gap:4px}}
+@media(max-width:485px){.stage{max-width:calc(var(--ratio) * 310px)}header{padding:8px 12px}main{padding:8px 12px;gap:8px}section button{font-size:12px;padding-inline:8px;gap:4px}}
 `;

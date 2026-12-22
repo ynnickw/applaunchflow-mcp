@@ -209,9 +209,9 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     },
     {
       name: "Promo video",
-      preferredSteps: ["generate_promo_video", "inspect_jobs", "open_design", "edit_design", "save_design", "review_promo_video"],
+      preferredSteps: ["generate_promo_video", "inspect_jobs", "browse_promo_concepts", "open_design", "edit_design", "save_design", "review_promo_video"],
       notes:
-        "generate_promo_video shows three candidates in a picker; stop and let the user choose (no variant exists until then). Edit with kind video: update_scene, add_scene, delete_scene, reorder_scenes, update_theme and update_video. Stills need a saved video, so save, look at it with review_promo_video or preview_promo_video and continue with the returned session. clear_promo_video wipes a variant only on explicit request. review_promo_video with mode plan_motion previews a motion proposal without saving.",
+        "generate_promo_video prepares three candidates. Show them once with browse_promo_concepts, then stop and let the user choose (no variant exists until then). Edit with kind video: update_scene, add_scene, delete_scene, reorder_scenes, update_theme and update_video. Stills need a saved video, so save, look at it with review_promo_video or preview_promo_video and continue with the returned session. clear_promo_video wipes a variant only on explicit request. review_promo_video with mode plan_motion previews a motion proposal without saving.",
     },
     {
       name: "Device-only video",

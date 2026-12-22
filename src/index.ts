@@ -44,6 +44,10 @@ const packageJson = createRequire(import.meta.url)("../package.json") as {
 export const SERVER_INSTRUCTIONS = `
 AppLaunchFlow MCP manages app launch assets (App Store & Google Play screenshots, social graphics, promo & device videos), store publishing, ASO listings, keyword tracking, and website pages.
 
+Presentation:
+- Keep lookups, status checks and intermediate edits silent. Find projects with list_projects and ask a short question when names are ambiguous. Use browse_projects and browse_assets only on explicit request.
+- Finish with one preview, one sentence about the change and one editor link. Show several designs together only for a comparison. Report failures clearly.
+
 Core workflow:
 - Start existing work with get_project (or list_projects if unknown). Keep variant IDs separate per feature. Check get_capabilities for dashboard-only links (store auth, app icon, website publishing, billing).
 - For design edits (screenshots, social graphics, video), use open_design -> edit_design -> save_design. open_design starts from the saved design, a blank canvas, a template, a gallery composition, your own layout or another draft. Design freely: every element, position, device pose, color, font and background is editable, and each edit returns a JPEG. Look at it, refine, zoom into details, and fork alternatives to compare with preview_design. inspect_design returns ids and exact values. A request to create a design includes saving it as a new variant. Ask before replacing saved work. Saving returns a new session to continue with.
@@ -53,7 +57,7 @@ Core workflow:
 ${DEVICE_FRAME_GUIDANCE}
 - Screenshot style picker: list_media(kind:"source_screenshots") (3-7 in story order) -> prepare_screenshot_styles -> immediately call browse_templates with projectId, catalogKey, and deviceType (or share galleryUrl). Never list templates as text bullets or call apply_screenshot_style unless a templateId was given directly.
 - Social graphics style picker: list_media(kind:"source_screenshots") (3-7 in story order) -> prepare_social_graphics_styles -> immediately call browse_social_templates with projectId, catalogKey, and primaryFormat as format (or share galleryUrl).
-- Promo videos: generate_promo_video prepares 3 transient candidates in the picker; let the user choose without calling apply_promo_video_candidate yourself. Without a widget, check inspect_jobs(kind:"promo_generation") or provide the exact pickerUrl.
+- Promo videos: generate_promo_video prepares 3 transient candidates silently. Check inspect_jobs(kind:"promo_generation") while pending, then call browse_promo_concepts once with projectId and candidateKey, or provide the exact pickerUrl. Let the user choose without calling apply_promo_video_candidate yourself.
 - Stores: inspect_store first, show prepare_store_change preview and exact rollout/public impact, wait for explicit approval before apply_store_change. Pass change:{action,describe:true} to inspect exact fields for any store action.
 - Exports: check get_plan_usage first; if apiExports.eligible is false or allowance is insufficient, share the dashboard Export URL and do not retry.
 

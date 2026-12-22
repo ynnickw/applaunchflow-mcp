@@ -1,5 +1,4 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { CURRENT_LAYOUT_REVIEW_GUIDANCE } from "../result-review-guidance.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { listPublicTemplateIds } from "../catalog.js";
@@ -21,10 +20,6 @@ import {
   SOCIAL_GRAPHICS_PICKER_URI,
 } from "../ui/social-graphics-picker.js";
 import { pickerToolMeta } from "../ui/picker-resource.js";
-import {
-  graphicsResultMetadata,
-  LAYOUT_RESULT_URI,
-} from "../ui/layout-result.js";
 
 const MAX_INLINE_PREVIEWS = 6;
 
@@ -463,9 +458,8 @@ export function registerGraphicsTools(
     "get_graphics",
     {
       title: "Get Social Graphics",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns the saved social graphics layouts of one variant and language, with the primary format, the available languages and a rendered preview in clients that show widgets. Formats that are only derived from the primary format are absent. Read-only.",
+        "Returns the saved social graphics layouts of one variant and language, with the primary format and the available languages. Formats that are only derived from the primary format are absent. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -485,42 +479,15 @@ export function registerGraphicsTools(
           format: result?.socialPrimaryFormat,
           language,
         });
-        const formats = Array.isArray(result?.graphics)
-          ? result.graphics
-              .map((item: { format?: string }) => item.format)
-              .filter(
-                (format: unknown): format is string =>
-                  typeof format === "string",
-              )
-          : [];
-        if (result?.socialPrimaryFormat) {
-          formats.sort(
-            (a: string, b: string) =>
-              Number(b === result.socialPrimaryFormat) -
-              Number(a === result.socialPrimaryFormat),
-          );
-        }
-        const metadata = formats.length
-          ? graphicsResultMetadata(
-              result,
-              generationId,
-              formats,
-              editorUrl,
-            )
-          : undefined;
         return {
-          ...(metadata ? { _meta: metadata } : {}),
           content: [
             {
               type: "text" as const,
               text: [
                 "Fetched social graphics.",
-                metadata ? CURRENT_LAYOUT_REVIEW_GUIDANCE : null,
                 `Editor URL: ${editorUrl}`,
                 "Editing requires an authoring connection.",
-              ]
-                .filter(Boolean)
-                .join("\n"),
+              ].join("\n"),
             },
           ],
           structuredContent: {

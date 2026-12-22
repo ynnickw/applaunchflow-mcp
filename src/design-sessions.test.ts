@@ -79,6 +79,12 @@ test("canonical catalog preserves typed validation, discoverability, read-only b
       (t) => t._meta?.["openai/visibility"] !== "private",
     );
     assert.ok(visible.length <= 72);
+    const widget = (name: string) =>
+      visible.find((t) => t.name === name)?._meta?.["openai/outputTemplate"];
+    for (const name of ["list_projects", "generate_promo_video", "inspect_jobs", "list_media", "edit_design"])
+      assert.equal(widget(name), undefined, name);
+    for (const name of ["browse_assets", "browse_templates", "browse_social_templates", "browse_promo_concepts", "preview_design", "review_promo_video"])
+      assert.ok(widget(name), name);
     for (const name of [
       "open_design",
       "inspect_design",
@@ -340,14 +346,15 @@ test("shared revisions survive worker changes, branch concurrent edits, reject s
       data(reversed).items.map((item: Doc) => [item.revision, item.imageIndex]),
       [[2, 0], [3, 1]],
     );
-    assert.equal(reversed._meta.previewGallery.rows[0].revision, 3);
+    assert.equal(reversed._meta.previewGallery.rows[1].revision, 3);
     assert.deepEqual(
       reversed.structuredContent.previewManifest.rows.map((row: Doc) => row.label),
-      ["Latest draft"],
+      ["Before", "Latest draft"],
     );
     assert.deepEqual(
       compared._meta.previewGallery.rows.map((r: Doc) => [r.label, r.revision]),
       [
+        ["Before", 2],
         ["Latest draft", 3],
       ],
     );

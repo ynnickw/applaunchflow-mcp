@@ -24,7 +24,7 @@ This review covers the public MCP and skill against the dashboard’s project hu
 | Icons | Inspect and manage icon variants through the same variant API. | Icon Composer owns artwork editing. No public icon document edit contract was found. |
 | Localization | Inspect the relevant feature and language before translating. Verify the target after changes. | No single cross-editor locale coverage report. Re-running translation may overwrite local edits. |
 | Exports | Check eligibility. List, inspect or cancel queued screenshot API jobs. Poll video exports. Link to dashboard Export when allowance is insufficient. | Dashboard export history and a unified cross-editor job list are separate. |
-| Other hub actions | Use project-specific handoff links for connections, publishing, product pages, A/B tests, reviews, QR codes, API keys and billing. | These actions were left in the dashboard. No account, store or production changes were made. |
+| Other hub actions | Use project-specific handoff links for connections, publishing, product pages, A/B tests, reviews, API keys and billing. | These actions were left in the dashboard. No account, store or production changes were made. |
 
 ## Verification and maintenance
 

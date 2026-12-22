@@ -135,8 +135,8 @@ test("canonical MCP catalog stays compact, unambiguous, and high-recall on BM25 
         top3 += 1;
     }
 
-    assert.equal(tools.length, 72);
-    assert.equal(visible.length, 68);
+    assert.equal(tools.length, 73);
+    assert.equal(visible.length, 69);
     assert.ok(estTokens < 30000, `Expected <30k tokens, got ${estTokens}`);
     assert.ok(top1 >= 22, `Expected BM25 Top-1 >= 22, got ${top1} of ${BENCHMARK_PROMPTS.length}`);
     assert.equal(top3, BENCHMARK_PROMPTS.length);

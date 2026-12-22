@@ -6,7 +6,6 @@ import type { AppLaunchFlowClient } from "../client/api.js";
 import {
   fail,
   ok,
-  openUrl,
   startProgressHeartbeat,
 } from "./utils.js";
 import {
@@ -102,12 +101,30 @@ export function registerPromoVideoTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
+  function prepared(
+    {
+      projectId,
+      replaceVariantId,
+    }: { projectId: string; replaceVariantId?: string },
+    candidateKey: string,
+  ) {
+    const pickerUrl = buildPromoVideoDashboardUrl(client, {
+      generationId: projectId,
+      candidateKey,
+      replaceVariantId,
+    });
+    return ok(
+      { projectId, candidateKey, replaceVariantId, pickerUrl, status: "ready" },
+      "Call browse_promo_concepts once with projectId, candidateKey and any approved replaceVariantId.",
+    );
+  }
+
   server.registerTool(
     "generate_promo_video",
     {
       title: "Generate Promo Video",
       description:
-        "Starts or reuses background preparation of three transient promo-video scene/config candidates and returns the embedded picker or its URL. The picker updates when preparation finishes. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.",
+        "Starts or reuses background preparation of three transient promo-video scene/config candidates without displaying a widget. Returns a preparation job or a ready candidate key for the picker. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.",
       inputSchema: z.object({
         projectId: z.string().uuid().describe("Project / generation UUID."),
         message: z
@@ -146,9 +163,8 @@ export function registerPromoVideoTools(
             "Legacy screenshot positions. Prefer selectedScreenshotPaths.",
           ),
       }),
-      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
     },
-    async (args, ctx) => {
+    async (args) => {
       try {
         const result = await client.generatePromoVideo(
           buildPromoVideoCandidateRequest(args),
@@ -170,37 +186,29 @@ export function registerPromoVideoTools(
             "Promo video generation did not return a reusable three-option picker",
           );
         }
-        const pickerUrl = buildPromoVideoDashboardUrl(client, {
-          generationId: args.projectId,
-          candidateKey: result.candidateKey,
-          replaceVariantId: args.replaceVariantId,
-        });
+        return prepared(args, result.candidateKey);
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  );
 
-        await openUrl(
-          server,
-          pickerUrl,
-          "Compare three personalized promo-video candidates and choose which one to create.",
-          { signal: ctx.mcpReq.signal },
-        );
-
-        const pickerResult = await createPromoVideoPickerResult(client, {
-          projectId: args.projectId,
-          candidateKey: result.candidateKey,
-          replaceVariantId: args.replaceVariantId,
-        });
-
-        return {
-          ...pickerResult,
-          content: pickerResult.content,
-          structuredContent: {
-            success: true,
-            data: {
-              ...pickerResult.structuredContent.data,
-              editorUrl: pickerUrl,
-            },
-            message: "Prepared promo video candidates; picker ready",
-          },
-        };
+  server.registerTool(
+    "browse_promo_concepts",
+    {
+      title: "Choose a video concept",
+      description:
+        "Show the three prepared video options once, after generation is complete. Never regenerates.",
+      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
+      inputSchema: z.object({
+        projectId: z.string().uuid(),
+        candidateKey: z.string().min(1).max(128),
+        replaceVariantId: z.string().uuid().optional(),
+      }),
+    },
+    async (args) => {
+      try {
+        return await createPromoVideoPickerResult(client, args);
       } catch (error) {
         return fail(error);
       }
@@ -218,7 +226,6 @@ export function registerPromoVideoTools(
         generationJobId: z.string().uuid(),
         replaceVariantId: z.string().uuid().optional(),
       }),
-      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
     },
     async (args) => {
       try {
@@ -517,10 +524,10 @@ export function registerPromoVideoTools(
     "review_promo_video",
     {
       title: "Review Promo Video",
+      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
       description:
         "Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Requires a widget host with app tool calls. It automatically stores a private temporary PNG of the selected frames for inspection. No design changes or export.",
       inputSchema: reviewInput,
-      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
     },
     async (args) => review(args),
   );
@@ -528,10 +535,10 @@ export function registerPromoVideoTools(
     "plan_promo_motion",
     {
       title: "Plan Promo Video Motion",
+      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
       description:
         "Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.",
       inputSchema: reviewInput.extend({ plan: planInput }),
-      _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
     },
     async ({ plan, ...args }) => review(args, plan),
   );

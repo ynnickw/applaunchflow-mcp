@@ -334,7 +334,7 @@ For Apple, inspect `experiments` for test IDs and treatments. Draft edits, submi
 
 `get_capabilities` lists, per area, the tools this server exposes and the
 editor URL, plus dashboard-only steps (store authorization, app linking, icon artwork, website design
-and publishing, dashboard export history, collaborators, QR codes, API keys, billing) with a deep link for
+and publishing, dashboard export history, collaborators, API keys, billing) with a deep link for
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
 Check `apiExports.eligible` before exporting. Accounts without API export
@@ -430,7 +430,7 @@ flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
 
-**Next release** replaces the 117 agent tools of 0.31.0 with 68. Designs are edited in private drafts, and the separate read, save and transform tools are gone. Deploy the dashboard first, then the `screenshot-preview` renderer, then this package. `find_social_proof` needs `/api/v1/store/proof`. Google fonts, connected artwork and review cards in previews need the new renderer. `generate_illustration` uses the existing illustration endpoint and its plan allowance. Store badges in draft previews still need the dashboard and the renderer to accept the bundled badge images. Until then the MCP leaves the badges out of the image and says so.
+**Next release** replaces the 117 agent tools of 0.31.0 with 69. Designs are edited in private drafts, and the separate read, save and transform tools are gone. Deploy the dashboard first, then the `screenshot-preview` renderer, then this package. `find_social_proof` needs `/api/v1/store/proof`. Google fonts, connected artwork and review cards in previews need the new renderer. `generate_illustration` uses the existing illustration endpoint and its plan allowance. Store badges in draft previews still need the dashboard and the renderer to accept the bundled badge images. Until then the MCP leaves the badges out of the image and says so.
 
 **0.25.0** supports a standalone `projects:read` OAuth grant for saved designs and previews. Omit the scope to retain the authoring default. Use dashboard commit `8624aa5c5` or later. [Revision workflows](STUDIO.md) cover grouped titles and partial comparisons. Ready revision previews can be reused on the same MCP worker for 30 seconds after access is checked. The private dashboard preview cache still applies across workers.
 
@@ -490,13 +490,23 @@ Run `npm test` before publishing or deploying. See
 [`docs/openai-submission.md`](docs/openai-submission.md) for the final OpenAI
 submission checklist and manual test cases.
 
+## Showing results in chat
+
+Keep lookups, edits and preparation silent. Show the final screenshot set or
+graphic with `preview_design`. When comparing drafts, show the labeled images
+together. Share one editor link with a brief description. For new videos, check
+`inspect_jobs` with kind `promo_generation` only while pending. Once ready, show
+`browse_promo_concepts` with the project ID, candidate key and any approved
+replacement target. Let the user choose once.
+
 ## Embedded project and asset lists
 
 Use `list_projects` and `list_media` for background lookups. They return data
 without opening a widget. Use `preview_screenshot_set` or `preview_design` when
 the user needs a gallery. Edits return images directly.
 
-`browse_projects` shows a compact list with app icons, explicit project selection,
+Resolve project names silently and clarify ambiguous matches in text. Use the
+visual browsers only on explicit request. `browse_projects` shows a compact list with app icons, explicit project selection,
 and dashboard links. `browse_assets` shows uploaded screenshots, illustrations,
 icons, recordings, backgrounds, fonts, and music/clips using the same browser
 component as the dashboard Hub. The Upload button accepts up to 10 files per

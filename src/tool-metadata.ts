@@ -123,6 +123,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   render_graphics: createOrAppend,
   generate_promo_video: createOrAppend,
   get_promo_video_generation: readOnly,
+  browse_promo_concepts: readOnly,
   apply_promo_video_candidate: overwriteOrDelete,
   get_promo_video: readOnly,
   clear_promo_video: overwriteOrDelete,

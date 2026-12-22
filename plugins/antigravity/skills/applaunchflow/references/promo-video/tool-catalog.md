@@ -262,7 +262,7 @@ Input schema:
 
 ## generate_promo_video
 
-Starts or reuses background preparation of three transient promo-video scene/config candidates and returns the embedded picker or its URL. The picker updates when preparation finishes. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.
+Starts or reuses background preparation of three transient promo-video scene/config candidates without displaying a widget. Returns a preparation job or a ready candidate key for the picker. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.
 
 Input schema:
 
@@ -316,6 +316,37 @@ Input schema:
   },
   "required": [
     "projectId"
+  ]
+}
+```
+
+## browse_promo_concepts
+
+Show the three prepared video options once, after generation is complete. Never regenerates.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "candidateKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "replaceVariantId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "projectId",
+    "candidateKey"
   ]
 }
 ```

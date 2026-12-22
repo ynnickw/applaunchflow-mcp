@@ -14,6 +14,10 @@ Generate Video Device Motion (projectId, prompt, deviceKind)
 
 Generate Promo Video (projectId)
 
+## browse_promo_concepts
+
+Choose a video concept (projectId, candidateKey)
+
 ## apply_promo_video_candidate
 
 Apply Promo Video Candidate (projectId, candidateKey, candidateId)

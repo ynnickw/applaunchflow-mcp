@@ -246,7 +246,6 @@ export const proofCard = (node: UnknownRecord) =>
 const PLACEHOLDER_PROOF =
   /my new favou?rite app|\byour (review|quote|award|total)\b|^(reviewer|customer) name$|^100K\+\s+downloads$|lorem ipsum/im;
 const STORE_RECOGNITION = /editors?['’]?s?['’]? choice|(app|game) of the (day|week|month|year)|\bapple design award/i;
-const STORE_CLAIM = /\b\d[.,]\d\s*(★|stars?\b)|★{3,}|\b\d[\d.,]*\s*[km]?\+?\s*(downloads|installs|ratings|reviews)\b|#\s?1\b/i;
 
 function reviewProof(layout: UnknownRecord): DesignFinding[] {
   const findings: DesignFinding[] = [];
@@ -266,8 +265,6 @@ function reviewProof(layout: UnknownRecord): DesignFinding[] {
     const recognition = found(STORE_RECOGNITION);
     if (recognition)
       report("store-recognition", `"${recognition.replace(/\s+/g, " ").slice(0, 60)}" is a recognition given by the store. Apple and Google do not want it in screenshots.`, "Use a rating with its count, a review or press coverage instead.");
-    if (layout.platform === "android" && (ratings.length || found(STORE_CLAIM)))
-      report("play-store-claims", "Google asks for Play screenshots without ratings, reviews, rankings or download counts and may not promote the app otherwise.", "Show checkable facts about the app on the Play version. Keep the proof on the App Store version.");
     for (const node of ratings) {
       const card = proofCard(node);
       const surface = String(card ?? screen.backgroundColor ?? layout.backgroundColor ?? "");
