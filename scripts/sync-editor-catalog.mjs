@@ -205,8 +205,8 @@ const catalog = {
     models: [
       {
         modelId: 'iphone-17-pro',
-        label: 'iPhone 18 Pro',
-        editorLabel: 'iPhone 18 Pro',
+        label: 'iPhone 18 Pro Max',
+        editorLabel: 'iPhone 18 Pro Max',
         notes: 'Keep the saved ID iphone-17-pro for both finish families.',
         kind: 'phone',
         defaultScale: 1.6,
