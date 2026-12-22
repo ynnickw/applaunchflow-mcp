@@ -72,7 +72,7 @@ export const transformOperationSchema = z
       .describe(
         "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. " +
           DEVICE_FRAME_GUIDANCE +
-          " Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets.",
+          " Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset or list_media.",
       ),
     platform: z
       .enum(["ios", "android"])

@@ -22,8 +22,8 @@ export const CREATIVE_TOOLBOX = [
   `3D devices ${list(models)}, angled with presets (${list(catalog.devices3d.presets.map((preset) => preset.id).filter((id, i, all) => all.indexOf(id) === i))}) or free rotation, iPhone Duo folded or unfolded, MacBook lid angle;`,
   `${catalog.handheldFrames.length} calibrated hand poses (${families("iphone")} iPhone, ${families("android")} Android, ${families("duo")} Duo, mirrorable, with dim-light and silhouette looks);`,
   `${list(SUPPORTED_DEVICES.watch.map((watch) => watch.label))} frames, a widescreen TV, frameless UI and Android tablet and desktop Play formats;`,
-  `social proof as ${list(catalog.socialProof.presentations.map((p) => p.label.toLowerCase()))} (substantiated only), App Store and Google Play badges;`,
+  `social proof as ${list(catalog.socialProof.presentations.map((p) => p.label.toLowerCase()))} (real ones only, solid cards with cardColor), App Store and Google Play badges;`,
   `magnifier spotlights linked to a device or floating, ${catalog.designElements.length} vector elements (${list(elementGroups)}), ${catalog.curatedElements.length} curated illustrations such as ${list(catalog.curatedElements.filter((e) => ["chat-bubbles", "message-card", "notification-bell", "play-button", "stat-card", "progress-ring", "payment-card", "people-group"].includes(e.id)).map((e) => e.label.toLowerCase()))};`,
   "artwork effects (masks, outlines, photo frame, fades, blur, background removal), expressive text (tracking, stroke, highlight boxes), gradients, panoramas and seamless overflow across screens, the project's artwork pack and uploaded assets.",
-  "Inspect options with browse_editor_catalog, preview_editor_catalog and get_editor_options.",
+  "Inspect options with editor_catalog (modes browse, preview and options).",
 ].join(" ");

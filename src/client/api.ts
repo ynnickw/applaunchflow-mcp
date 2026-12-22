@@ -336,6 +336,13 @@ export class AppLaunchFlowClient {
     });
   }
 
+  listTranslations(generationId: string, variantId?: string) {
+    return this.requestJson<{
+      source?: string;
+      rows: Array<{ language: string; syncStatus?: string }>;
+    }>("/api/translations", { query: { generationId, variantId, summary: 1 } });
+  }
+
   private framePolicyHeaders() {
     return this.options.framePolicy
       ? { "X-AppLaunchFlow-Frame-Policy": this.options.framePolicy }
@@ -368,7 +375,10 @@ export class AppLaunchFlowClient {
     );
   }
 
-  renderScreenshotPreview(body: Record<string, unknown>) {
+  renderScreenshotPreview({
+    classicFrames,
+    ...body
+  }: Record<string, unknown>) {
     return this.requestJson<{
       previewId: string;
       status: "ready" | "pending" | "failed" | "expired";
@@ -380,12 +390,16 @@ export class AppLaunchFlowClient {
       screens?: number[];
     }>("/api/v1/screenshots/preview", {
       method: "POST",
-      headers: body.layout ? this.framePolicyHeaders() : undefined,
+      headers:
+        body.layout && !classicFrames ? this.framePolicyHeaders() : undefined,
       body: { ...body, clientPreview: true, serverPreview: true },
     });
   }
 
-  prepareScreenshotPreview(body: Record<string, unknown>) {
+  prepareScreenshotPreview({
+    classicFrames,
+    ...body
+  }: Record<string, unknown>) {
     return this.requestJson<{
       projectId: string;
       variantId: string | null;
@@ -403,7 +417,8 @@ export class AppLaunchFlowClient {
       formatId: string | null;
     }>("/api/v1/screenshots/preview", {
       method: "POST",
-      headers: body.layout ? this.framePolicyHeaders() : undefined,
+      headers:
+        body.layout && !classicFrames ? this.framePolicyHeaders() : undefined,
       body: { ...body, clientPreview: true },
     });
   }
@@ -619,11 +634,18 @@ export class AppLaunchFlowClient {
     generationJobId: string,
     screenshotUrls: string[] = [],
   ) {
+    return this.generateIllustration({ purpose: "screenshot-pack", count: 4, projectId, prompt, screenshotUrls }, generationJobId);
+  }
+
+  generateIllustration(
+    body: { purpose?: "screenshot-pack"; count: 1 | 4; projectId: string; prompt: string; screenshotUrls: string[] },
+    generationJobId: string,
+  ) {
     return this.requestJson<{ generationJobId?: string; skipped?: boolean; urls?: string[] }>(
       "/api/illustrations/generate",
       {
         method: "POST",
-        body: { purpose: "screenshot-pack", count: 4, projectId, prompt, screenshotUrls },
+        body,
         headers: {
           Prefer: "respond-async",
           "X-Generation-Job-Id": generationJobId,
@@ -639,7 +661,12 @@ export class AppLaunchFlowClient {
         generation_id: string;
         operation: string;
         status: string;
-        response_body?: { candidateKey?: string; candidates?: unknown[] };
+        response_body?: {
+          candidateKey?: string;
+          candidates?: unknown[];
+          urls?: unknown[];
+          generation?: { width?: number; height?: number; contentBounds?: Array<Record<string, number>> };
+        };
         error?: string;
         response_status?: number;
       };

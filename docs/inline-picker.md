@@ -22,8 +22,8 @@ flows:
   `SocialTemplateSelectorContent`, including every social template, format
   group, and V1/V2 palette. It calls `apply_social_graphics_style` only after
   confirmation. Its `galleryUrl` reopens the prepared catalog in the browser.
-- `generate_promo_video` directly renders the existing
-  `PromoVideoResultPicker` with all three transient candidates. It calls
+- `generate_promo_video` prepares three transient candidates without a widget.
+  `browse_promo_concepts` shows them in `PromoVideoResultPicker`. It calls
   `apply_promo_video_candidate`, which reloads the server-stored candidate by
   id and never accepts an arbitrary video config from the iframe.
   Its `pickerUrl` reopens the same prepared candidate batch in the browser.

@@ -116,35 +116,10 @@ test("the dashboard supplies gallery briefs, templates, native operations and th
     device: "tablet",
     formatId: composition.formatId,
   });
-  await data("preview_layout", { projectId, layout: { composition } });
+  await data("preview_screenshot_set", { projectId, layout: { composition } });
   assert.deepEqual(calls.at(-1)?.body.layout, layout);
   assert.equal(calls.at(-1)?.body.device, "tablet");
   assert.equal(calls.at(-1)?.body.platform, "android");
-  const compact = (device: string) => ({
-    composition: {
-      direction: "greenhouse",
-      panels: [
-        { panel: 2, copy: ["Hello"], sources: [device + "/ios/test.png"] },
-      ],
-    },
-  });
-  await data("save_layout", {
-    projectId,
-    language: "en",
-    variantId,
-    mobileLayout: compact("mobile"),
-    tabletLayout: compact("tablet"),
-    desktopLayout: compact("desktop"),
-    formatLayouts: { "android-tablet-play": { composition } },
-  });
-  const saved = calls.find((c) => c.body?.mobileLayout)?.body;
-  assert.deepEqual(saved.formatLayouts["android-tablet-play"], layout);
-  assert.deepEqual(
-    [saved.mobileLayout, saved.tabletLayout, saved.desktopLayout].map(
-      (l) => l.screens[0].device,
-    ),
-    ["phone", "tablet", "desktop"],
-  );
   const template = {
     templateId: "studio",
     sources: ["desktop/android/test.png"],
@@ -217,33 +192,6 @@ test("mixed inputs, unsafe assets and mismatched save slots are rejected without
     { ...gallery, panels: [{ panel: 1, sources: ["https://bad.test/a"] }] },
   ])
     assert.equal((await call(name, args)).isError, true);
-  for (const composition of [
-    { ...gallery, device: "tablet" },
-    { ...gallery, formatId: "android-play-high" },
-  ])
-    assert.equal(
-      (
-        await call("save_layout", {
-          projectId,
-          language: "en",
-          variantId,
-          mobileLayout: { composition },
-          tabletLayout: {},
-        })
-      ).isError,
-      true,
-    );
-  assert.equal(
-    (
-      await call("save_layout", {
-        projectId,
-        language: "en",
-        mobileLayout: {},
-        tabletLayout: { composition: gallery },
-      })
-    ).isError,
-    true,
-  );
   assert.equal(
     (
       await call("upload_asset", {

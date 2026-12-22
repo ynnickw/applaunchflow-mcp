@@ -30,21 +30,9 @@ Delete Project (projectId)
 
 List Variants (contentType)
 
-## create_variant
+## manage_variant
 
-Create Empty Variant (contentType)
-
-## duplicate_variant
-
-Duplicate Variant (variantId)
-
-## set_active_variant
-
-Set Active Variant (projectId, contentType, variantId)
-
-## delete_variant
-
-Delete Variant (projectId, contentType, variantId, confirm)
+Manage Content Variants (action)
 
 ## get_capabilities
 
@@ -53,7 +41,3 @@ Get Capabilities
 ## get_plan_usage
 
 Get Plan Usage
-
-## rename_variant
-
-Rename Variant (projectId, contentType, variantId, label)

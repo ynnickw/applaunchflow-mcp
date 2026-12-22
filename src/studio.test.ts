@@ -3,41 +3,11 @@ import examples from "./resources/device-examples.json" with { type: "json" };
 import { deviceExample } from "./tools/inspiration-ranking.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AppLaunchFlowClient } from "./client/api.js";
-import { region, fit, putDraft, readDraft } from "./tools/studio.js";
+import { region, fit } from "./tools/studio.js";
 import { INSPIRATION, searchInspiration } from "./tools/inspiration.js";
 import index from "./resources/visual-index.json" with { type: "json" };
 import { designProfileSchema } from "./tools/art-direction.js";
 
-test("draft revisions preserve originals, support branching and isolate projects and credentials", () => {
-  const client = new AppLaunchFlowClient({
-    baseUrl: "https://example.com",
-    token: "alice",
-  });
-  const layout = {
-    screens: [{ index: 0 }],
-    template: "default",
-    platform: "ios" as const,
-    backgroundColor: "#fff",
-    canvasWidth: 1290,
-    canvasHeight: 2796,
-  };
-  const first = putDraft(client, "a", layout);
-  layout.screens[0].index = 1;
-  const second = putDraft(client, "a", layout, first);
-  assert.equal(readDraft(client, "a", first).screens[0].index, 0);
-  assert.equal(readDraft(client, "a", second).screens[0].index, 1);
-  assert.throws(() => putDraft(client, "a", layout, first));
-  assert.throws(() => readDraft(client, "b", first));
-  assert.throws(() =>
-    readDraft(
-      new AppLaunchFlowClient({ baseUrl: "https://example.com", token: "bob" }),
-      "a",
-      first,
-    ),
-  );
-  assert.notEqual(putDraft(client, "a", layout).draftId, first.draftId);
-});
 test("pixel crop is normalized, out-of-bounds areas rejected and handheld pivot preserved", () => {
   const crop = { x: 10, y: 40, width: 50, height: 80 };
   assert.deepEqual(region(crop, 100, 200), {

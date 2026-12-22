@@ -102,9 +102,12 @@ async function assertSafeRemoteUrl(value: string): Promise<URL> {
   return url;
 }
 
-async function readResponseWithLimit(response: Response): Promise<Buffer> {
+export async function readResponseWithLimit(
+  response: Response,
+  limit = MAX_UPLOAD_BYTES,
+): Promise<Buffer> {
   const declaredLength = Number(response.headers.get("content-length") || 0);
-  if (declaredLength > MAX_UPLOAD_BYTES) {
+  if (declaredLength > limit) {
     throw new ToolInputError(
       "INVALID_UPLOAD_INPUT",
       "Asset exceeds the 25 MB upload limit",
@@ -119,7 +122,7 @@ async function readResponseWithLimit(response: Response): Promise<Buffer> {
     const { value, done } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > MAX_UPLOAD_BYTES) {
+    if (total > limit) {
       await reader.cancel();
       throw new ToolInputError(
         "INVALID_UPLOAD_INPUT",
@@ -131,7 +134,10 @@ async function readResponseWithLimit(response: Response): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-async function fetchRemoteAsset(value: string): Promise<{
+export async function fetchRemoteAsset(
+  value: string,
+  accept = "image/*,video/*,audio/*,font/*;q=0.9,*/*;q=0.5",
+): Promise<{
   response: Response;
   finalUrl: URL;
 }> {
@@ -144,7 +150,7 @@ async function fetchRemoteAsset(value: string): Promise<{
     const response = await fetch(current, {
       redirect: "manual",
       signal: upstreamSignal(20_000),
-      headers: { accept: "image/*,video/*,audio/*,font/*;q=0.9,*/*;q=0.5" },
+      headers: { accept },
     });
     if (response.status < 300 || response.status >= 400) {
       return { response, finalUrl: current };
@@ -179,6 +185,56 @@ const hostedUploadSourceSchema = z
   .refine((value) => !!value.url || !!value.base64, {
     message: "Provide url or base64",
   });
+
+const hostedAssetSourceSchema = z
+  .object({
+    url: z.string().url().optional(),
+    base64: z.string().optional(),
+    filename: z.string().min(1).max(180).optional(),
+  })
+  .refine((value) => !!value.url || !!value.base64 || !!value.filename, {
+    message: "Provide url, base64, or only the filename of a local file",
+  });
+
+const DIRECT_UPLOAD_KINDS = {
+  illustration: "illustrations",
+  background: "backgrounds",
+  panorama: "panoramas",
+  logo: "appIcon",
+  "recording-library": "recordings",
+  "promo-media": "promoMedia",
+} as const;
+
+async function prepareDirectUpload(
+  client: AppLaunchFlowClient,
+  projectId: string,
+  fileType: string,
+  filename: string,
+) {
+  const kind = DIRECT_UPLOAD_KINDS[fileType as keyof typeof DIRECT_UPLOAD_KINDS];
+  if (!kind)
+    throw new ToolInputError(
+      "INVALID_UPLOAD_INPUT",
+      "Send a font as an HTTPS URL or base64.",
+    );
+  const contentType = inferMimeType(filename);
+  const request = { projectId, kind, filename: path.basename(filename), sizeBytes: 1, contentType };
+  const metadata = assetUploadMetadata(request);
+  const signed = await client.createSignedUpload({
+    ...metadata,
+    filename: `${randomUUID()}-${metadata.filename}`,
+  });
+  const grant = validateAssetUploadGrant(
+    { projectId, path: signed.path, uploadUrl: signed.uploadUrl },
+    request,
+    client.credentials.baseUrl,
+  );
+  return {
+    path: grant.path,
+    uploaded: false,
+    command: `curl -fsS -X PUT -H "Content-Type: ${contentType}" --upload-file "LOCAL_FILE" "${grant.uploadUrl}"`,
+  };
+}
 
 function inferMimeType(filename: string): string {
   const extension = path.extname(filename).toLowerCase();
@@ -617,7 +673,7 @@ export function registerAssetTools(
               fileIndex,
               nextStep:
                 phase === "folder_assignment"
-                  ? "All files were uploaded. Use move_assets with the listed unassigned paths; do not upload them again."
+                  ? "All files were uploaded. Use manage_asset_folder action move with the listed unassigned paths; do not upload them again."
                   : pendingUpload || pendingOverwrite
                     ? "Check the pending path or overwrite operation before retrying: the write may have completed. Do not repeat successful uploads."
                     : "Retry only the failed source and remaining sources. For a directory source, skip the completed files listed by sourceIndex/fileIndex. Do not repeat successful uploads. Refresh expired source URLs or use base64 data if a source download timed out.",
@@ -634,7 +690,7 @@ export function registerAssetTools(
           },
           overwrite
             ? "Overwrite incomplete. Completed overwrites are listed and may affect existing designs. Do not blindly retry: check project/operation state first. Staged uploads and backups are retained."
-            : "Upload incomplete. Successfully uploaded files are listed; unassigned files can be moved with move_assets. No saved designs were changed.",
+            : "Upload incomplete. Successfully uploaded files are listed; unassigned files can be moved with manage_asset_folder. No saved designs were changed.",
         );
         return {
           ...partial,
@@ -710,7 +766,7 @@ export function registerAssetTools(
     {
       title: "Upload Asset",
       description:
-        "Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.",
+        "Uploads one illustration, logo, background, panorama, font, recording, image, video or audio asset. Maximum 25 MB per file. HTTPS URLs and base64 data are supported; local paths are npm/stdio-only. For a local file on the hosted connector, such as a picture you generated, send only its filename to get a one-time upload command. Returns a project-relative storage path and available media metadata. Font registration is enabled by default. Upload alone does not apply an asset to a design or change the project icon.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         fileType: z
@@ -725,10 +781,12 @@ export function registerAssetTools(
             "promo-media",
           ])
           .describe(
-            "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or choose background for a screen backdrop, panorama for a continuous strip, illustration for movable artwork and logo for a logo. Use list_video_recordings with includeMetadata to check a recording for cloud rendering.",
+            "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or choose background for a screen backdrop, panorama for a continuous strip, illustration for movable artwork and logo for a logo. Use list_media kind recordings with includeMetadata to check a recording for cloud rendering.",
           ),
-        source: exposedUploadSourceSchema.describe(
-          "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio.",
+        source: (options.hosted ? hostedAssetSourceSchema : uploadSourceSchema).describe(
+          options.hosted
+            ? "An HTTPS URL, base64 with a filename, or only the filename of a local file."
+            : "Use an HTTPS URL, base64 with a filename, or a local file path for npm/stdio.",
         ),
         registerFont: z
           .boolean()
@@ -749,6 +807,12 @@ export function registerAssetTools(
     },
     async ({ projectId, fileType, source, registerFont, fontFamily }) => {
       try {
+        const uploadType = fileType === "mockup-media" ? "recording-library" : fileType;
+        if (!source.url && !source.base64 && !("path" in source && source.path))
+          return ok(
+            await prepareDirectUpload(client, projectId, uploadType, source.filename ?? ""),
+            "Run the command with your file in place of LOCAL_FILE, then use the path. The address works for this one file and expires, so keep it out of your reply. Without a shell send an HTTPS URL or base64.",
+          );
         const payload = (await resolveUploadPayload(source))[0];
         if (payload.buffer.byteLength > MAX_UPLOAD_BYTES)
           throw new ToolInputError(
@@ -756,7 +820,6 @@ export function registerAssetTools(
             "Asset exceeds the 25 MB upload limit",
           );
         const mime = payload.contentType;
-        const uploadType = fileType === "mockup-media" ? "recording-library" : fileType;
         const allowed =
           fileType === "font"
             ? /^(font\/|application\/(x-font-|font-))/.test(mime)

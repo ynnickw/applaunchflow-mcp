@@ -268,7 +268,7 @@ export function registerKeywordTools(
         if (missing.length) {
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            `Not tracked in this project: ${missing.join(", ")}. Nothing was removed; check list_keywords.`,
+            `Not tracked in this project: ${missing.join(", ")}. Nothing was removed; check inspect_keywords view tracked.`,
           );
         }
         if (!ids.length) {
@@ -399,7 +399,7 @@ export function registerKeywordTools(
         if (unknown.length) {
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            `Not a ${resolvedStore} competitor of this project: ${unknown.join(", ")}. Nothing was changed; check list_keyword_competitors.`,
+            `Not a ${resolvedStore} competitor of this project: ${unknown.join(", ")}. Nothing was changed; check inspect_keywords view competitors.`,
           );
         }
         const remove = new Set(appIds.map(String));
@@ -429,7 +429,7 @@ export function registerKeywordTools(
           .string()
           .uuid()
           .describe(
-            "The tracked-keyword row id (from list_keywords). Not the keyword string.",
+            "The tracked-keyword row id (from view tracked). Not the keyword string.",
           ),
         appId: z
           .string()

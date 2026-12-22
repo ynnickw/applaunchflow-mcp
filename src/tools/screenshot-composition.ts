@@ -31,7 +31,7 @@ const edits = z
   .max(100)
   .optional()
   .describe(
-    "Unsaved transform_layout operations in target canvas coordinates.",
+    "Raw layout operations {type, target, changes} in canvas coordinates (applaunchflow://schema/transforms). edit_design is easier for changes after opening the result.",
   );
 const targetSchema = z.strictObject(targetFields);
 type Target = z.infer<typeof targetSchema>;
@@ -192,7 +192,7 @@ export function registerScreenshotComposition(
               ...(await client.screenshotDirections(gallery.direction)),
               ...target,
             },
-            "Dimensions refer to the base phone design. Compose with the target captures for final geometry. Use list_illustrations for sharedPath or project paths, browse_editor_catalog for annotationId and curatedElementId. Omit optional art when unavailable.",
+            "Dimensions refer to the base phone design. Compose with the target captures for final geometry. Use list_media kind illustrations for sharedPath or project paths, editor_catalog for annotationId and curatedElementId. Omit optional art when unavailable.",
           );
         return ok(
           {

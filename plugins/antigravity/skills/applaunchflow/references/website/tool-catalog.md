@@ -30,9 +30,11 @@ Input schema:
 }
 ```
 
-## save_website_pages
+## save_website
 
-Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Supply the inspected draft revision as expectedUpdatedAt to reject intervening changes. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio.
+Update the saved website draft. Choose mode (* = required):
+- pages: Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Supply the inspected draft revision as expectedUpdatedAt to reject intervening changes. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio. Fields: projectId*, variantId*, expectedUpdatedAt, pages*.
+- custom_page: Create or replace one Markdown page by URL slug on a saved website draft. Provide the saved website draft revision as expectedUpdatedAt. Review the draft in Website Studio and publish there. Fields: projectId*, variantId*, expectedUpdatedAt*, page*.
 
 Input schema:
 
@@ -40,6 +42,13 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pages",
+        "custom_page"
+      ]
+    },
     "projectId": {
       "type": "string",
       "format": "uuid"
@@ -126,38 +135,6 @@ Input schema:
         }
       },
       "additionalProperties": false
-    }
-  },
-  "required": [
-    "projectId",
-    "variantId",
-    "pages"
-  ]
-}
-```
-
-## save_website_custom_page
-
-Create or replace one Markdown page by URL slug on a saved website draft. Provide the saved website draft revision as expectedUpdatedAt. Review the draft in Website Studio and publish there.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "expectedUpdatedAt": {
-      "type": "string",
-      "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
     },
     "page": {
       "type": "object",
@@ -187,10 +164,9 @@ Input schema:
     }
   },
   "required": [
+    "mode",
     "projectId",
-    "variantId",
-    "expectedUpdatedAt",
-    "page"
+    "variantId"
   ],
   "additionalProperties": false
 }

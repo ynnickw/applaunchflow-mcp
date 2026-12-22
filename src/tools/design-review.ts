@@ -129,6 +129,155 @@ function collectColors(value: unknown, into: Set<string>, key = "") {
   }
 }
 
+function visible(screen: UnknownRecord, field: string) {
+  return list(screen[field]).filter((node) => !node.hidden);
+}
+
+function isHandheld(shot: UnknownRecord) {
+  return deviceOf(shot) === "handheld";
+}
+
+function themeGaps(layout: UnknownRecord, used: Set<string>) {
+  if (!isRecord(layout.themeColors)) return undefined;
+  const roles = Object.values(layout.themeColors).filter(
+    (value): value is string => typeof value === "string" && HEX.test(value),
+  );
+  const accents = [...used].filter((color) => saturation(color) >= 0.35);
+  const outside = accents.filter((color) => !roles.some((role) => distance(role, color) < 60));
+  return outside.length * 2 > accents.length ? outside : [];
+}
+
+function reviewSet(layout: UnknownRecord, summaries: ScreenSummary[]): DesignFinding[] {
+  const findings: DesignFinding[] = [];
+  const width = num(layout.canvasWidth, 1290);
+  const height = num(layout.canvasHeight, 2796);
+  const screens = list(layout.screens);
+  const at = (match: (screen: UnknownRecord) => boolean) =>
+    screens.flatMap((screen, index) => (match(screen) ? [index] : []));
+
+  const pictures = at((screen) => isRecord(screen.backgroundImage) && Boolean(screen.backgroundImage.storagePath || screen.backgroundImage.url));
+  if (pictures.length > 1)
+    findings.push({
+      code: "separate-backgrounds",
+      severity: "warning",
+      screens: pictures,
+      message: "Each of these screens has its own full background picture, so they do not connect and nothing drawn in them can be moved.",
+      fix: "Use a plain background, place each drawing as its own illustration and run one shape through the set with extend_across_screens and screens.",
+    });
+
+  const slices = screens.flatMap((screen, index) =>
+    visible(screen, "illustrations").flatMap((art) => {
+      const artWidth = num(art.width, num(art.referenceWidth)) * num(art.scale, 1);
+      return isRecord(art.position) && !art.overflow && typeof art.path === "string" &&
+        Math.abs(artWidth - width) < width * 0.06 && Math.abs(num(art.position.x) - width / 2) < width * 0.03
+        ? [{ index, path: art.path }]
+        : [];
+    }),
+  );
+  if (new Set(slices.map((slice) => slice.path)).size > 1 && new Set(slices.map((slice) => slice.index)).size > 1)
+    findings.push({
+      code: "sliced-artwork",
+      severity: "warning",
+      screens: [...new Set(slices.map((slice) => slice.index))],
+      message: "Different screen-wide pictures sit on several screens. If they are pieces of one drawing or groups of several drawings, they cannot be moved separately.",
+      fix: "Upload the whole shape once and use extend_across_screens with screens. Place every other drawing as its own illustration.",
+    });
+
+  const cutHands = at((screen) => visible(screen, "screenshots").some((shot) => isHandheld(shot) && shot.overflow === undefined));
+  if (cutHands.length && screens.length > 1)
+    findings.push({
+      code: "handheld-cut",
+      severity: "warning",
+      screens: cutHands,
+      message: "The hand stops at the screen edge instead of continuing on the next screen.",
+      fix: "Turn on overflow with extend_across_screens and check the neighbouring screen.",
+    });
+
+  const covered = at((screen) =>
+    visible(screen, "illustrations").some((art) => {
+      const artWidth = num(art.width, num(art.referenceWidth)) * num(art.scale, 1);
+      const { position } = art;
+      return isRecord(position) && artWidth >= width * 0.3 && !/annotations\//.test(String(art.path ?? "")) &&
+        visible(screen, "screenshots").some((shot) =>
+          isRecord(shot.position) && num(art.zIndex) > num(shot.zIndex) &&
+          Math.abs(num(position.x) - num(shot.position.x)) < width * 0.22 &&
+          Math.abs(num(position.y) - num(shot.position.y)) < height * 0.25);
+    }),
+  );
+  if (covered.length)
+    findings.push({
+      code: "artwork-over-ui",
+      severity: "warning",
+      screens: covered,
+      message: "Large artwork sits in front of the middle of the device and probably hides the interface.",
+      fix: "Move it to the device edge or place it behind the device.",
+    });
+
+  if (screens.length < 3) return findings;
+  const connected = isRecord(layout.panoramaBackground) || screens.some((screen) =>
+    [...visible(screen, "illustrations"), ...visible(screen, "blobs"), ...visible(screen, "texts")].some((node) => node.overflow) ||
+    visible(screen, "screenshots").some((shot) => shot.overflow));
+  if (!connected)
+    findings.push({
+      code: "unconnected-set",
+      severity: "warning",
+      message: "Nothing continues from one screen to the next, so the set reads as separate pictures.",
+      fix: "Run one quiet shape behind the devices with extend_across_screens and screens, or let a hand or drawing cross an edge.",
+    });
+
+  const plain = summaries.filter((summary) => summary.deviceCount);
+  if (plain.length >= 4 && plain.every((summary) =>
+    (summary.device === "flat" || summary.device === "3d-frontal") && !summary.artwork &&
+    !visible(screens[summary.index], "magnifiers").length && !visible(screens[summary.index], "ratings").length))
+    findings.push({
+      code: "plain-set",
+      severity: "warning",
+      message: "Every screen is a straight device with a headline. No angle, hand, magnifier, drawing or proof gives the set a focal point.",
+      fix: "Give at least the first screens one, unless the brief asks for a plain set.",
+    });
+  return findings;
+}
+
+export const proofCard = (node: UnknownRecord) =>
+  /^(review-|testimonial)/.test(String(node.presentation ?? "")) && HEX.test(String(node.cardColor ?? ""))
+    ? String(node.cardColor)
+    : undefined;
+
+const PLACEHOLDER_PROOF =
+  /my new favou?rite app|\byour (review|quote|award|total)\b|^(reviewer|customer) name$|^100K\+\s+downloads$|lorem ipsum/im;
+const STORE_RECOGNITION = /editors?['’]?s?['’]? choice|(app|game) of the (day|week|month|year)|\bapple design award/i;
+
+function reviewProof(layout: UnknownRecord): DesignFinding[] {
+  const findings: DesignFinding[] = [];
+  list(layout.screens).forEach((screen, index) => {
+    const ratings = visible(screen, "ratings");
+    const words = [
+      ...ratings.map((node) => String(node.label ?? "")),
+      ...visible(screen, "badges").map((node) => `${node.text ?? ""} ${node.subtext ?? ""}`),
+      ...[...visible(screen, "texts"), ...visible(screen, "pills")].map((node) => textInfo(node).text),
+    ];
+    const found = (pattern: RegExp) => words.find((text) => text.split("\n").some((line) => pattern.test(line)) || pattern.test(text));
+    const report = (code: string, message: string, fix: string) =>
+      findings.push({ code, severity: "warning", screens: [index], message, fix });
+    const sample = found(PLACEHOLDER_PROOF);
+    if (sample)
+      report("placeholder-proof", `"${sample.replace(/\s+/g, " ").slice(0, 60)}" looks like sample text, not a real review or number.`, "Replace it with a public rating or review of this app, or remove the element.");
+    const recognition = found(STORE_RECOGNITION);
+    if (recognition)
+      report("store-recognition", `"${recognition.replace(/\s+/g, " ").slice(0, 60)}" is a recognition given by the store. Apple and Google do not want it in screenshots.`, "Use a rating with its count, a review or press coverage instead.");
+    for (const node of ratings) {
+      const card = proofCard(node);
+      const surface = String(card ?? screen.backgroundColor ?? layout.backgroundColor ?? "");
+      const ink = String(node.labelColor ?? "");
+      if (HEX.test(surface) && HEX.test(ink) && (card || !(screen.backgroundGradient || screen.backgroundImage)) && contrast(ink, surface) < 3)
+        report("low-contrast-proof", `The text of ${node.id} (${ink}) is hard to read on ${surface}.`, "Set labelColor to a color that stands out from the card or background.");
+    }
+  });
+  return findings;
+}
+
+const SET_FINDINGS = new Set(["unconnected-set", "plain-set", "stale-theme"]);
+
 export interface ScreenSummary {
   index: number;
   device: Device;
@@ -234,8 +383,10 @@ export function reviewLayout(
       severity: "info",
       screens: possibleBackdrops,
       message: "Centered artwork spans the canvas behind a device.",
-      fix: "If it is a backdrop, consider backgroundImage or panoramaBackground for a shared scene. Keep movable overlays separate.",
+      fix: "Keep a photo or texture as backgroundImage or panoramaBackground. Split a picture that contains several drawings into one illustration each.",
     });
+
+  findings.push(...reviewSet(layout, summaries), ...reviewProof(layout));
 
   const seenCaptures = new Map<string, number[]>();
   const seenArt = new Map<string, number[]>();
@@ -350,6 +501,14 @@ export function reviewLayout(
       findings.push({ code: "repeated-artwork", severity: "info", screens: unique, message: `The same artwork (${path.split("/").pop()}) repeats on ${unique.length} screens.`, fix: "Use complementary assets from one pack instead of repeating one." });
   }
 
+  const outsideTheme = themeGaps(layout, usedColors);
+  if (outsideTheme?.length)
+    findings.push({
+      code: "stale-theme",
+      severity: "warning",
+      message: `The theme does not contain colors this design uses: ${outsideTheme.slice(0, 6).join(", ")}. The editor's Theme panel will show other colors than the design.`,
+      fix: "Set themeColors with update_layout to the brand colors in use, or recolor the elements.",
+    });
   const reference = [...palette.brand, ...palette.status].filter((c) => HEX.test(c));
   const offBrand = reference.length
     ? [...usedColors].filter((color) => saturation(color) >= 0.35 && !reference.some((ref) => distance(ref, color) < 70))
@@ -402,10 +561,12 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
 
 export const VISUAL_CHECKLIST = [
   "At thumbnail size, what draws the eye first? Compare a linked magnifier with the plain view for feature emphasis as well as legibility. Preserve enough UI to understand the feature.",
-  "Check full-bleed artwork for native backgroundImage or panoramaBackground fit. Keep separately movable overlays independent.",
+  "Can every drawing, logo, card and mascot be moved on its own? Nothing drawn belongs inside a background picture.",
+  "Does one quiet element run through the set as a single layer? The gap between screens is intended.",
   "Check each handheld in isolation and beside its neighbors for disconnected fingers, seams, centered callouts and inherited perspective.",
   "Screen 1 states the core value in under two seconds at search-result size (about 300 px tall).",
   "Each headline matches what its capture shows.",
+  "Every rating, quote, name, number and logo comes from a source you can name, and logos are official files without extra text, at equal visual size.",
   "Captures stay legible: key UI is not hidden behind artwork, magnifiers or text.",
   "Type scale, alignment and margins are consistent across screens.",
   "Artwork shares one style and sits behind or beside the device, not on top of key UI.",
@@ -415,7 +576,7 @@ export const VISUAL_CHECKLIST = [
 
 export function previewChecks(layout: UnknownRecord, screens?: number[]) {
   const findings = reviewLayout(layout, {brand:[],status:[]}).findings
-    .filter(f => f.severity !== "info" && (!screens || !f.screens || f.screens.some(i => screens.includes(i))))
+    .filter(f => f.severity !== "info" && !SET_FINDINGS.has(f.code) && (!screens || !f.screens || f.screens.some(i => screens.includes(i))))
     .sort((a,b)=>Number(b.severity === "error")-Number(a.severity === "error"))
     .slice(0, 3);
   return findings.length ? {reviewHints:findings} : {};

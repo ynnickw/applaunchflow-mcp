@@ -14,11 +14,6 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
     "selectedScreenshotPaths": {
       "minItems": 1,
       "maxItems": 7,
@@ -27,7 +22,7 @@ Input schema:
         "type": "string",
         "minLength": 1
       },
-      "description": "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_source_screenshots, in story order."
+      "description": "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_media kind source_screenshots, in story order."
     },
     "primaryFormat": {
       "description": "Format to preview first. Defaults to og.",
@@ -57,7 +52,6 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -120,11 +114,6 @@ Input schema:
       "description": "Optional gallery heading, for example the project name.",
       "type": "string"
     },
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project UUID from prepare_social_graphics_styles. Provide together with catalogKey to show the real personalized previews.",
-      "type": "string",
-      "format": "uuid"
-    },
     "catalogKey": {
       "description": "Catalog key from prepare_social_graphics_styles. Provide together with generationId.",
       "type": "string",
@@ -132,7 +121,6 @@ Input schema:
       "maxLength": 128
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -150,11 +138,6 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
     "catalogKey": {
       "type": "string",
       "minLength": 1,
@@ -200,7 +183,6 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -209,605 +191,6 @@ Input schema:
     "catalogKey",
     "templateId"
   ]
-}
-```
-
-## get_graphics
-
-Returns saved social-graphics layouts and variant metadata for one language, including primary format and available languages. Unsaved derived formats are absent. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  }
-}
-```
-
-## get_graphics_format
-
-Read one format silently before editing. Use browserPreview:true for a private single-use link. This lookup does not display a widget. Returns the same-target editing receipt. Unsaved formats are derived from the primary format without persisting them.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
-    },
-    "format": {
-      "type": "string",
-      "enum": [
-        "og",
-        "x_post",
-        "instagram_story",
-        "instagram_post",
-        "x_header",
-        "linkedin_banner",
-        "play_store_feature",
-        "app_store_event_card",
-        "app_store_event_details",
-        "app_store_header",
-        "app_store_search",
-        "ad_banner",
-        "ad_mobile_banner",
-        "ad_tablet_banner_720",
-        "ad_tablet_banner_728",
-        "ad_mrec",
-        "ad_phone_portrait",
-        "ad_phone_landscape",
-        "ad_fullscreen_landscape",
-        "ad_tablet_portrait",
-        "ad_tablet_landscape"
-      ]
-    },
-    "browserPreview": {
-      "description": "For agents with a browser but no widget support. Returns a private one-use dashboard URL valid for five minutes. Do not combine with review:true.",
-      "type": "boolean"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "format"
-  ],
-  "additionalProperties": false
-}
-```
-
-## save_graphics
-
-Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
-    },
-    "socialTemplateId": {
-      "type": "string",
-      "minLength": 1
-    },
-    "socialPrimaryFormat": {
-      "type": "string",
-      "enum": [
-        "og",
-        "x_post",
-        "instagram_story",
-        "instagram_post",
-        "x_header",
-        "linkedin_banner",
-        "play_store_feature",
-        "app_store_event_card",
-        "app_store_event_details",
-        "app_store_header",
-        "app_store_search",
-        "ad_banner",
-        "ad_mobile_banner",
-        "ad_tablet_banner_720",
-        "ad_tablet_banner_728",
-        "ad_mrec",
-        "ad_phone_portrait",
-        "ad_phone_landscape",
-        "ad_fullscreen_landscape",
-        "ad_tablet_portrait",
-        "ad_tablet_landscape"
-      ],
-      "description": "The variant's default format (persisted)."
-    },
-    "graphics": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "format": {
-            "type": "string",
-            "enum": [
-              "og",
-              "x_post",
-              "instagram_story",
-              "instagram_post",
-              "x_header",
-              "linkedin_banner",
-              "play_store_feature",
-              "app_store_event_card",
-              "app_store_event_details",
-              "app_store_header",
-              "app_store_search",
-              "ad_banner",
-              "ad_mobile_banner",
-              "ad_tablet_banner_720",
-              "ad_tablet_banner_728",
-              "ad_mrec",
-              "ad_phone_portrait",
-              "ad_phone_landscape",
-              "ad_fullscreen_landscape",
-              "ad_tablet_portrait",
-              "ad_tablet_landscape"
-            ]
-          },
-          "layout": {
-            "type": "object",
-            "description": "Complete Layout object for this format — the SAME shape screenshot layouts use, with exactly one entry in screens[] and canvasWidth/canvasHeight matching the format. Full field reference: applaunchflow://schema/layout."
-          }
-        },
-        "required": [
-          "format",
-          "layout"
-        ]
-      }
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "socialTemplateId",
-    "socialPrimaryFormat",
-    "graphics"
-  ]
-}
-```
-
-## save_graphics_format
-
-Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
-    },
-    "format": {
-      "type": "string",
-      "enum": [
-        "og",
-        "x_post",
-        "instagram_story",
-        "instagram_post",
-        "x_header",
-        "linkedin_banner",
-        "play_store_feature",
-        "app_store_event_card",
-        "app_store_event_details",
-        "app_store_header",
-        "app_store_search",
-        "ad_banner",
-        "ad_mobile_banner",
-        "ad_tablet_banner_720",
-        "ad_tablet_banner_728",
-        "ad_mrec",
-        "ad_phone_portrait",
-        "ad_phone_landscape",
-        "ad_fullscreen_landscape",
-        "ad_tablet_portrait",
-        "ad_tablet_landscape"
-      ]
-    },
-    "layout": {
-      "type": "object",
-      "description": "Complete Layout object for this one format — the SAME shape screenshot layouts use, with exactly one entry in screens[] and canvasWidth/canvasHeight matching the format. Full field reference: read the resource applaunchflow://schema/layout."
-    },
-    "readReceipt": {
-      "description": "Hosted connector only: provide the readReceipt returned by the immediately preceding get_graphics_format call.",
-      "type": "string"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "format",
-    "layout"
-  ]
-}
-```
-
-## transform_graphics
-
-Applies layout operations across the selected social-graphics formats and languages. syncFrom recomposes target formats from the specified source and replaces their current layouts, including custom work. Changes are validated before saving.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
-    },
-    "formats": {
-      "description": "Without syncFrom: formats the operations edit (default: primary format). With syncFrom: list distinct destinations excluding the source. Omitting formats rebuilds ALL other formats.",
-      "minItems": 1,
-      "maxItems": 21,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "enum": [
-          "og",
-          "x_post",
-          "instagram_story",
-          "instagram_post",
-          "x_header",
-          "linkedin_banner",
-          "play_store_feature",
-          "app_store_event_card",
-          "app_store_event_details",
-          "app_store_header",
-          "app_store_search",
-          "ad_banner",
-          "ad_mobile_banner",
-          "ad_tablet_banner_720",
-          "ad_tablet_banner_728",
-          "ad_mrec",
-          "ad_phone_portrait",
-          "ad_phone_landscape",
-          "ad_fullscreen_landscape",
-          "ad_tablet_portrait",
-          "ad_tablet_landscape"
-        ]
-      }
-    },
-    "operations": {
-      "description": "Layout operations; optional when syncFrom is set.",
-      "maxItems": 100,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "update_node",
-              "delete_node",
-              "add_node",
-              "reorder",
-              "replace_color",
-              "bring_to_front",
-              "send_to_back"
-            ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
-          },
-          "target": {
-            "type": "object",
-            "properties": {
-              "nodeType": {
-                "type": "string",
-                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
-              },
-              "nodeId": {
-                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
-                "type": "string",
-                "minLength": 1
-              },
-              "selector": {
-                "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
-                "type": "string",
-                "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
-              },
-              "screens": {
-                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "const": "all"
-                  },
-                  {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0
-                    }
-                  }
-                ]
-              }
-            },
-            "required": [
-              "nodeType"
-            ],
-            "additionalProperties": false
-          },
-          "changes": {
-            "type": "object",
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
-          },
-          "platform": {
-            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "target",
-          "changes"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "syncFrom": {
-      "description": "Source format for 'Sync to all formats'.",
-      "type": "string",
-      "enum": [
-        "og",
-        "x_post",
-        "instagram_story",
-        "instagram_post",
-        "x_header",
-        "linkedin_banner",
-        "play_store_feature",
-        "app_store_event_card",
-        "app_store_event_details",
-        "app_store_header",
-        "app_store_search",
-        "ad_banner",
-        "ad_mobile_banner",
-        "ad_tablet_banner_720",
-        "ad_tablet_banner_728",
-        "ad_mrec",
-        "ad_phone_portrait",
-        "ad_phone_landscape",
-        "ad_fullscreen_landscape",
-        "ad_tablet_portrait",
-        "ad_tablet_landscape"
-      ]
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "additionalProperties": false
-}
-```
-
-## update_graphics_settings
-
-Changes variant-wide graphics settings. primaryFormat changes the default format across languages. Platform switching updates device frames/models and single-store badges across saved formats and languages; on a single-platform project it also changes the project platform shared by the screenshot editor.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "primaryFormat": {
-      "type": "string",
-      "enum": [
-        "og",
-        "x_post",
-        "instagram_story",
-        "instagram_post",
-        "x_header",
-        "linkedin_banner",
-        "play_store_feature",
-        "app_store_event_card",
-        "app_store_event_details",
-        "app_store_header",
-        "app_store_search",
-        "ad_banner",
-        "ad_mobile_banner",
-        "ad_tablet_banner_720",
-        "ad_tablet_banner_728",
-        "ad_mrec",
-        "ad_phone_portrait",
-        "ad_phone_landscape",
-        "ad_fullscreen_landscape",
-        "ad_tablet_portrait",
-        "ad_tablet_landscape"
-      ]
-    },
-    "platform": {
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  }
-}
-```
-
-## translate_graphics
-
-Creates or refreshes translated social-graphics layouts in the requested languages using text translation. Existing target-language edits can be overwritten. Subject to the account's translation allowances.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "description": "Variant to translate. Defaults to the active graphics variant.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "targetLanguages": {
-      "minItems": 1,
-      "maxItems": 20,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 2,
-        "maxLength": 16
-      },
-      "description": "Language codes, e.g. ['de','ja','pt-BR']. Unsupported codes are rejected with the list of issues."
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "targetLanguages"
-  ]
-}
-```
-
-## list_graphics_translations
-
-Lists source and available translation languages for a social-graphics variant. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  }
 }
 ```
 
@@ -821,11 +204,6 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
     "variantId": {
       "type": "string",
       "format": "uuid"
@@ -888,7 +266,6 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -896,74 +273,5 @@ Input schema:
   "required": [
     "formats"
   ]
-}
-```
-
-## preview_graphics
-
-Show the finished social or store graphic. Use review:true for a snapshot to inspect. Returns the same-target editing receipt. Unsaved formats are derived from the primary format without persisting them.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
-    },
-    "format": {
-      "type": "string",
-      "enum": [
-        "og",
-        "x_post",
-        "instagram_story",
-        "instagram_post",
-        "x_header",
-        "linkedin_banner",
-        "play_store_feature",
-        "app_store_event_card",
-        "app_store_event_details",
-        "app_store_header",
-        "app_store_search",
-        "ad_banner",
-        "ad_mobile_banner",
-        "ad_tablet_banner_720",
-        "ad_tablet_banner_728",
-        "ad_mrec",
-        "ad_phone_portrait",
-        "ad_phone_landscape",
-        "ad_fullscreen_landscape",
-        "ad_tablet_portrait",
-        "ad_tablet_landscape"
-      ]
-    },
-    "review": {
-      "description": "Set true for visual inspection in a widget host with app tool calls. The client shares one temporary PNG for this request. Provide the returned review object to view_review_snapshot.",
-      "type": "boolean"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "format"
-  ],
-  "additionalProperties": false
 }
 ```

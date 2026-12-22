@@ -24,7 +24,6 @@ type McpAnalyticsErrorType =
 
 const ANALYTICS_ERROR_TYPES: Record<ErrorCategory, McpAnalyticsErrorType> = {
   validation: "validation",
-  read_before_edit_required: "missing_context",
   hosted_file_path_unsupported: "validation",
   unauthorized: "permission",
   forbidden: "permission",

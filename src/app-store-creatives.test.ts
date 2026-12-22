@@ -7,14 +7,32 @@ import { SOCIAL_FORMATS, isSocialFormat } from "./social-template-previews.js";
 const project = "00000000-0000-4000-8000-000000000001";
 const variant = "00000000-0000-4000-8000-000000000002";
 
-test("App Store creatives support scoped full-layout edits and result previews through MCP", async (t) => {
+test("App Store creatives support scoped full-layout edits and pickers through canonical MCP tools", async (t) => {
   const writes: Record<string, unknown>[] = [];
+  const revisions = new Map<string, unknown>();
   t.mock.method(
     globalThis,
     "fetch",
     async (input: unknown, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (url.pathname === "/api/v1/designs/revisions") {
+        const key = `${body.sessionId}:${body.revision}`;
+        if ("snapshot" in body) {
+          revisions.set(key, body.snapshot);
+          return Response.json({ saved: true });
+        }
+        return Response.json({ snapshot: revisions.get(key) });
+      }
+      if (url.pathname.endsWith("/screenshots/preview"))
+        return Response.json({
+          previewId: "a".repeat(64),
+          status: "ready",
+          image: "/9j/2Q==",
+          screens: [0],
+        });
       if (init?.method === "POST") {
-        writes.push(JSON.parse(String(init.body)));
+        writes.push(body);
         if (String(input).includes("/generate"))
           return Response.json({
             catalogKey: "test-catalog",
@@ -28,11 +46,22 @@ test("App Store creatives support scoped full-layout edits and result previews t
             app_store_header: { "social-clean": { screens: [] } },
           },
         });
-      const format = new URL(String(input)).searchParams.get("format")!;
+      const format = url.searchParams.get("format")!;
       return Response.json({
         variantId: variant,
         language: "en",
-        graphics: [{ format, layout: { screens: [{ id: "screen-1" }] } }],
+        graphics: [
+          {
+            format,
+            layout: {
+              template: "social-clean",
+              canvasWidth: format === "app_store_header" ? 3840 : 1920,
+              canvasHeight: format === "app_store_header" ? 1646 : 1280,
+              backgroundColor: "#111111",
+              screens: [{ id: "screen-1", index: 0, screenType: 0, screenshots: [], texts: [] }],
+            },
+          },
+        ],
       });
     },
   );
@@ -53,9 +82,6 @@ test("App Store creatives support scoped full-layout edits and result previews t
         "prepare_social_graphics_styles",
         "browse_social_templates",
         "apply_social_graphics_style",
-        "get_graphics_format",
-        "save_graphics_format",
-        "save_graphics",
       ]) {
         assert.ok(
           JSON.stringify(
@@ -64,46 +90,54 @@ test("App Store creatives support scoped full-layout edits and result previews t
           `${name} must accept ${format}`,
         );
       }
-      const target = { generationId: project, variantId: variant, format };
-      const layout = {
-        canvasWidth: format === "app_store_header" ? 3840 : 1920,
-        canvasHeight: format === "app_store_header" ? 1646 : 1280,
-        screens: [
-          {
-            id: "screen-1",
-            texts: [{ id: "title", text: "Edited headline" }],
-            screenshots: [{ id: "device", image: "mobile/source.png" }],
-          },
-        ],
-      };
-      const blocked = await client.callTool({
-        name: "save_graphics_format",
-        arguments: { ...target, layout },
+      const opened: any = await client.callTool({
+        name: "open_design",
+        arguments: {
+          projectId: project,
+          kind: "graphics",
+          variantId: variant,
+          language: "en",
+          format,
+        },
       });
-      assert.equal(blocked.isError, true);
-      const read = await client.callTool({
-        name: "get_graphics_format",
-        arguments: target,
+      assert.equal(opened.isError, undefined);
+      const { sessionId, revision } = opened.structuredContent.data;
+      const edited: any = await client.callTool({
+        name: "edit_design",
+        arguments: {
+          projectId: project,
+          sessionId,
+          revision,
+          preview: "none",
+          operations: [
+            {
+              action: "add_node",
+              screen: 0,
+              nodeType: "badge",
+              node: { id: "b1", text: "NEW", size: 100, position: { x: 100, y: 100 } },
+            },
+          ],
+        },
       });
-      const { readReceipt } = (
-        read.structuredContent as { data: { readReceipt: string } }
-      ).data;
-      const result = await client.callTool({
-        name: "save_graphics_format",
-        arguments: { ...target, layout, readReceipt },
+      assert.equal(edited.isError, undefined);
+      const saved: any = await client.callTool({
+        name: "save_design",
+        arguments: {
+          projectId: project,
+          sessionId,
+          revision: edited.structuredContent.data.revision,
+          target: opened.structuredContent.data.target,
+        },
       });
-      assert.notEqual(result.isError, true);
-      assert.deepEqual(writes.at(-1), { ...target, layout });
-      assert.equal(result._meta?.layoutResult, undefined);
-      const preview = await client.callTool({name:"preview_graphics", arguments:target});
-      assert.ok(JSON.stringify(preview._meta).includes(format));
+      assert.equal(saved.isError, undefined);
+      assert.equal(writes.at(-1)?.format, format);
     }
     assert.equal(writes.length, 2);
     const before = writes.length;
     const invalid = await client.callTool({
       name: "prepare_social_graphics_styles",
       arguments: {
-        generationId: project,
+        projectId: project,
         primaryFormat: "app_store_search",
         selectedScreenshotPaths: ["one.png"],
       },
@@ -113,7 +147,7 @@ test("App Store creatives support scoped full-layout edits and result previews t
     const header = await client.callTool({
       name: "prepare_social_graphics_styles",
       arguments: {
-        generationId: project,
+        projectId: project,
         primaryFormat: "app_store_header",
         selectedScreenshotPaths: ["one.png"],
       },

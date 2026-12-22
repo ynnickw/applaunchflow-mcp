@@ -2,41 +2,54 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createAppLaunchFlowServer } from "./index.js";
-import { LAYOUT_RESULT_URI } from "./ui/layout-result.js";
 
-test("social reads and saves stay quiet and only explicit preview renders signed layouts", async (t) => {
+test("social graphics design sessions edit and save formats through the canonical workflow", async (t) => {
   const projectId = "00000000-0000-4000-8000-000000000001";
   const variantId = "00000000-0000-4000-8000-000000000002";
+  const revisions = new Map<string, unknown>();
   const layout = {
-    screens: [{ id: "saved" }],
-    image: "https://example.com/private-signed-image",
+    template: "social-clean",
+    canvasWidth: 1200,
+    canvasHeight: 630,
+    backgroundColor: "#111111",
+    screens: [
+      {
+        id: "saved",
+        index: 0,
+        screenType: 0,
+        screenshots: [],
+        texts: [],
+      },
+    ],
   };
-  let previewFails = false;
   let saves = 0;
   t.mock.method(
     globalThis,
     "fetch",
     async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(String(input));
-      if (init?.method === "POST") {
-        assert.equal(
-          new Headers(init.headers).get("X-AppLaunchFlow-Frame-Policy"),
-          "modern",
-        );
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (url.pathname === "/api/v1/designs/revisions") {
+        const key = `${body.sessionId}:${body.revision}`;
+        if ("snapshot" in body) {
+          revisions.set(key, body.snapshot);
+          return Response.json({ saved: true });
+        }
+        return Response.json({ snapshot: revisions.get(key) });
+      }
+      if (init?.method === "POST" && url.pathname === "/api/v1/graphics/format") {
+        assert.equal(new Headers(init.headers).get("X-AppLaunchFlow-Frame-Policy"), "modern");
         saves++;
         return Response.json({ success: true, variantId });
       }
-      if (previewFails)
-        return Response.json({ error: "unavailable" }, { status: 403 });
-      assert.equal(url.pathname, "/api/v1/graphics");
-      return Response.json({
-        variantId,
-        language: "de",
-        graphics: [
-          { format: "og", layout },
-          { format: "instagram_story", layout },
-        ],
-      });
+      if (url.pathname === "/api/v1/graphics") {
+        return Response.json({
+          variantId,
+          language: "de",
+          graphics: [{ format: "og", layout }],
+        });
+      }
+      return Response.json({ ok: true });
     },
   );
   const server = createAppLaunchFlowServer({
@@ -48,92 +61,47 @@ test("social reads and saves stay quiet and only explicit preview renders signed
   await server.connect(st);
   await client.connect(ct);
   try {
-    const listed = await client.listTools();
-    assert.equal(
-      listed.tools.find((t) => t.name === "get_layout")?._meta?.ui,
-      undefined,
-    );
-    for (const name of ["save_layout", "transform_layout"])
-      assert.equal(
-        listed.tools.find((t) => t.name === name)?._meta?.ui,
-        undefined,
-      );
-    for (const name of [
-      "get_graphics",
-      "get_graphics_format",
-      "save_graphics",
-      "save_graphics_format",
-      "transform_graphics",
-    ]) {
-      assert.equal(
-        listed.tools.find((t) => t.name === name)?._meta?.ui,
-        undefined,
-      );
-    }
-    assert.equal(
-      (
-        listed.tools.find((t) => t.name === "preview_graphics")?._meta
-          ?.ui as any
-      ).resourceUri,
-      LAYOUT_RESULT_URI,
-    );
-    const readAll = await client.callTool({
-      name: "get_graphics",
-      arguments: { generationId: projectId, variantId },
-    });
-    assert.equal(readAll._meta?.layoutResult, undefined);
-    const readOne = await client.callTool({
-      name: "get_graphics_format",
-      arguments: { generationId: projectId, variantId, format: "og" },
-    });
-    assert.equal(readOne._meta?.layoutResult, undefined);
-    const preview = await client.callTool({
-      name: "preview_graphics",
-      arguments: { generationId: projectId, variantId, format: "og" },
-    });
-    assert.equal((preview._meta?.layoutResult as any)?.mode, "current");
-    assert.deepEqual(
-      Object.keys((preview._meta?.layoutResult as any)?.layouts ?? {}),
-      ["og"],
-    );
-    const single = await client.callTool({
-      name: "save_graphics_format",
+    const opened: any = await client.callTool({
+      name: "open_design",
       arguments: {
-        generationId: projectId,
+        projectId,
+        kind: "graphics",
         variantId,
+        language: "de",
         format: "og",
-        layout: { screens: [] },
       },
     });
-    assert.equal(single.isError, undefined);
-    assert.equal(single._meta?.layoutResult, undefined);
-    assert.doesNotMatch(
-      JSON.stringify(single.structuredContent) + JSON.stringify(single.content),
-      /private-signed-image/,
-    );
-    const args = {
-      generationId: projectId,
-      variantId,
-      socialTemplateId: "social-bold",
-      socialPrimaryFormat: "instagram_story",
-      graphics: [
-        { format: "og", layout: {} },
-        { format: "instagram_story", layout: {} },
-      ],
-    };
-    const full = await client.callTool({
-      name: "save_graphics",
-      arguments: args,
+    assert.equal(opened.isError, undefined);
+    const { sessionId, revision } = opened.structuredContent.data;
+    const edited: any = await client.callTool({
+      name: "edit_design",
+      arguments: {
+        projectId,
+        sessionId,
+        revision,
+        preview: "none",
+        operations: [
+          {
+            action: "update_screen",
+            screens: [0],
+            changes: { backgroundColor: "#222222" },
+          },
+        ],
+      },
     });
-    assert.equal(full._meta?.layoutResult, undefined);
-    previewFails = true;
-    const failedPreview = await client.callTool({
-      name: "save_graphics",
-      arguments: args,
+    assert.equal(edited.isError, undefined);
+    const saved: any = await client.callTool({
+      name: "save_design",
+      arguments: {
+        projectId,
+        sessionId,
+        revision: edited.structuredContent.data.revision,
+        target: opened.structuredContent.data.target,
+      },
     });
-    assert.equal(failedPreview.isError, undefined);
-    assert.equal(failedPreview._meta?.layoutResult, undefined);
-    assert.equal(saves, 3);
+    assert.equal(saved.isError, undefined);
+    assert.match(saved.structuredContent.data.editorUrl, /format=og/);
+    assert.equal(saves, 1);
   } finally {
     await client.close();
     await server.close();

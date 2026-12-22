@@ -5,7 +5,13 @@ import { createAppLaunchFlowServer } from "./index.js";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
 const variantId = "00000000-0000-4000-8000-000000000002";
-const layout = { template: "social-clean", canvasWidth: 3840, canvasHeight: 1646, screens: [{ id: "s" }] };
+const layout = {
+  template: "social-clean",
+  canvasWidth: 3840,
+  canvasHeight: 1646,
+  backgroundColor: "#111111",
+  screens: [{ id: "s", index: 0, screenType: 0, screenshots: [], texts: [] }],
+};
 
 type Call = { method: string; path: string; query: Record<string, string>; body?: any };
 
@@ -39,46 +45,7 @@ async function withServer(
   }
 }
 
-test("graphics reads are language-scoped, flag derived formats and bind the receipt to the language", async (t) => {
-  await withServer(
-    t,
-    (call) =>
-      call.method === "GET"
-        ? Response.json({ variantId, language: "de", graphics: [{ format: "app_store_header", layout }], derivedFormats: ["app_store_header"] })
-        : Response.json({ success: true, variantId }),
-    async (client, calls) => {
-      const read = await client.callTool({
-        name: "preview_graphics",
-        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", review: true },
-      });
-      assert.equal(read.isError, undefined);
-      const review = (read.structuredContent as any).data.review;
-      assert.equal(review.projectId, projectId);
-      assert.equal(review.waitForPreview, true);
-      assert.equal((read._meta?.layoutResult as any).previewReview.snapshotId, review.snapshotId);
-      assert.deepEqual(calls[0].query, { projectId, variantId, format: "app_store_header", language: "de" });
-      assert.equal((read.structuredContent as any).data.derived, true);
-      assert.match(JSON.stringify(read.content), /never saved on this variant/);
-
-      const otherLanguage = await client.callTool({
-        name: "save_graphics_format",
-        arguments: { generationId: projectId, variantId, format: "app_store_header", layout },
-      });
-      assert.equal(otherLanguage.isError, true, "a German read does not unlock a source-language save");
-
-      const saved = await client.callTool({
-        name: "save_graphics_format",
-        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", layout },
-      });
-      assert.equal(saved.isError, undefined);
-      const post = calls.find((call) => call.method === "POST")!;
-      assert.equal(post.path, "/api/v1/graphics/format");
-      assert.equal(post.body.language, "de");
-    },
-  );
-});
-
-test("transform_graphics posts multi-format operations and returns a summary without layouts", async (t) => {
+test("sync_design syncs social graphics formats and validates scope", async (t) => {
   await withServer(
     t,
     () =>
@@ -96,22 +63,25 @@ test("transform_graphics posts multi-format operations and returns a summary wit
         ],
       }),
     async (client, calls) => {
-      const invalid = await client.callTool({ name: "transform_graphics", arguments: { generationId: projectId } });
+      const invalid = await client.callTool({
+        name: "sync_design",
+        arguments: { action: "sync_graphics_formats", projectId },
+      });
       assert.equal(invalid.isError, true);
       assert.equal(calls.length, 0);
 
-      for (const scope of [{ format: "x_post" }, { formats: [] }, { formats: ["og"] }, { formats: ["x_post", "x_post"] }]) {
+      for (const scope of [{ formats: [] }, { formats: ["og"] }, { formats: ["x_post", "x_post"] }]) {
         const unsafe = await client.callTool({
-          name: "transform_graphics",
-          arguments: { generationId: projectId, variantId, syncFrom: "og", ...scope },
+          name: "sync_design",
+          arguments: { action: "sync_graphics_formats", projectId, variantId, syncFrom: "og", ...scope },
         });
         assert.equal(unsafe.isError, true, JSON.stringify(scope));
         assert.equal(calls.length, 0);
       }
 
       const result = await client.callTool({
-        name: "transform_graphics",
-        arguments: { generationId: projectId, variantId, syncFrom: "og", formats: ["x_post"] },
+        name: "sync_design",
+        arguments: { action: "sync_graphics_formats", projectId, variantId, syncFrom: "og", formats: ["x_post"] },
       });
       assert.equal(result.isError, undefined);
       assert.equal(calls[0].path, "/api/v1/graphics/transform");
@@ -120,7 +90,6 @@ test("transform_graphics posts multi-format operations and returns a summary wit
       const data = (result.structuredContent as any).data;
       assert.equal(data.graphics, undefined);
       assert.deepEqual(data.updatedFormats, ["og", "x_post"]);
-      assert.equal(result._meta?.layoutResult, undefined);
       assert.match(data.editorUrl, /format=og/);
     },
   );
@@ -158,7 +127,7 @@ test("render_graphics returns inline previews and delivery URLs", async (t) => {
     async (client, calls) => {
       const preview = await client.callTool({
         name: "render_graphics",
-        arguments: { generationId: projectId, formats: ["app_store_header"] },
+        arguments: { projectId, formats: ["app_store_header"] },
       });
       assert.equal(preview.isError, undefined);
       assert.equal(calls[0].path, "/api/v1/graphics/preview");
@@ -168,7 +137,7 @@ test("render_graphics returns inline previews and delivery URLs", async (t) => {
 
       const exported = await client.callTool({
         name: "render_graphics",
-        arguments: { generationId: projectId, formats: ["app_store_header"], languages: ["en"], mode: "export" },
+        arguments: { projectId, formats: ["app_store_header"], languages: ["en"], mode: "export" },
       });
       assert.equal(calls.find((call) => call.path === "/api/v1/graphics/export")?.body.languages[0], "en");
       const text = (exported.content as any[])[0].text as string;
@@ -188,11 +157,28 @@ test("translation, language listing and settings tools call their v1 operations"
           : { success: true, variantId, results: [] },
       ),
     async (client, calls) => {
-      await client.callTool({ name: "translate_graphics", arguments: { generationId: projectId, targetLanguages: ["de"] } });
-      await client.callTool({ name: "list_graphics_translations", arguments: { generationId: projectId } });
-      const missing = await client.callTool({ name: "update_graphics_settings", arguments: { generationId: projectId } });
+      await client.callTool({
+        name: "translate_content",
+        arguments: { target: "graphics", projectId, targetLanguages: ["de"] },
+      });
+      await client.callTool({
+        name: "list_translations",
+        arguments: { target: "graphics", projectId },
+      });
+      const missing = await client.callTool({
+        name: "sync_design",
+        arguments: { action: "update_graphics_settings", projectId },
+      });
       assert.equal(missing.isError, true);
-      await client.callTool({ name: "update_graphics_settings", arguments: { generationId: projectId, platform: "android", primaryFormat: "app_store_header" } });
+      await client.callTool({
+        name: "sync_design",
+        arguments: {
+          action: "update_graphics_settings",
+          projectId,
+          platform: "android",
+          primaryFormat: "app_store_header",
+        },
+      });
       assert.deepEqual(
         calls.map((call) => `${call.method} ${call.path}`),
         ["POST /api/v1/graphics/translate", "GET /api/v1/graphics/translations", "POST /api/v1/graphics/settings"],
@@ -226,57 +212,6 @@ test("browse_social_templates returns template names and format export rules", a
       assert.deepEqual(data.templates, [{ id: "social-clean", name: "Clean", description: "Minimal" }]);
       assert.equal(data.formats[0].opaqueExport, "png");
       assert.match(JSON.stringify(result.content), /app_store_header 3840x1646 PNG only, no alpha/);
-    },
-  );
-});
-
-test("widgetless graphics preview preserves the editing receipt and selected format", async (t) => {
-  const token = "A".repeat(43);
-  await withServer(
-    t,
-    (call) => {
-      assert.equal(call.query.browserPreview, "true");
-      return Response.json({
-        variantId,
-        language: "de",
-        graphics: [{ format: "app_store_header", layout }],
-        browserPreview: {
-          token,
-          expiresAt: new Date(Date.now() + 300000).toISOString(),
-        },
-      });
-    },
-    async (client, calls) => {
-      const args = {
-        generationId: projectId,
-        variantId,
-        language: "de",
-        format: "app_store_header",
-        browserPreview: true,
-      };
-      assert.equal(
-        (
-          await client.callTool({
-            name: "get_graphics_format",
-            arguments: { ...args, review: true },
-          })
-        ).isError,
-        true,
-      );
-      assert.equal(calls.length, 0);
-      const result = await client.callTool({
-        name: "get_graphics_format",
-        arguments: args,
-      });
-      const data = (result.structuredContent as any).data;
-      assert.equal(
-        data.previewUrl,
-        "https://dashboard.applaunchflow.com/mcp-assets/layout-result.html#preview=" +
-          token,
-      );
-      assert.equal(data.readBeforeEditSatisfied, true);
-      assert.equal(data.browserPreview, undefined);
-      assert.equal(result._meta?.layoutResult, undefined);
     },
   );
 });

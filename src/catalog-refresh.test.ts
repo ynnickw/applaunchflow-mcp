@@ -34,7 +34,7 @@ test("legacy draft sizing is ignored without retargeting current previews or wri
   };
   assert.deepEqual(
     normalizePreviewCall(call("preview_layout", { ...draft, maxEdge: 1400 })),
-    call("preview_layout", draft),
+    call("preview_screenshot_set", draft),
   );
   for (const request of [
     call("preview_layout", { projectId: "p", maxEdge: 256 }),

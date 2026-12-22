@@ -4,13 +4,9 @@ import { ToolInputError } from "../telemetry.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import {
-  createHostedReadReceipt,
-  createReadReceiptStore,
   fail,
-  hostedMcpEnabled,
   ok,
   startProgressHeartbeat,
-  verifyHostedReadReceipt,
 } from "./utils.js";
 import {
   createPromoVideoPickerResult,
@@ -20,34 +16,13 @@ import {
 import { pickerToolMeta } from "../ui/picker-resource.js";
 import { buildPromoVideoDashboardUrl } from "../promo-video-urls.js";
 
-const promoReceiptKey = (
-  generationId: string,
-  variantId?: string,
-  language?: string,
-) =>
-  [
-    "promo-video",
-    generationId,
-    variantId || "active",
-    language || "source",
-  ].join("::");
-
-const promoReceiptScope = (
-  generationId: string,
-  variantId?: string,
-  language?: string,
-) => ({
-  generationId,
-  variantId: `${variantId || "active"}@${language || "source"}`,
-});
-
 const languageField = z
   .string()
   .trim()
   .min(2)
   .max(16)
   .describe(
-    "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages.",
+    "Language code of the promo-video translation (e.g. 'de'). Omit for the source language.",
   );
 
 export const PROMO_EXPORT_SIZES = {
@@ -126,7 +101,6 @@ export function registerPromoVideoTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
-  const promoVideoReadReceipts = createReadReceiptStore();
   function prepared(
     {
       projectId,
@@ -150,7 +124,7 @@ export function registerPromoVideoTools(
     {
       title: "Generate Promo Video",
       description:
-        "Starts or reuses background preparation of three transient promo-video scene/config candidates without displaying a widget. Returns a preparation job or ready candidate key. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.",
+        "Starts or reuses background preparation of three transient promo-video scene/config candidates without displaying a widget. Returns a preparation job or a ready candidate key for the picker. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.",
       inputSchema: z.object({
         projectId: z.string().uuid().describe("Project / generation UUID."),
         message: z
@@ -172,7 +146,7 @@ export function registerPromoVideoTools(
           .max(10)
           .optional()
           .describe(
-            "Optional project-relative screenshot paths (1–10) from list_source_screenshots, in story order. They must match deviceType (phone → mobile/…, tablet → tablet/…, desktop → desktop/…).",
+            "Optional project-relative screenshot paths (1–10) from list_media kind source_screenshots, in story order. They must match deviceType (phone → mobile/…, tablet → tablet/…, desktop → desktop/…).",
           ),
         deviceType: z
           .enum(["phone", "tablet", "desktop"])
@@ -297,7 +271,7 @@ export function registerPromoVideoTools(
     {
       title: "Get Promo Video",
       description:
-        "Returns a saved promo-video configuration, source/available languages and a same-target editing read receipt. Transition names are normalized to content-motion semantics. Reading a translation does not change it.",
+        "Returns a saved promo-video configuration with its source and available languages. Transition names are normalized to content-motion semantics. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid().describe("Project / generation UUID."),
         variantId: z.string().uuid().optional(),
@@ -315,15 +289,6 @@ export function registerPromoVideoTools(
           generationId,
           variantId,
         });
-        promoVideoReadReceipts.record(
-          promoReceiptScope(generationId, variantId, language),
-        );
-        const readReceipt = hostedMcpEnabled()
-          ? createHostedReadReceipt(
-              promoReceiptKey(generationId, variantId, language),
-              client.credentials.token,
-            )
-          : undefined;
         const { project, ...rest } = result ?? {};
         const config = project?.remotion_code ?? rest.config ?? null;
         return ok(
@@ -338,118 +303,11 @@ export function registerPromoVideoTools(
                 }
               : null,
             editorUrl,
-            readBeforeEditSatisfied: true,
-            readReceipt,
           },
           config
-            ? "Fetched promo video. Edit `config` and pass it with readReceipt to update_promo_video; do not display the receipt to the user."
-            : "No promo video saved for this variant/language yet. Use generate_promo_video (or translate_promo_video for a new language).",
+            ? "Fetched promo video. Editing requires an authoring connection."
+            : "No promo video is saved for this variant and language.",
         );
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
-
-  server.registerTool(
-    "update_promo_video",
-    {
-      title: "Update Promo Video",
-      description:
-        "Replaces a complete saved promo-video configuration for one variant/language. Hosted edits require a fresh same-target read receipt. Renderer-schema errors reject the entire update; missing editor defaults and derived values are reported. Device-model changes update the frame; music changes reset track start without re-cutting scenes. appName changes fallback copy; projectName renames the project.",
-      inputSchema: z.object({
-        projectId: z.string().uuid(),
-        variantId: z.string().uuid().optional(),
-        language: languageField.optional(),
-        config: z
-          .record(z.string(), z.any())
-          .describe(
-            "Full Remotion VideoConfig: the `config` from get_promo_video, mutated. " +
-              "theme (colors + typography) and scenes (≥1 visible; discriminated on `type`: hook | feature | text-only | closeup | multi-phone | cta, each with its `content` shape). " +
-              "Any scene may set `hidden: true` (kept and editable, excluded from playback/export/duration). " +
-              'Coordinates are percentages of the frame (0-100), never pixels. Keep `transitionNaming: "content-motion"`.',
-          ),
-        appName: z
-          .string()
-          .optional()
-          .describe(
-            "App name shown by hook/CTA scenes that leave appName null.",
-          ),
-        projectName: z
-          .string()
-          .optional()
-          .describe(
-            "Renames the whole project (all content types). Omit unless asked.",
-          ),
-        readReceipt: z
-          .string()
-          .optional()
-          .describe(
-            "Hosted connector only: pass the readReceipt returned by the immediately preceding get_promo_video call.",
-          ),
-      }),
-    },
-    async (args) => {
-      try {
-        const receiptScope = promoReceiptScope(
-          args.projectId,
-          args.variantId,
-          args.language,
-        );
-
-        const hasReceipt = hostedMcpEnabled()
-          ? verifyHostedReadReceipt(
-              args.readReceipt,
-              promoReceiptKey(args.projectId, args.variantId, args.language),
-              client.credentials.token,
-            )
-          : promoVideoReadReceipts.has(receiptScope);
-        if (!hasReceipt) {
-          return fail(
-            new ToolInputError(
-              "READ_BEFORE_EDIT_REQUIRED",
-              "Call get_promo_video first for this project/variant/language before update_promo_video. Direct editing is locked until the current state has been read.",
-            ),
-          );
-        }
-
-        const { readReceipt: _readReceipt, ...updateArgs } = args;
-        const result = await client.updatePromoVideo(updateArgs);
-        promoVideoReadReceipts.consume(receiptScope);
-
-        const editorUrl = buildPromoVideoDashboardUrl(client, {
-          generationId: args.projectId,
-          variantId: args.variantId,
-        });
-        const filled: string[] = result?.filledDefaults ?? [];
-        const derived: string[] = result?.derived ?? [];
-        return {
-          content: [
-            {
-              type: "text" as const,
-              text: [
-                "Updated promo video.",
-                `Editor URL (already open — do NOT run \`open\` again): ${editorUrl}`,
-                ...(filled.length
-                  ? [`Filled editor defaults: ${filled.join(", ")}`]
-                  : []),
-                ...(derived.length ? [`Derived: ${derived.join(", ")}`] : []),
-                "Use review_promo_video for a local frame strip. This update consumed the current read receipt. Call get_promo_video again before the next direct edit.",
-              ].join("\n"),
-            },
-          ],
-          structuredContent: {
-            success: true,
-            data: {
-              durationInFrames: result?.durationInFrames,
-              filledDefaults: filled,
-              derived,
-              editorUrl,
-              nextEditRequiresFreshRead: true,
-            },
-            message: "Updated promo video",
-          },
-        };
       } catch (error) {
         return fail(error);
       }
@@ -650,7 +508,7 @@ export function registerPromoVideoTools(
             : {}),
         },
         (plan
-          ? "Unsaved motion proposal. Review it before applying. Preserve media and use get_promo_video for a fresh receipt before an authorized update_promo_video. "
+          ? "Unsaved motion proposal. Review it before applying. Apply it with open_design kind video, edit_design and save_design. "
           : "Saved video review. ") +
           "Call view_review_snapshot now with the review object below as its arguments. It waits for the widget to render the requested frames locally. Inspect the PNG for cropping, readability, overlap and abrupt changes. Assess only the sampled frames. If no image arrives, report that limitation. No export or server render was requested.",
       );
@@ -807,7 +665,7 @@ export function registerPromoVideoTools(
         const exportId = result?.exportJobId ?? result?.jobId;
         return ok(
           { exportId, status: result?.status ?? "queued", options },
-          `Export queued (${options.category} ${options.size}, ${options.format} ${options.quality}). Poll get_promo_video_export with exportId.`,
+          `Export queued (${options.category} ${options.size}, ${options.format} ${options.quality}). Poll inspect_jobs kind promo_export with exportId.`,
         );
       } catch (error) {
         if (error instanceof Error && /under 30 seconds/i.test(error.message)) {

@@ -193,11 +193,6 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
     "contentType": {
       "type": "string",
       "enum": [
@@ -210,7 +205,6 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -221,9 +215,14 @@ Input schema:
 }
 ```
 
-## create_variant
+## manage_variant
 
-Creates an empty variant in the selected project and counts against the per-project, per-content-type limit (2 on Free, 30 on Unlimited or an active Launch Provide). The first variant for a content type becomes active automatically. Later variants are created inactive. Use this when the user wants an empty starting point.
+Create, copy, rename, activate or delete a variant. Choose action (* = required):
+- create: Creates an empty variant. It opens as a blank canvas. The first variant of a content type becomes active, later ones stay inactive. Counts against the per-type limit (2 on Free, 30 on Unlimited or an active Launch Provide). Fields: contentType*, label, setActive, projectId*.
+- duplicate: Copies a variant's saved content and translations into a new inactive variant. Counts against the same limit. Fields: variantId*.
+- rename: Change only a variant label in the specified project and content type. Preserves its content, translations and active selection. Fields: projectId*, contentType*, variantId*, label*.
+- set_active: Sets the project's active variant for the specified content type. Does not delete or rewrite the other variants. Fields: projectId*, contentType*, variantId*.
+- delete: Permanently deletes the specified variant and all of its content and translations. Cannot be undone. Deleting the active variant promotes the newest remaining variant, which is returned as promotedVariant. Fields: projectId*, contentType*, variantId*, confirm*.
 
 Input schema:
 
@@ -231,10 +230,15 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+    "action": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "create",
+        "duplicate",
+        "rename",
+        "set_active",
+        "delete"
+      ]
     },
     "contentType": {
       "type": "string",
@@ -251,123 +255,28 @@ Input schema:
       "type": "string"
     },
     "setActive": {
-      "description": "Not supported: an empty active variant would replace what the hub shows and what render_screenshots exports. Fill the variant, then call set_active_variant.",
+      "description": "Not supported: an empty active variant would replace what the hub shows and what render_screenshots exports. Fill the variant, then activate it with action set_active.",
       "type": "boolean"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project id (list_projects/get_project); design tools call it generationId.",
       "type": "string",
       "format": "uuid"
-    }
-  },
-  "required": [
-    "contentType"
-  ]
-}
-```
-
-## duplicate_variant
-
-Copies a variant's saved content and translations into a new inactive variant with a copy label. Preserves the original and counts against the per-project, per-content-type limit (2 on Free, 30 on Unlimited or an active Launch Provide). Returns the copy and editor link.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "variantId"
-  ]
-}
-```
-
-## set_active_variant
-
-Sets the project's active variant for the specified content type. Does not delete or rewrite the other variants.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Project id (list_projects/get_project); design tools call it generationId."
-    },
-    "contentType": {
-      "type": "string",
-      "enum": [
-        "screenshots",
-        "socialGraphics",
-        "promoVideo",
-        "asoCopy",
-        "website",
-        "appIcon"
-      ]
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "projectId",
-    "contentType",
-    "variantId"
-  ]
-}
-```
-
-## delete_variant
-
-Permanently deletes the specified variant and all of its content and translations. Cannot be undone. Deleting the active variant promotes the newest remaining variant, which is returned as promotedVariant.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Project id (list_projects/get_project); design tools call it generationId."
-    },
-    "contentType": {
-      "type": "string",
-      "enum": [
-        "screenshots",
-        "socialGraphics",
-        "promoVideo",
-        "asoCopy",
-        "website",
-        "appIcon"
-      ]
     },
     "variantId": {
       "type": "string",
       "format": "uuid"
     },
     "confirm": {
+      "description": "Must be true: confirms the user explicitly asked to delete this variant.",
       "type": "boolean",
-      "const": true,
-      "description": "Must be true: confirms the user explicitly asked to delete this variant."
+      "const": true
     }
   },
   "required": [
-    "projectId",
-    "contentType",
-    "variantId",
-    "confirm"
-  ]
+    "action"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -404,50 +313,5 @@ Input schema:
       "format": "uuid"
     }
   }
-}
-```
-
-## rename_variant
-
-Change only a variant label in the specified project and content type. Preserves its content, translations and active selection.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Project id (list_projects/get_project); design tools call it generationId."
-    },
-    "contentType": {
-      "type": "string",
-      "enum": [
-        "screenshots",
-        "socialGraphics",
-        "promoVideo",
-        "asoCopy",
-        "website",
-        "appIcon"
-      ]
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "label": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    }
-  },
-  "required": [
-    "projectId",
-    "contentType",
-    "variantId",
-    "label"
-  ]
 }
 ```

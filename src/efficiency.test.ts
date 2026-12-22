@@ -76,10 +76,10 @@ test("tools/list strips Zod UUID regexes and $schema URIs while keeping strict r
 
     const compose = tools.find((tool) => tool.name === "compose_screenshot_layout")!;
     const preview = tools.find((tool) => tool.name === "preview_screenshot_set")!;
-    const draft = tools.find((tool) => tool.name === "screenshot_draft")!;
-    assert.ok(JSON.stringify(compose.inputSchema).length > 5000);
+    const prepareStore = tools.find((tool) => tool.name === "prepare_store_change")!;
+    assert.ok(JSON.stringify(compose.inputSchema).length < 5000);
     assert.ok(JSON.stringify(preview.inputSchema).length < 3000);
-    assert.ok(JSON.stringify(draft.inputSchema).length < 2500);
+    assert.ok(JSON.stringify(prepareStore.inputSchema).length < 2000);
   } finally {
     await client.close();
     await server.close();
@@ -144,21 +144,9 @@ test("get_layout filters device layouts when devices is provided and get_release
   await server.connect(st);
   await client.connect(ct);
   try {
-    const filtered = (await client.callTool({
-      name: "get_layout",
-      arguments: {
-        generationId: projectId,
-        language: "en",
-        devices: ["mobile"],
-      },
-    })) as { structuredContent: { data: { layout: Record<string, unknown> } } };
-    assert.ok(filtered.structuredContent.data.layout.mobile_layout);
-    assert.equal(filtered.structuredContent.data.layout.tablet_layout, undefined);
-    assert.equal(filtered.structuredContent.data.layout.desktop_layout, undefined);
-
     const rendered = (await client.callTool({
-      name: "get_release_render",
-      arguments: { renderId, waitSeconds: 5 },
+      name: "inspect_jobs",
+      arguments: { kind: "render", renderId, waitSeconds: 5 },
     })) as {
       structuredContent: {
         data: { status: string; manifest?: unknown; download?: unknown };

@@ -188,7 +188,7 @@ export function registerDeviceVideoTools(
         });
         return ok(
           { projectId: args.projectId, variantId, durationInFrames, editorUrl },
-          "Created a device-only video. Use get_promo_video to read the saved configuration.",
+          "Created a device-only video. Open it with open_design kind video to edit it.",
         );
       } catch (error) {
         return fail(error);

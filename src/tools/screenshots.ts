@@ -34,7 +34,7 @@ export function registerScreenshotTools(
             message: "Screenshot paths must be unique",
           })
           .describe(
-            "3-7 unique project-relative paths from list_source_screenshots, in the desired story order.",
+            "3-7 unique project-relative paths from list_media kind source_screenshots, in the desired story order.",
           ),
         deviceType: z
           .enum(["phone", "tablet", "desktop"])
@@ -241,7 +241,7 @@ export function registerScreenshotTools(
         path: z
           .string()
           .describe(
-            "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_source_screenshots, list_assets, or the layout's screenshot.path field.",
+            "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_media, or a design's screenshot.path field.",
           ),
       }),
     },

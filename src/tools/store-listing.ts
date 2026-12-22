@@ -76,7 +76,7 @@ export function mergeStoreListing(
       if (!existing[language]) {
         throw new ToolInputError(
           "INVALID_TOOL_INPUT",
-          `No ${language} translation exists yet. Create it with translate_store_listing, then edit it.`,
+          `No ${language} translation exists yet. Create it with translate_content target store_listing, then edit it.`,
         );
       }
       existing[language] = { ...existing[language], ...patch };
@@ -231,7 +231,7 @@ export function registerStoreListingTools(
         if (!current?.asoCopy) {
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            "This project has no store listing text yet. Call generate_store_listing first.",
+            "This project has no store listing text yet. Call manage_store_listing action generate first.",
           );
         }
         const { asoCopy, confirmedWhatsNewLanguages } = mergeStoreListing(

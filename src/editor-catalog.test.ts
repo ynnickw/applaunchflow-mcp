@@ -15,7 +15,7 @@ test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 
   assert.equal(overview.summary.handheldOrientedVariants, 200);
   assert.equal(overview.summary.vectorDesignElements, 182);
   assert.equal(overview.summary.curatedIllustrationElements, 31);
-  assert.equal(overview.summary.socialProofPresentations, 6);
+  assert.equal(overview.summary.socialProofPresentations, 9);
   assert.equal(overview.summary.visualContactSheets, 14);
 
   const handheldIphone = queryEditorCatalog({
@@ -53,7 +53,7 @@ test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 
   assert.ok(d3.placementRecipes.length >= 7);
 
   const proof = queryEditorCatalog({ section: "social_proof" }) as any;
-  assert.equal(proof.presentations.length, 6);
+  assert.equal(proof.presentations.length, 9);
 
   const settings = queryEditorCatalog({ section: "settings_and_backgrounds" }) as any;
   assert.equal(settings.customPhoneFormats.length, 8);
@@ -92,8 +92,8 @@ test("preview_editor_catalog fetches contact sheets and mirrored handheld thumbn
   await client.connect(clientTransport);
   try {
     const sheetResult: any = await client.callTool({
-      name: "preview_editor_catalog",
-      arguments: { sheet: "handheld-iphone-normal" },
+      name: "editor_catalog",
+      arguments: { mode: "preview", sheet: "handheld-iphone-normal" },
     });
     assert.equal(sheetResult.isError, undefined);
     assert.equal(sheetResult.content[0].type, "image");
@@ -102,8 +102,8 @@ test("preview_editor_catalog fetches contact sheets and mirrored handheld thumbn
     assert.match(sheetResult.content[1].text, /iPhone Handheld Poses/);
 
     const singleResult: any = await client.callTool({
-      name: "preview_editor_catalog",
-      arguments: { handheldVariant: "handheld-ymsc3k-mirrored" },
+      name: "editor_catalog",
+      arguments: { mode: "preview", handheldVariant: "handheld-ymsc3k-mirrored" },
     });
     assert.equal(singleResult.isError, undefined);
     assert.equal(singleResult.content[0].type, "image");
@@ -112,8 +112,9 @@ test("preview_editor_catalog fetches contact sheets and mirrored handheld thumbn
     assert.match(singleResult.content[1].text, /Pose 12.*mirrored/);
 
     const invalidBoth: any = await client.callTool({
-      name: "preview_editor_catalog",
+      name: "editor_catalog",
       arguments: {
+        mode: "preview",
         sheet: "handheld-iphone-normal",
         handheldVariant: "handheld-ymsc3k",
       },
@@ -121,8 +122,8 @@ test("preview_editor_catalog fetches contact sheets and mirrored handheld thumbn
     assert.equal(invalidBoth.isError, true);
 
     const invalidVariant: any = await client.callTool({
-      name: "preview_editor_catalog",
-      arguments: { handheldVariant: "handheld-../../etc/passwd" },
+      name: "editor_catalog",
+      arguments: { mode: "preview", handheldVariant: "handheld-../../etc/passwd" },
     });
     assert.equal(invalidVariant.isError, true);
 

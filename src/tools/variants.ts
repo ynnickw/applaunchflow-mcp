@@ -112,7 +112,7 @@ export function registerVariantTools(
           .boolean()
           .optional()
           .describe(
-            "Not supported: an empty active variant would replace what the hub shows and what render_screenshots exports. Fill the variant, then call set_active_variant.",
+            "Not supported: an empty active variant would replace what the hub shows and what render_screenshots exports. Fill the variant, then activate it with action set_active.",
           ),
       }),
     },
@@ -121,7 +121,7 @@ export function registerVariantTools(
         if (args.setActive) {
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            "create_variant creates an empty variant and cannot make it active. Create it without setActive, fill it, then call set_active_variant.",
+            "A new variant is empty and cannot be active yet. Create it without setActive, fill it, then activate it with action set_active.",
           );
         }
         const result = await client.createVariant({
@@ -156,7 +156,7 @@ export function registerVariantTools(
             note:
               result?.variant?.is_active === true
                 ? "This is the project's first variant of this type, so the dashboard made it active. It is empty until you save content into it."
-                : "Empty and inactive. Save content into it with its variantId, then call set_active_variant.",
+                : "Empty and inactive. Open it with open_design to fill it, then activate it with action set_active.",
           },
           "Created empty variant",
         );

@@ -33,43 +33,6 @@ const ctx = { mcpReq: {} };
 const text = (result: { content: Array<{ type: string; text?: string }> }) =>
   result.content.filter((c) => c.type === "text").map((c) => c.text).join("\n");
 
-test("transform_layout defaults to the phone layout and surfaces server warnings", async () => {
-  const bodies: Record<string, unknown>[] = [];
-  const tools = handlers(registerLayoutTools, {
-    getLayout: async () => ({ mobileLayout: { screens: [] } }),
-    transformLayout: async (body: Record<string, unknown>) => {
-      bodies.push(body);
-      return { success: true, warnings: ["phoneId has no visible effect"] };
-    },
-  });
-  const target = { generationId: project, language: "en" };
-  const operations = [
-    {
-      type: "update_node",
-      target: { nodeType: "layout" },
-      changes: { themeColors: { primary: "#111111" }, backgroundGradient: null },
-    },
-  ];
-  await tools.get_layout.handler(target, {});
-  const result = await tools.transform_layout.handler({ ...target, operations }, {});
-  assert.notEqual(result.isError, true);
-  assert.deepEqual(bodies[0].layouts, ["mobile"]);
-  assert.match(text(result), /Warnings: phoneId has no visible effect/);
-  assert.match(text(result), /preview_layout/);
-  await tools.get_layout.handler(target, {});
-  await tools.transform_layout.handler(
-    { ...target, layouts: ["mobile", "tablet"], operations },
-    {},
-  );
-  assert.deepEqual(bodies[1].layouts, ["mobile", "tablet"]);
-  await tools.get_layout.handler(target, {});
-  await tools.transform_layout.handler(
-    { ...target, formatId: "ios-6.5", operations },
-    {},
-  );
-  assert.equal("layouts" in bodies[2], false);
-});
-
 test("locale screenshots, layout sync and fonts call the dashboard operations", async () => {
   const calls: Array<[string, unknown]> = [];
   const tools = handlers(registerScreenshotExtraTools, {
@@ -270,50 +233,44 @@ test("device and transform resources match the editor contracts", () => {
   assert.ok(TRANSFORM_SCHEMA_RESOURCE.operations.includes("bring_to_front"));
 });
 
-test("an Android format edit identifies the saved preview even when private metadata is missing", async () => {
-  const target = { generationId: project, variantId: variant, language: "en" };
-  const formatId = "android-play-high";
-  const layout = { screens: [{ id: "one" }] };
-  for (const include of [true, false]) {
-    const tools = handlers(registerLayoutTools, {
-      getLayout: async () => ({ mobile_layout: layout }),
-      transformLayout: async () => ({
-        success: true, updatedScreens: [0],
-        ...(include ? { layoutResult: { revision: "1", layouts: { mobile: layout } } } : {}),
-      }),
-    });
-    await tools.get_layout.handler(target, {});
-    const edit = await tools.transform_layout.handler({ ...target, formatId, operations: [
-      { type: "update_node", target: {nodeType: "screenshot"}, changes: {"model3D.finish": "pixel-obsidian"} },
-    ] }, {});
-    assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: [0] });
-    assert.equal(edit._meta, undefined);
-  }
-});
-
-test("bulk format reset checks every language receipt before one request", async () => {
-  const bodies: any[] = [];
+test("reset_layout_format sends every language in one request and reports partial failures", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  let success = true;
   const tools = handlers(registerLayoutTools, {
-    getLayout: async () => ({ mobileLayout: { screens: [] } }),
-    transformLayout: async (body: unknown) => {
+    transformLayout: async (body: Record<string, unknown>) => {
       bodies.push(body);
-      return { success: true, results: [] };
+      return success
+        ? { success, results: [] }
+        : { success, errors: [{ language: "ml", error: "conflict" }] };
     },
   });
-  const target = { generationId: project, variantId: variant, language: "en" };
   const reset = {
-    ...target,
+    projectId: project,
+    variantId: variant,
     formatId: "android-play-high",
-    resetFormat: true,
-    operations: [],
-    atomic: false,
-    resetAlso: [{ language: "ml" }],
   };
-  await tools.get_layout.handler(target, {});
-  assert.equal((await tools.transform_layout.handler(reset, {})).isError, true);
-  assert.equal(bodies.length, 0);
-  await tools.get_layout.handler({ ...target, language: "ml" }, {});
-  await tools.transform_layout.handler(reset, {});
-  assert.equal(bodies.length, 1);
-  assert.deepEqual(bodies[0].resetAlso, ["ml"]);
+  const both = await tools.reset_layout_format.handler(
+    { ...reset, languages: ["en", "ml"] },
+    ctx,
+  );
+  assert.deepEqual(bodies[0], {
+    generationId: project,
+    variantId: variant,
+    formatId: "android-play-high",
+    language: "en",
+    resetFormat: true,
+    atomic: false,
+    operations: [],
+    resetAlso: ["ml"],
+  });
+  assert.match(text(both), /follows the main design again/);
+  success = false;
+  const partial = await tools.reset_layout_format.handler(
+    { ...reset, languages: ["en"] },
+    ctx,
+  );
+  assert.equal("resetAlso" in bodies[1], false);
+  assert.equal(partial.structuredContent.data.success, false);
+  assert.match(text(partial), /ml/);
+  assert.match(text(partial), /Check the result of each language/);
 });

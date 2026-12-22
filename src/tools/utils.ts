@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
   RequestOptions,
@@ -7,6 +7,7 @@ import type {
 import { AppLaunchFlowApiError } from "../client/api.js";
 import { requestErrorCategory } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
+import { currentToolNames } from "../tool-names.js";
 import { limitRecovery, type ExportTarget } from "./limit-recovery.js";
 
 // EXTERNAL(mcp-sdk): Bypass the SDK elicitation.url capability gate via protocol request() so clients that support URL elicitations at the protocol level still receive them.
@@ -94,29 +95,6 @@ export function startProgressHeartbeat(
   return () => clearInterval(interval);
 }
 
-export interface ReadReceiptStore {
-  record(args: { generationId: string; variantId?: string }): void;
-  has(args: { generationId: string; variantId?: string }): boolean;
-  consume(args: { generationId: string; variantId?: string }): void;
-}
-
-export function createReadReceiptStore(): ReadReceiptStore {
-  const receipts = new Set<string>();
-  const keyFor = (args: { generationId: string; variantId?: string }) =>
-    [args.generationId, args.variantId || "active"].join("::");
-  return {
-    record(args) {
-      receipts.add(keyFor(args));
-    },
-    has(args) {
-      return receipts.has(keyFor(args));
-    },
-    consume(args) {
-      receipts.delete(keyFor(args));
-    },
-  };
-}
-
 export type TemplateIdFilterResult =
   | { ok: true; filteredTemplateIds: string[] }
   | { ok: false; error: Error };
@@ -163,62 +141,6 @@ export function resolveRequestedTemplateIds(params: {
   }
 
   return { ok: true, filteredTemplateIds };
-}
-
-const READ_RECEIPT_TTL_MS = 10 * 60 * 1000;
-
-export function createHostedReadReceipt(
-  target: string,
-  bearerToken: string,
-  now = Date.now(),
-): string {
-  const payload = Buffer.from(
-    JSON.stringify({ target, issuedAt: now }),
-  ).toString("base64url");
-  const signature = createHmac("sha256", bearerToken)
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-export function verifyHostedReadReceipt(
-  receipt: string | undefined,
-  target: string,
-  bearerToken: string,
-  now = Date.now(),
-): boolean {
-  if (!receipt) return false;
-  const [payload, signature, extra] = receipt.split(".");
-  if (!payload || !signature || extra) return false;
-
-  const expected = createHmac("sha256", bearerToken)
-    .update(payload)
-    .digest("base64url");
-  const providedBuffer = Buffer.from(signature);
-  const expectedBuffer = Buffer.from(expected);
-  if (
-    providedBuffer.length !== expectedBuffer.length ||
-    !timingSafeEqual(providedBuffer, expectedBuffer)
-  ) {
-    return false;
-  }
-
-  try {
-    const decoded = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
-    ) as {
-      target?: unknown;
-      issuedAt?: unknown;
-    };
-    return (
-      decoded.target === target &&
-      typeof decoded.issuedAt === "number" &&
-      decoded.issuedAt <= now &&
-      now - decoded.issuedAt <= READ_RECEIPT_TTL_MS
-    );
-  } catch {
-    return false;
-  }
 }
 
 export function hostedMcpEnabled(): boolean {
@@ -302,7 +224,9 @@ export function fail(error: unknown, target?: ExportTarget) {
             error.body?.code ||
             `HTTP_${error.status}`,
           type: error.body?.error?.type || "server",
-          message: error.body?.error?.message || error.message,
+          message: currentToolNames(
+            error.body?.error?.message || error.message,
+          ),
           status: error.status,
           details: error.body,
           ...(issues ? { issues } : {}),
@@ -318,14 +242,19 @@ export function fail(error: unknown, target?: ExportTarget) {
                   ? "UPSTREAM_TIMEOUT"
                   : "UNKNOWN",
           type: error instanceof ToolInputError ? "validation" : "server",
-          message: error instanceof Error ? error.message : String(error),
+          message:
+            error instanceof z.ZodError
+              ? z.prettifyError(error)
+              : error instanceof Error
+                ? error.message
+                : String(error),
         };
 
   const text = issues?.length
     ? [
         normalized.message,
         "Issues:",
-        ...issues.map(formatValidationIssue),
+        ...issues.map((issue) => currentToolNames(formatValidationIssue(issue))),
       ].join("\n")
     : recovery
       ? `${normalized.message}\n${recovery.guidance}`

@@ -25,7 +25,7 @@ export function previewAdvice(r: Result) {
     );
   }
   if (r.reason === "font_unavailable")
-    return "Check the design fonts and retry the preview.";
+    return "A font of this design could not be loaded, so nothing was drawn. Retry once. If it fails again, use a built-in family such as Poppins, Inter or Montserrat, or upload the font file under a new family name.";
   return "Preview failed. Retry only the preview with fewer screens or inspect the assets.";
 }
 export async function renderDraft(

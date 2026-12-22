@@ -39,10 +39,10 @@ function importInput(provider: "pexels" | "unsplash", photo: StockSearchPhoto) {
 }
 
 export const STOCK_PHOTO_USAGE =
-  "Use compose_screenshot_layout for drafts, transform_layout for saved screenshots or transform_graphics for social graphics. " +
-  "Panorama operation: {type:'update_node', target:{nodeType:'panoramaBackground'}, changes:{imageUrl:<path>, storagePath:<path>, attribution}}. " +
-  "Use changes.screenIds for selected screen IDs. Screen images and gradients take priority. " +
-  "Single screen: {type:'update_node', target:{nodeType:'screen',screens:[i]}, changes:{backgroundImage:{url:<path>, storagePath:<path>, attribution}}}. Keep attribution.";
+  "Apply it with edit_design. " +
+  "Panorama across screens: {action:'update_layout', changes:{panoramaBackground:{storagePath:<path>, attribution, screenIds?}}}. " +
+  "Screen images and gradients take priority over it. " +
+  "Single screen: {action:'update_screen', screens:[i], changes:{backgroundImage:{storagePath:<path>, attribution}}}. Keep attribution.";
 
 export function registerStockPhotoTools(
   server: McpServer,

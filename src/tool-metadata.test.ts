@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createAppLaunchFlowServer } from "./index.js";
-import { TOOL_ANNOTATIONS } from "./tool-metadata.js";
+import { CANONICAL_TOOL_ANNOTATIONS } from "./tool-metadata.js";
 import { buildCapabilities } from "./tools/capabilities.js";
 
 test("all registered tools expose submission safety metadata and output schemas", async () => {
@@ -24,12 +24,11 @@ test("all registered tools expose submission safety metadata and output schemas"
   await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 121);
+    assert.equal(tools.length, 73);
     for (const name of [
-      "list_projects", "get_project", "list_assets", "list_variants",
-      "get_layout", "save_layout", "transform_layout", "list_translations",
+      "list_projects", "get_project", "list_variants", "list_translations",
       "inspect_design", "open_design", "save_design", "edit_design",
-      "review_screenshot_design", "review_design",
+      "review_design",
     ]) {
       const tool = tools.find((entry) => entry.name === name);
       assert.ok(tool, name);
@@ -72,22 +71,22 @@ test("all registered tools expose submission safety metadata and output schemas"
     assert.equal(preparePromo?.annotations?.destructiveHint, false);
     assert.deepEqual(
       tools.map((tool) => tool.name).sort(),
-      Object.keys(TOOL_ANNOTATIONS).sort(),
+      Object.keys(CANONICAL_TOOL_ANNOTATIONS).sort(),
     );
 
     const workflowDirective = /\b(?:always call|never call|do not call|askuserquestion|read before|do not ask|you must|you should)\b/i;
     const otherToolReference = new RegExp(`\\b(?:${tools.map(tool => tool.name).join("|")})\\b`);
     for (const tool of tools) {
-      assert.deepEqual(tool.annotations, { ...TOOL_ANNOTATIONS[tool.name], title: tool.title });
+      assert.deepEqual(tool.annotations, { ...CANONICAL_TOOL_ANNOTATIONS[tool.name], title: tool.title });
       if (
         [
-          "edit_design","preview_design","preview_layout","preview_screenshot_set",
+          "edit_design",
+          "preview_design",
+          "editor_catalog",
+          "preview_screenshot_set",
           "view_review_snapshot",
-  "compare_screenshot_designs",
-  "review_screenshot_design",
           "view_screenshot",
           "preview_promo_video",
-          "preview_editor_catalog",
         ].includes(tool.name)
       ) {
         assert.equal(tool.outputSchema, undefined);

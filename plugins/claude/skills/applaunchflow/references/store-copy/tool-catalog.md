@@ -6,17 +6,9 @@ Required fields appear in parentheses. See the live tool for options and conditi
 
 Get Store Listing Text (projectId)
 
-## generate_store_listing
+## manage_store_listing
 
-Generate Store Listing Text (projectId)
-
-## update_store_listing
-
-Update Store Listing Text (projectId)
-
-## translate_store_listing
-
-Translate Store Listing Text (projectId, targetLanguages)
+Generate or Update Store Listing Text (action, projectId)
 
 ## inspect_store
 

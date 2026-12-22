@@ -104,7 +104,7 @@ export function registerResources(
     {
       title: "Transform Schema",
       description:
-        "Supported transform_layout operations, the selector syntax and scoped edits, and the valid node types. Read before calling transform_layout.",
+        "Operation format for compose_screenshot_layout: selectors, scoped edits and node types. edit_design documents its own operations.",
       mimeType: "application/json",
     },
     async (uri) => asCachedStaticJsonResource(uri.href, "schema:transforms", () => TRANSFORM_SCHEMA_RESOURCE),

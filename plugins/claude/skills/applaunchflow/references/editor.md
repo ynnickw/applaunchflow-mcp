@@ -1,102 +1,78 @@
-# Preview drafts and edit saved designs
+# Edit designs visually
 
-For stacked titles use `set_headline` with one line per `headlineNodeIds` entry. Check `complete` and each `imageIndex` before comparing. Inspect reported missing assets. Read-only grants preview saved designs. Refresh missing tools before editing.
+Every screenshot set, social graphic and video is edited the same way: open a private draft, change it, look at the returned image, refine, then save. A request for a new design includes saving it as a new variant. Ask before replacing saved work. Nothing changes in the project before `save_design`.
 
-## Choose the right starting point
+## Open a draft
 
-- Resolve the project, variant and language from actual tool results. The project ID is called `generationId` on design tools. Keep the explicit variant for saved designs. Omit variant IDs for unsaved drafts. Check the live schemas, especially on older hosts.
-- For personalized template browsing, follow the screenshot or graphics picker guide. Open the existing variant when the user asks for changes. A picker selection already creates a variant.
-- For a requested [custom screenshot set](custom-screenshots.md), inspect real captures. Use `compose_screenshot_layout` for dashboard templates, gallery drafts and native edits across devices when exposed. Review the unsaved result with `preview_layout`. When the user wants to save a new design, create an empty screenshots variant via `create_variant` if needed. Check capacity first. Pass both phone and tablet layouts to `save_layout` as described in the custom guide. Keep missing device captures explicit. Leave the active variant alone unless switching was requested. The first variant becomes active automatically.
-- For an existing design, read the current state before proposing changes. Call `get_editing_reference` with feature `screenshots` or `socialGraphics` and fetch a specific `symbol` from its index when needed. Keep the real UI and its typography readable. Choose a single benefit for each slide and let the capture demonstrate it.
+Resolve the project, variant and language from actual tool results, then call `open_design` with the kind (`screenshots`, `graphics` or `video`). Graphics also need a `format`. For a single phone format such as `ios-6.5` or `android-play-high` pass that `format`. The result lists every screen and element with its id, position and style.
 
-## Compare unsaved screenshot drafts
+| Starting point | `source` |
+| --- | --- |
+| The saved design, or a blank canvas for an empty variant | Omit it |
+| An empty canvas for a variant that already has a design | `"blank"` |
+| A dashboard template or a gallery direction | A `composition` as accepted by `compose_screenshot_layout` |
+| Your own layout | Only `screens` is needed. Canvas, platform, ids and defaults are filled in |
+| Another draft, for example for a second language | Its `sessionId` and `revision` |
 
-Use `preview_screenshot_set` with `projectId` and a saved `variantId`, `draft` or `layout`. Resume with only `projectId` and `previewId`.
+Create an empty variant with `manage_variant` action create when the person wants to keep the existing design. The first variant of a content type becomes active automatically.
 
-For legacy drafts, copy the device layout from `get_layout` or use a complete Layout.
+## Edit and look
 
-1. Pass `projectId` and the full candidate as `layout`. Use project-relative asset paths. Omit `variantId` and `readReceipt`. Choose the matching `device` (phone, tablet or desktop), `platform` and `language` as needed.
-2. Request the same zero-based `screens` for each option, up to six for the widget. Keep neighboring screens in the document for panoramas and overlapping artwork. Omit `displaySize` to preserve the draft canvas or set it to inspect a store size.
-3. Inspect the server JPEG in model context. The widget does not send follow-up messages. Compare readability, cropping, spacing and the feature each image demonstrates. Revise the draft and preview the changed screens again. Keep the preferred layout locally because the preview returns no saved design or edit receipt.
-4. Stop after showing the options for a comparison request. To apply a selected change to an existing design, read its latest state again and make a scoped edit. Never create a temporary variant just to preview.
+`edit_design` takes a list of operations and returns a JPEG of the changed screens. Batch related changes, look at the image, correct what is off and look again. Several small rounds give better designs than one large blind edit.
 
-## Review the exact selection
+| Intent | Operation |
+| --- | --- |
+| Change a headline | `set_headline`, one line per `headlineNodeIds` entry or one phrase for an automatic split |
+| Style a text or one phrase inside it | `style_text`, `fit_text` |
+| Add an element or a whole screen | `add_node` with `nodeType` and `node`. Missing ids and defaults are filled in |
+| Change any field | `update_node` with dot paths such as `model3D.rotationY`. null removes a field |
+| Restyle every element of a type | `apply_style` |
+| Arrange | `move_by`, `align`, `distribute`, `set_z_order`, `duplicate`, `delete_node`, `reorder_screens` |
+| Swap the capture in a device | `replace_capture` |
+| Fit or enlarge a device | `fit_device`, or `scale` through `update_node` |
+| Continue an element on the next screens | `extend_across_screens`. Handheld devices and magnifiers do this by default |
+| Run one band, path or skyline through the set | Add it once as an illustration, then `extend_across_screens` with `screens`. It stays one movable element behind the devices |
+| Backgrounds, panorama, theme colors | `update_screen`, `update_layout`, `replace_color` |
 
-- Check the live schema first. On a widget host with app tool calls, add
-  `"review":true` to `preview_layout` or a single `preview_graphics`.
-  Immediately call `view_review_snapshot` with exactly the returned `review` in `data`.
-  The widget shares one temporary PNG. Only the uploading user can retrieve
-  it once within 15 minutes. Retrieval deletes the PNG immediately.
-- With browser access but no widget, use `browserPreview:true` instead of
-  `review`. Open the private `previewUrl` in `data` once within five minutes.
-  Inspect every image on the page. The browser renders locally without
-  uploading a PNG. Never include a bearer link in the final answer.
-- If rendering is still in progress, retry the same reference once. If the
-  host only supports direct image context, inspect those pixels. Report
-  missing pixels or substituted fonts explicitly. Never replay a save.
-- For creative exploration, compare two distinct drafts with the same real
-  captures, target, locale and screen indices. Change composition, hierarchy
-  or imagery before fine-tuning color. Examine the first three as a strip and
-  recheck problem screens individually. Keep the selected editable layout.
-- Align headline baselines, device scale and gutters where the design repeats.
-  Use intentional crops. Keep frame edges clear of accidental tangents and
-  check each UI spotlight for duplicate text underneath it.
+Screens count from zero in tools and from one for people. Units are canvas pixels. Screenshots, illustrations, magnifiers, badges and emojis are placed by their center, other elements by their top-left corner. A 3D phone fills a phone screen at scale 3. `editor_catalog` with mode options lists every field of an element type with ranges, presets and a ready operation.
 
-## Choose photography and panoramas
+Read `warnings` in the result. They point out fields that have no effect, text that cannot be read or models that do not match the device. They never block an edit.
 
-Search `search_stock_photos` with a concrete subject and lighting. Compare
-Pexels and Unsplash, using `landscape` for a strip or `portrait` for a single
-screen. Inspect thumbnails when available. Choose a photo with space for
-copy and a focal point away from screen seams. A matching caption alone is
-insufficient. Use existing project assets for a read-only exploration.
+- **Look closer** with `zoom`, for example y 0 and height 900, to check small text, edges and overlaps.
+- **Try an alternative** with `fork`, then compare up to three drafts with `preview_design` and `compare`.
+- **Go back** with `history` undo or redo. Editing an older revision starts a branch, so nothing is lost.
+- **Test without storing** with `dryRun`.
+- **Read exact values** with `inspect_design`, detail nodes or document.
 
-When project imports are in scope, provide the exact provider and
-`importInput` to `import_stock_photo`. Retain the returned path and attribution.
-For a draft, use a `panoramaBackground` update operation on
-`compose_screenshot_layout`. For saved work use `transform_layout` for
-screenshots or `transform_graphics` for social formats after reading the target.
-For that update operation set `imageUrl` and `storagePath` to the returned
-project path. For a raw screenshot preview layout keep the path in `storagePath`
-and set `imageUrl` to an empty string. Choose actual
-`screenIds` from this layout, or omit them for all screens. Check the affected
-screens for existing background images or gradients that hide the panorama.
-Inspect fit, vertical offset, contrast and seams across adjacent screens.
+`review_design` checks a draft against the project's brand and lists repeated layouts, small or low-contrast headlines, missing or low-resolution captures and clipped magnifiers. Treat it as a second opinion. The image decides.
 
-## Inspect options before choosing IDs
+If a preview is pending, resume it with `preview_screenshot_set` and only `projectId` and `previewId`. If it fails, the draft is still there. Fix the reported asset and call `preview_design`. Never repeat an edit or save just to get an image.
 
-Use `browse_editor_catalog` with a section. For long lists keep the same filters and send the returned `nextOffset` as `offset` until null. Inspect a relevant visual sheet via `preview_editor_catalog`, for example `{"sheet":"devices-3d-poses"}`. Use exact IDs and compatible finishes from the returned catalog.
+## Choose devices, artwork and photography
+
+Browse with `editor_catalog` mode browse and look at a sheet with mode preview, for example `devices-3d-poses`, before choosing ids. Follow `nextOffset` for long lists.
 
 | Intent | Approach |
 | --- | --- |
-| Straight-on device | Select a matching model in `3d_devices`. For example, use `{"model3D":{"modelId":"iphone-17-pro","finish":"black","rotationX":0,"rotationY":0,"rotationZ":0}}` on an iPhone screenshot. Use the node's scale and center position. |
-| Angled device | Start from a pose recipe. XYZ angles use radians. A small negative X tilts the top back. Positive Y turns right. Keep UI readable and check edge cropping. Node rotation and tilt use degrees. |
-| Handheld | Filter `handheld_devices` by family, lighting (`appearance`) and orientation. Preview one exact `handheldVariant`, including its `-mirrored` suffix if needed. Apply the returned `variant3D` and compatible `phoneId`. A transform clears the 3D model and adjusts scale for a calibrated grip. |
-| Frameless | Set `variant3D` to `none` and remove an overriding model. Watch and TV use their dedicated frames. Preserve existing Classic 2D frames during unrelated edits. Never introduce Classic 2D by clearing a model or using a bare device ID. |
-| Highlight UI | Inspect `spotlights_and_effects` for a magnifier or a flat detached UI detail. Use `cleanStatusBar`, `screenBorder` or blur only when needed. A flat spotlight is independent of the device frame. |
-| Artwork and proof | Use `design_elements` for illustration `annotationId` and `curated_elements` for `curatedElementId`. Use `social_proof` on rating nodes only with verified claims, quotes or scores. Never copy example claims. |
-| Theme | Check `settings_and_backgrounds`. Use layout `themeColors` for linked roles. Preserve color references and text fit rules. Discover exact families via `list_fonts`. |
+| Straight-on device | Any model from `3d_devices` with all three rotations at 0 |
+| Angled device | Start from a pose recipe. `model3D` angles are radians, `rotation` and `tiltAngle` are degrees. Check edge cropping |
+| Handheld | Filter `handheld_devices` by family, lighting and orientation. Preview the exact pose, including a `-mirrored` suffix. Add it with its `variant3D` |
+| Frameless | `variant3D` none |
+| Highlight a feature | A magnifier linked to the device through `screenshotId`. `measure_design` kind suggest_magnifier calculates crop and position |
+| Artwork | Your image tool plus `upload_asset`, or `generate_illustration`, for subjects that belong to the app. `list_media` kind illustrations, `design_elements` or `curated_elements` from the catalog for simple shapes |
+| Proof | `find_social_proof` for the real rating, reviews and mentions, then rating nodes. `cardColor` gives a review a solid card |
+| Theme | `themeColors` on the layout for linked roles. Exact font families from `list_media` kind fonts |
 
-## Make the smallest complete edit
+Keep existing Classic 2D frames when editing something else. New devices use `model3D` or a handheld pose.
 
-1. Call `get_layout` with `generationId`, `variantId` and explicit `language`. Inspect `layout` in `data`. For screen seven on tablet, add `"previewLayout":"tablet","previewScreens":[6]`. This focuses the widget and leaves the editable document complete. Preview scope never restricts a write.
-2. Resolve actual screen IDs and node IDs. Tool indices start at zero. Pass the same target and returned `readReceipt` to `transform_layout`. Set `layouts` explicitly for tablet or desktop. For a single size use `formatId` alone in place of `layouts`. Re-read before each subsequent write.
-3. Put screen scope inside the operation's `target`. Without a node ID every matching node in scope can change. This example edits just one text run after confirming its path and IDs in the read.
+For photography use `search_stock_photos` with a concrete subject and light, `landscape` for a strip and `portrait` for one screen. Leave space for copy and keep faces away from seams. Import the chosen photo with `import_stock_photo`, keep the attribution and set the returned path as `backgroundImage` on a screen or `panoramaBackground` on the layout, with `storagePath` holding the path. A panorama is hidden by screens that have their own background image or gradient.
 
-For example, use `update_node` with `nodeType` set to `text`, `selector` set to
-`screenId:cover` and `nodeId` set to `headline` in the target. In `changes`,
-join the path segments `richContent`, `content`, `0`, `content`, `0`, `text`
-with periods as one key and set its value to “Breathe at your pace”.
+## Save
 
-- For a local color swap use `replace_color` with `target: {"nodeType":"screen","screens":[6]}` and `changes: {"find":"#171717","replace":"#27214A"}`. For an entire design, explicitly select all screens.
-- To reorder slides use `reorder`, `target: {"nodeType":"screen"}` and `order` in `changes` containing the complete list of screen IDs in reading order. To reorder layers, target their collection within one screen and supply node IDs back to front. Use `bring_to_front` to cross node families.
-- Add a screen and its nodes as ordered operations in one batch, targeting the new ID with `screenId:<id>`. Use project-relative asset paths. Replacing a screenshot path clears both platform overrides unless the operation specifies `platform`.
-- For a full screenshot save, map `mobile_layout` and `tablet_layout` to required `mobileLayout` and `tabletLayout`. Preserve IDs and untouched properties. Omit `desktopLayout` and `formatLayouts` to retain them. Explicit null clears desktop and an empty format map resets every override. `save_layout` takes no receipt.
-- For graphics, read `get_graphics_format` for each relevant format and language. Use `transform_graphics` with explicit formats for scoped edits. A direct `save_graphics_format` needs the matching receipt and one complete screen at that format's canvas dimensions. With `syncFrom`, list unique destination IDs in `formats` and exclude the source. Omit `formats` only when the user intends to replace every other design.
+Show the image. Call `save_design` with the exact `target` from the draft, for a new variant without asking again and for saved work once the person approves. It replaces only that variant, language, and device or format. If the saved design changed in the meantime, the save is refused. Open the target again with your draft as `source`, check it and save.
 
-## Inspect the result
+Saving returns a new session, so editing can continue. Drafts expire after 24 hours. Return the editor link and name any sizes or languages you did not look at.
 
-For a saved design, call `preview_screenshot_set` with `projectId`, `variantId` and `language`. Add `"platform":"android","displaySize":"play-high","screens":[0,1]` for the first two Google Play screens. Use **Refresh preview** if assets expire. Read `get_layout` with `generationId` before editing to obtain a fresh receipt.
+Videos follow the same steps with `update_scene`, `add_scene`, `delete_scene`, `reorder_scenes`, `update_theme` and `update_video`. Their stills need a saved config. See the [video guide](promo-video.md).
 
-Inspect the actual rendering before claiming a visual check. When the widget supplies a snapshot ID, use `view_review_snapshot`. If neither widget nor browser preview works, link the saved design in the dashboard or explain that the unsaved draft could not be inspected. Never repeat a write or export to get a preview. Check typography in the editor if a fallback font appears. Social graphics can still use `render_graphics` in preview mode.
-
-Check the story at thumbnail size and inspect the result for clipped copy, unintended overlaps, frame choice, image assignments and platform overrides. Correct the saved design and recheck. Return the actual editor link and identify any sizes or locales left unverified. Label any separate local concept clearly.
+A read-only connection has no drafts. Use `list_variants`, `get_layout` and `preview_screenshot_set` there and reconnect to edit.

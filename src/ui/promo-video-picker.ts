@@ -27,7 +27,7 @@ export function createPendingPromoVideoPickerResult(
     content: [
       {
         type: "text" as const,
-        text: `Your three promo-video concepts are being prepared. Poll get_promo_video_generation until ready, then call browse_promo_concepts once. If it is not displayed, open: ${pickerUrl}`,
+        text: `Your three promo-video concepts are being prepared. Check inspect_jobs kind promo_generation with this generationJobId until ready, then call browse_promo_concepts once. Without a widget, open: ${pickerUrl}`,
       },
     ],
     structuredContent: {
@@ -107,7 +107,7 @@ export async function createPromoVideoPickerResult(
     content: [
       {
         type: "text" as const,
-        text: `Three video concepts are ready. If the picker is unavailable, open: ${pickerUrl}`,
+        text: `Three video concepts are ready. Show them once with browse_promo_concepts and let the user choose. Without a widget, open: ${pickerUrl}`,
       },
     ],
     structuredContent: {

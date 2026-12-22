@@ -119,20 +119,20 @@ export function queryEditorCatalog(params: {
         handheldOrientedVariants: catalog.handheldFrames.length * 2,
         vectorDesignElements: catalog.designElements.length,
         curatedIllustrationElements: catalog.curatedElements.length,
-        socialProofPresentations: 6,
+        socialProofPresentations: (catalog.socialProof.presentations as unknown[]).length,
         visualContactSheets: catalog.sheets.length,
       },
       sections: [
         { id: "3d_devices", what: "7 3D glTF models, 14 finishes, XYZ radian coordinate rules, 6 pose presets, 7 template placement recipes, Widescreen TV." },
         { id: "handheld_devices", what: "100 calibrated handheld poses (200 with -mirrored) across iPhone, Android Pixel, and iPhone Duo in normal, dim-light, and silhouette lighting." },
-        { id: "design_elements", what: "182 theme-colorable vector SVGs (arrows, shapes, highlights, organic, waves, accents, patterns). Pass annotationId in transform_layout add_node." },
-        { id: "curated_elements", what: "31 curated SVG illustrations (people, communication, media, education, time-place, data-finance, wellness). Pass curatedElementId in transform_layout add_node." },
-        { id: "social_proof", what: "6 RatingNode presentations: stars, score, laurel-rating, laurel-award, testimonial, milestone." },
+        { id: "design_elements", what: "182 theme-colorable vector SVGs (arrows, shapes, highlights, organic, waves, accents, patterns). Pass annotationId in edit_design add_node." },
+        { id: "curated_elements", what: "31 curated SVG illustrations (people, communication, media, education, time-place, data-finance, wellness). Pass curatedElementId in edit_design add_node." },
+        { id: "social_proof", what: "9 RatingNode presentations: stars, score, laurel-rating, laurel-award, testimonial, review-card, review-spotlight, review-editorial, milestone." },
         { id: "spotlights_and_effects", what: "Standalone flat UI spotlights (detachedSource), ImageArtworkEffects (mask, outline, frame, fadeBottom, blur, bg removal), artistic text, screenshot blur, store badges." },
         { id: "settings_and_backgrounds", what: "Canvas/theme/colorRefs, 4-tier background priority, selective panorama screenIds, 8 custom phone formats, shared libraries." },
       ],
       visualSheets: catalog.sheets.map(({ id, section: s, title }) => ({ id, section: s, title })),
-      next: "Call browse_editor_catalog with a specific section for exact IDs, or call preview_editor_catalog with a sheet ID (e.g. 'handheld-iphone-normal', 'devices-3d-poses', 'elements-arrows', 'elements-curated', 'social-proof-presentations') to visually inspect options before editing.",
+      next: "Browse a specific section for exact IDs, or use mode preview with a sheet ID (e.g. 'handheld-iphone-normal', 'devices-3d-poses', 'elements-arrows', 'elements-curated', 'social-proof-presentations') to visually inspect options before editing.",
     };
   }
 
@@ -163,14 +163,14 @@ export function queryEditorCatalog(params: {
       section,
       deviceFrames: DEVICE_FRAME_GUIDANCE,
       usage:
-        'Apply via transform_layout update_node on nodeType "screenshot" with { variant3D: "handheld-<id>" (or "-mirrored" to flip left/right hand while keeping screen text readable), handheldFinish?: "<finish>" }. Setting a calibrated handheld-* variant automatically clears model3D and rescales the device.',
+        'Apply with edit_design {action: "update_node", screen, nodeId, changes: {variant3D: "handheld-<id>", handheldFinish?: "<finish>"}}. Append "-mirrored" to flip the hand while keeping screen text readable. Setting a calibrated handheld-* variant automatically clears model3D and rescales the device.',
       ...page(filtered.length),
       items: filtered.slice(offset, offset + limit).map(({ thumbnailPath: _t, mirroredThumbnailPath: _m, ...rest }) => rest),
       visualSheets: catalog.sheets
         .filter((s) => s.section === "handheld_devices")
         .map(({ id, title }) => ({ id, title })),
       previewTip:
-        'Call preview_editor_catalog(sheet: "handheld-iphone-normal") to view all 12 poses at once, or preview_editor_catalog(handheldVariant: "handheld-ymsc3k-mirrored") to inspect one exact oriented pose.',
+        'Use mode preview with sheet "handheld-iphone-normal" to view all 12 poses at once, or with handheldVariant "handheld-ymsc3k-mirrored" to inspect one exact oriented pose.',
     };
   }
 
@@ -186,7 +186,7 @@ export function queryEditorCatalog(params: {
     return {
       section,
       usage:
-        'Insert via transform_layout add_node on nodeType "illustration" with { id, annotationId: "<id>", position: { x, y }, zIndex, primaryColor?: "#...", scale?, flipX?, flipY?, rotation?, opacity? }.',
+        'Insert with edit_design {action: "add_node", screen, nodeType: "illustration", node: {annotationId: "<id>", position: {x, y}, primaryColor?: "#...", scale?, flipX?, flipY?, rotation?, opacity?, zIndex?}}. position is the center.',
       categories: ["arrows", "shapes", "highlights", "organic", "waves", "accents", "patterns"],
       ...page(filtered.length),
       items: filtered.slice(offset, offset + limit),
@@ -208,7 +208,7 @@ export function queryEditorCatalog(params: {
     return {
       section,
       usage:
-        'Insert via transform_layout add_node on nodeType "illustration" with { id, curatedElementId: "<id>", position: { x, y }, zIndex, primaryColor?: "#...", scale?, flipX?, flipY?, artworkEffects? }.',
+        'Insert with edit_design {action: "add_node", screen, nodeType: "illustration", node: {curatedElementId: "<id>", position: {x, y}, primaryColor?: "#...", scale?, flipX?, flipY?, artworkEffects?, zIndex?}}. position is the center.',
       categories: [
         "people",
         "communication",
@@ -258,7 +258,7 @@ export function registerEditorCatalogTools(
     {
       title: "Browse Editor Design Catalog",
       description:
-        "Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 7 3D device models & pose recipes, 100 calibrated handheld poses (200 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.",
+        "Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 7 3D device models & pose recipes, 100 calibrated handheld poses (200 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 9 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.",
       inputSchema: z.object({
         section: z
           .enum(CATALOG_SECTIONS)
@@ -313,7 +313,7 @@ export function registerEditorCatalogTools(
           .enum(SHEET_IDS)
           .optional()
           .describe(
-            "Labeled contact sheet to inspect visually (from browse_editor_catalog visualSheets).",
+            "Labeled contact sheet to inspect visually (ids are listed under visualSheets when browsing).",
           ),
         handheldVariant: z
           .string()
@@ -354,7 +354,7 @@ export function registerEditorCatalogTools(
           if (!match) {
             throw new ToolInputError(
               "INVALID_TOOL_INPUT",
-              `Unknown handheldVariant "${handheldVariant}". Call browse_editor_catalog(section: "handheld_devices") for valid IDs.`,
+              `Unknown handheldVariant "${handheldVariant}". Browse section handheld_devices for valid IDs.`,
             );
           }
           assetPath = match.mirrored

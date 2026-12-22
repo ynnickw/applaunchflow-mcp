@@ -122,7 +122,7 @@ export function limitRecovery(
   if (code === "variant_limit_reached")
     return planLimit(
       "variant_limit",
-      "The Free plan's 2-variant limit for this project and content type is reached. Paid plans allow up to 30. Reuse or edit an existing variant (list_variants), or, only with the user's explicit approval, delete an unused one with delete_variant.",
+      "The Free plan's 2-variant limit for this project and content type is reached. Paid plans allow up to 30. Reuse or edit an existing variant (list_variants), or, only with the user's explicit approval, delete an unused one with manage_variant.",
     );
   if (code === "project_limit_reached")
     return planLimit(
@@ -132,12 +132,12 @@ export function limitRecovery(
   if (code === "keyword_limit")
     return planLimit(
       "keyword_limit",
-      "The plan's tracked-keyword limit (keyword × country) would be exceeded; nothing was added. Add fewer keywords or countries, or, with the user's approval, stop tracking some with remove_keywords.",
+      "The plan's tracked-keyword limit (keyword × country) would be exceeded; nothing was added. Add fewer keywords or countries, or, with the user's approval, stop tracking some with manage_keywords.",
     );
   if (code === "competitor_limit")
     return planLimit(
       "competitor_limit",
-      "The plan's competitor limit would be exceeded; the list was not changed. Keep fewer competitors (remove_keyword_competitors).",
+      "The plan's competitor limit would be exceeded; the list was not changed. Keep fewer competitors (manage_keywords action remove_competitors).",
     );
   if (code === "api_export_quota_exhausted" || code === "api_pro_required") {
     const quota = code === "api_export_quota_exhausted";
@@ -194,7 +194,7 @@ export function limitRecovery(
         wait,
         "Do not retry in a loop.",
         daily
-          ? "Open saved designs in the dashboard. Screenshot previews share the server allowance."
+          ? "Edits and saving still work without a preview (edit_design with preview none). Do not render the screens another way. Say which screens are unchecked and share the editor link, where the design can be viewed without this limit. Screenshot previews share the server allowance."
           : "",
       ]
         .join(" ")

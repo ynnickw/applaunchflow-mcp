@@ -1,11 +1,6 @@
 import { previewChecks } from "./design-review.js";
 import { previewAdvice } from "./session-preview.js";
 import {
-
-  browserPreviewLink,
-  browserPreviewOption,
-} from "./review-snapshot.js";
-import {
   compactLayout,
   draftSchema,
   expandComposition,
@@ -31,18 +26,14 @@ export const PREVIEW_DISPLAY_SIZES = [
   "preview",
 ] as const;
 
-import { draftRef, loadDraft } from "./studio.js";
 const previewSchema = z.strictObject({
-  draft: draftRef.optional(),
-  browserPreview: browserPreviewOption,
-  review: z.boolean().optional().describe("The server JPEG is returned directly for inspection, including when true."),
   projectId: z.string().uuid(),
   variantId: z
     .string()
     .uuid()
     .optional()
     .describe(
-      "Saved screenshot variant. Omit for the active variant or when supplying a draft.",
+      "Saved screenshot variant. Omit for the active variant or when supplying a layout.",
     ),
   language: z
     .string()
@@ -85,20 +76,19 @@ export function registerScreenshotExtraTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
-  async function inspect({draft, layout, previewId, ...args}: Omit<z.infer<typeof previewSchema>, "review" | "browserPreview"> & {previewId?:string}, ctx: Parameters<typeof startProgressHeartbeat>[0]) {
+  async function inspect({layout, previewId, ...args}: z.infer<typeof previewSchema> & {previewId?:string}, ctx: Parameters<typeof startProgressHeartbeat>[0]) {
       const stop = startProgressHeartbeat(ctx, "Rendering screenshot preview…");
       try {
         if (
-          [draft, layout, previewId, args.variantId].filter(Boolean).length >
+          [layout, previewId, args.variantId].filter(Boolean).length >
             1 ||
           (previewId && Object.keys(args).some((k) => k !== "projectId")) ||
           (args.screens && new Set(args.screens).size !== args.screens.length)
         )
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            "Choose one layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
+            "Choose one layout or variant and distinct screens. Resume with only projectId and previewId.",
           );
-        if (draft) layout = await loadDraft(client, args.projectId, draft);
         if (layout && "composition" in layout) {
           const expanded = await expandComposition(client, layout, {
             device: args.device,
@@ -182,9 +172,8 @@ export function registerScreenshotExtraTools(
     {
       title: "Inspect screenshot set",
       description:
-        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
+        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant or an unsaved layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
       inputSchema: previewSchema
-        .omit({ review: true, browserPreview: true })
         .extend({
           screens: z
             .array(z.number().int().nonnegative())
@@ -202,124 +191,6 @@ export function registerScreenshotExtraTools(
         }),
     },
     inspect,
-  );
-
-  server.registerTool(
-    "preview_layout",
-    {
-      title: "Preview Screenshots",
-      description: "Server-rendered JPEG of a saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.",
-      inputSchema: previewSchema,
-    },
-    async ({ review, ...args }, ctx) => {
-      if (!args.browserPreview) {
-        const { browserPreview, ...input } = args;
-        return inspect(input, ctx);
-      }
-      try {
-        if (args.draft) {
-          if (args.layout || args.variantId)
-            throw new ToolInputError(
-              "INVALID_TOOL_INPUT",
-              "Choose only one draft, layout or variant.",
-            );
-          args.layout = await loadDraft(client, args.projectId, args.draft);
-          delete args.draft;
-        }
-        if (review && args.browserPreview)
-          throw new ToolInputError(
-            "INVALID_TOOL_INPUT",
-            "Choose either browserPreview or review.",
-          );
-        if (args.layout && args.variantId)
-          throw new ToolInputError(
-            "INVALID_TOOL_INPUT",
-            "Supply either a draft layout or a saved variant.",
-          );
-        let layout = args.layout;
-        const draftResult =
-          layout && "composition" in layout
-            ? await expandComposition(client, layout, {
-                device: args.device,
-                platform: args.platform,
-              })
-            : undefined;
-        if (draftResult) layout = draftResult.layout;
-        const screenCount =
-          layout && "screens" in layout ? layout.screens.length : 0;
-        if (
-          args.screens &&
-          (new Set(args.screens).size !== args.screens.length ||
-            args.screens.some((i) => args.layout && i >= screenCount))
-        )
-          throw new ToolInputError(
-            "INVALID_TOOL_INPUT",
-            "Choose distinct positions within the layout.",
-          );
-        const result = await client.prepareScreenshotPreview(
-          draftResult
-            ? {
-                ...args,
-                layout,
-                platform: draftResult.platform,
-                device: draftResult.device,
-              }
-            : args,
-        );
-        const draft = !!args.layout;
-        const count = result.clientLayout?.screens?.length;
-        if (
-          result.draft !== draft ||
-          result.projectId !== args.projectId ||
-          (draft
-            ? result.variantId !== null
-            : !result.variantId ||
-              (args.variantId && args.variantId !== result.variantId)) ||
-          !count ||
-          !result.screens?.length ||
-          result.screens.length > 6 ||
-          result.screens.some(
-            (i, index) =>
-              !Number.isInteger(i) ||
-              i < 0 ||
-              i >= count ||
-              (index > 0 && i <= result.screens[index - 1]),
-          )
-        )
-          throw new Error(
-            "The dashboard did not return the requested client layout. No design was changed.",
-          );
-        const assetIssues = result.assetIssues ?? [];
-        const warnings = result.warnings ?? [];
-        const readiness = {
-          ready: assetIssues.length === 0,
-          ...(assetIssues.length ? { assetIssues } : {}),
-          ...(warnings.length ? { warnings } : {}),
-        };
-        const browserPreviewInstructions = 'Open previewUrl privately once. Never share this bearer link or send it to another service. Wait for main[data-preview-state="ready"] and inspect the image. Request a fresh link if needed, never repeat an edit.';
-        if (args.browserPreview) {
-          return ok(
-            {
-              ...browserPreviewLink(client, result.browserPreview, "screenshots"),
-              draft,
-              screens: result.screens,
-              screenCount: count,
-              device: result.device,
-              platform: result.platform,
-              language: result.language,
-              size: result.size,
-              ...readiness,
-            },
-            assetIssues.length
-              ? `NOT READY: ${assetIssues.length} referenced asset(s) are missing and will render blank. Fix them before visual approval. ${browserPreviewInstructions}`
-              : browserPreviewInstructions,
-          );
-        }
-        throw new Error("Missing browser preview request.");
-      } catch (error) {
-        return fail(error);
-      }
-    },
   );
 
   server.registerTool(
@@ -432,7 +303,7 @@ export function registerScreenshotExtraTools(
         }
         return ok(
           result,
-          `Updated ${result.translationsUpdated ?? 0} translations. Inspect each language in the widget with preview_layout.`,
+          `Updated ${result.translationsUpdated ?? 0} translations. Inspect each language with preview_screenshot_set.`,
         );
       } catch (error) {
         return fail(error);

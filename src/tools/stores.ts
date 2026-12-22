@@ -137,6 +137,14 @@ const change = z.discriminatedUnion("action", [
     assets: z.array(z.strictObject({ mediaType, id })).min(1).max(20),
   }),
 ]);
+export const STORE_CHANGE_ACTIONS = change.options.map(
+  (option) => option.shape.action.value,
+) as readonly string[];
+
+export function storeChangeActionOption(action: string) {
+  return change.options.find((option) => option.shape.action.value === action);
+}
+
 export function registerStoreTools(
   server: McpServer,
   client: AppLaunchFlowClient,

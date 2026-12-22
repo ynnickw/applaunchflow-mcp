@@ -1,26 +1,21 @@
 # Layout decisions
 
-Get current fields through `get_editing_reference` symbols `Layout`, `Screen`, `ScreenshotNode`, `TextNode`, `HeaderNode`, `Model3DConfig`, `transformOperationSchema`, and the index's relevant validator/catalog.
+`editor_catalog` mode options lists the fields of an element type. For the full contracts use `get_editing_reference` with symbols such as `Layout`, `Screen`, `ScreenshotNode`, `TextNode` or `Model3DConfig`.
 
 | Desired change | Decision |
 | --- | --- |
-| Move text/device | Authored canvas units, separately per screen; text position is top-left, screenshot position is center. |
-| Resize device | ScreenshotNode.scale; model3D.scale is legacy. Preserve screenshot content crop/fit unless requested. |
-| Change typography | richContent marks/attrs and fitting contracts; use exact font families from list_fonts. |
-| Change all linked colors | layout themeColors roles; literal colors can be overridden by colorRefs. |
-| Change stacking | One zIndex order across all node families on a screen; bring_to_front/send_to_back/reorder. |
-| Replace a screenshot | path changes both platforms and clears iosPath/androidPath overrides unless platform explicitly scopes the operation. |
-| Fit screen content | contain fits, cover crops, stretch distorts; contentTransform pans/zooms; overflow between screens is a separate behavior. |
-| Turn a device | Ordinary rotation/tiltAngle is degrees; model3D rotations are radians. Preserve/set contentOrientation as described by the current reference to keep pixels upright. |
-| 3D device or laptop opening | model3D supersedes 2D frames; lidOpen is 0–1. Use valid model IDs and finishes from the catalog. |
-| Add artwork | Upload or select owned illustration/logo/background paths first. Add the corresponding typed node with a unique ID. |
-| Add a screen | Add screen container and content in one ordered batch using screenId:<id>; preserve document IDs/order and valid node arrays. AI-assisted Add Screen in the dashboard is not exposed as a dedicated MCP tool. |
-| Edit one phone size | Inspect data.layout.format_layouts and focus the widget with previewLayout. Use formatId on transform_layout. A stored override can have independent geometry and images; do not reset it to propagate an unrelated source edit. |
-| Reset phone format | Use the documented reset operation only when asked; a reset discards that format's customization. |
-| Panorama | Panorama spans screens; per-screen backgrounds and layout gradients have different scope. screenshotGap controls artwork crossing gaps. |
+| Move text or a device | Canvas pixels per screen. Text is placed by its top-left corner, a screenshot by its center |
+| Resize a device | `scale` on the screenshot node. `model3D.scale` is legacy |
+| Change typography | `style_text` or rich text attributes, with exact family names from `list_media` kind fonts |
+| Change all linked colors | `themeColors` roles on the layout. Literal colors can be overridden by `colorRefs` |
+| Change stacking | One `zIndex` order across all elements of a screen. `set_z_order` moves an element to the front or back |
+| Replace a screenshot | Changes both platforms unless `platform` names one |
+| Fit screen content | contain fits, cover crops, stretch distorts. `contentTransform` pans and zooms |
+| Let an element reach the next screen | `extend_across_screens`, or `overflow` true |
+| One shape through several screens | `extend_across_screens` with `screens`. The gap between screens is intended, so change `screenshotGap` only on request |
+| Turn a device | `rotation` and `tiltAngle` are degrees, `model3D` rotations are radians. `contentOrientation` keeps the pixels upright |
+| Laptop opening | `lidOpen` from 0 to 1, with a model that supports it |
+| Edit one phone size | Open it with its `format`. It has its own geometry and images after the first save |
+| Photo or texture panorama | `panoramaBackground` spans screens. Screen backgrounds and gradients cover it |
 
-All families can be edited: screenshots, text, headers, illustrations, magnifiers, pills, badges, blobs, ratings, logos and emojis. Preserve IDs, rich text, color references, layer groups, hidden/locked flags, and unknown fields. Opacity uses 0–100 in layouts.
-
-A null transform value removes a field. To face the camera, keep `model3D` and zero its three rotations.
-
-When binding an image into an empty frame, discover that frame's existing ID, then change its screenshot path. Uploading alone never binds it to a design.
+Opacity uses 0 to 100. null removes a field. To face the camera keep `model3D` and set its three rotations to 0. Uploading an image never binds it to a design.
