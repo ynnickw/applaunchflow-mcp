@@ -56,7 +56,7 @@ test("draft previews and review aliases return only server JPEGs without a clien
   try {
     const preview = (screens: number[]) =>
       client.callTool({
-        name: "preview_layout",
+        name: "preview_screenshot_set",
         arguments: { projectId, layout, screens },
       });
     assert.equal((await preview([2])).isError, true);
@@ -64,12 +64,9 @@ test("draft previews and review aliases return only server JPEGs without a clien
     const result = await preview([1]);
     assert.ok(!result.isError, JSON.stringify(result.content));
     assert.equal(calls, 1);
-    const reviewed=await client.callTool({name:"preview_layout",arguments:{projectId,layout,screens:[1],review:true}});
-    for(const r of [result,reviewed]){
-      assert.equal(r._meta?.layoutResult,undefined);
-      assert.equal((r.content as any[])[0].type,"image");
-      assert.doesNotMatch(JSON.stringify(r), /dawn.jpg|readReceipt/);
-    }
+    assert.equal(result._meta?.layoutResult, undefined);
+    assert.equal((result.content as any[])[0].type, "image");
+    assert.doesNotMatch(JSON.stringify(result), /dawn.jpg|readReceipt/);
   } finally {
     await client.close();
     await server.close();
@@ -119,7 +116,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
   await Promise.all([client.connect(a), server.connect(b)]);
   try {
     const tools = (await client.listTools()).tools;
-    const tool = tools.find((t) => t.name === "preview_layout")!;
+    const tool = tools.find((t) => t.name === "preview_screenshot_set")!;
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
@@ -127,18 +124,18 @@ test("one widget tool handles saved variants and rejects obsolete render options
     );
     assert.ok(
       !tools.some((t) =>
-        ["preview_layout_local", "preview_screenshots"].includes(t.name),
+        ["preview_layout_local", "preview_screenshots", "preview_layout"].includes(t.name),
       ),
     );
     const preview = (args: Record<string, unknown>) =>
       client.callTool({
-        name: "preview_layout",
+        name: "preview_screenshot_set",
         arguments: { projectId, ...args },
       });
     for (const args of [
       { layout, variantId },
       { maxEdge: 1600 },
-      { screens: [0, 1, 2, 3, 4, 5, 6] },
+      { screens: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
       { layout, format: "png" },
     ]) {
       assert.equal((await preview(args)).isError, true);
@@ -157,122 +154,6 @@ test("one widget tool handles saved variants and rejects obsolete render options
     legacy = true;
     assert.equal((await preview({ variantId })).isError, true);
     assert.equal(calls.length, 3);
-  } finally {
-    await client.close();
-    await server.close();
-  }
-});
-
-test("widgetless preview uses only a one-use link on the configured dashboard", async (t) => {
-  const token = "A".repeat(43);
-  let calls = 0;
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async (_url: unknown, init?: RequestInit) => {
-      assert.equal(JSON.parse(String(init?.body)).browserPreview, true);
-      return Response.json({
-        projectId,
-        draft: true,
-        variantId: null,
-        clientLayout: layout,
-        device: "phone",
-        screens: [0],
-        browserPreview:
-          ++calls === 1
-            ? { token, expiresAt: new Date(Date.now() + 300000).toISOString() }
-            : undefined,
-      });
-    },
-  );
-  const server = createAppLaunchFlowServer({
-    baseUrl: "https://dashboard.test",
-    token: "synthetic",
-  });
-  const client = new Client({ name: "local-browser", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
-  try {
-    const call = (review = false) =>
-      client.callTool({
-        name: "preview_layout",
-        arguments: { projectId, layout, browserPreview: true, review },
-      });
-    assert.equal((await call(true)).isError, true);
-    assert.equal(calls, 0);
-    const result = await call();
-    assert.equal(
-      (result.structuredContent as any).data.previewUrl,
-      "https://dashboard.test/mcp-assets/screenshot-preview.html#preview=" + token,
-    );
-    assert.ok(JSON.stringify(result.content).includes(token));
-    assert.doesNotMatch(
-      JSON.stringify(result),
-      /dawn.jpg|snapshotId|synthetic|payloadGzipBase64/,
-    );
-    assert.equal((await call()).isError, true);
-  } finally {
-    await client.close();
-    await server.close();
-  }
-});
-
-test("visual review returns a server image and text checks skip rendering", async(t)=>{
-  let blocked=false;
-  const flags:unknown[]=[];
-  t.mock.method(globalThis,"fetch",async(url:unknown,init?:RequestInit)=>{
-    const path=new URL(String(url)).pathname;
-      if (path !== "/api/v1/screenshots/preview")
-        return Response.json({ profile: null });
-      const flag=JSON.parse(String(init?.body)).renderForReview;
-      flags.push(flag);
-      return Response.json({
-        projectId,
-        draft: true,
-        variantId: null,
-        device: "phone",
-        platform: "ios",
-        language: "default",
-        size: "canvas",
-        formatId: null,
-        screens: [0, 1],
-        clientLayout: layout,
-        render: flag&&!blocked?{status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==",screens:[0,1]}:undefined,
-        assetIssues: blocked ? ["missing image"] : [],
-      });
-    },
-  );
-  const server = createAppLaunchFlowServer(
-    { baseUrl: "https://dashboard.test", token: "synthetic" },
-    { hosted: true },
-  );
-  const client = new Client({ name: "visual-review", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
-  try {
-    const run = (visual = true) =>
-      client.callTool({
-        name: "review_screenshot_design",
-        arguments: { projectId, layout, visual },
-      });
-    const result = await run();
-    const data = (result.structuredContent as any).data;
-    assert.equal(data.visual.status, "ready");
-    assert.equal(data.visual.inspectionRequired, true);
-    assert.doesNotMatch(JSON.stringify(result.content), /dawn.jpg/);
-    assert.equal(result._meta?.layoutResult,undefined);
-    assert.ok((result.content as any[]).some(c=>c.type==="image"));
-    const off = await run(false);
-    assert.equal((off.structuredContent as any).data.visual.status, "disabled");
-    assert.equal(off._meta?.layoutResult, undefined);
-    assert.deepEqual(flags,[true,undefined]);
-    blocked = true;
-    const missing = await run();
-    assert.equal(
-      (missing.structuredContent as any).data.visual.status,
-      "blocked",
-    );
-    assert.equal(missing._meta?.layoutResult, undefined);
   } finally {
     await client.close();
     await server.close();

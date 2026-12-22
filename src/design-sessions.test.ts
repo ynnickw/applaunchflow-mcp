@@ -7,7 +7,7 @@ import {
   operation,
   type Doc,
 } from "./tools/design-operations.js";
-import { groups } from "./compact-catalog.js";
+import { CONSOLIDATED_SPECS } from "./canonical-catalog.js";
 const projectId = "00000000-0000-4000-8000-000000000001",
   variantId = "00000000-0000-4000-8000-000000000002";
 const target = { variantId, language: "en" };
@@ -53,10 +53,10 @@ const layout = {
   })),
 };
 const move = { action: "move_by", nodeId: "t", screen: 0, dx: 3 };
-async function connect(compact = false) {
+async function connect() {
   const s = createAppLaunchFlowServer(
     { baseUrl: "https://test.invalid", token: "fixture" },
-    { hosted: true, compact },
+    { hosted: true },
   );
   const c = new Client({ name: "sessions", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -71,86 +71,73 @@ async function connect(compact = false) {
     },
   };
 }
-test("compact profile preserves action validation, discoverability, read-only boundaries and reduces catalog size", async () => {
-  const a = await connect(),
-    b = await connect(true);
+test("canonical catalog preserves typed validation, discoverability, read-only boundaries and compact size", async () => {
+  const session = await connect();
   try {
-    const full = await a.c.listTools(),
-      small = await b.c.listTools();
-    assert.ok(JSON.stringify(small).length < 0.7 * JSON.stringify(full).length);
-    const visible = small.tools.filter(
+    const listed = await session.c.listTools();
+    const visible = listed.tools.filter(
       (t) => t._meta?.["openai/visibility"] !== "private",
     );
-    assert.ok(visible.length <= 75);
-    for (const catalog of [full, small]) {
-      for (const name of [
-        "open_design",
-        "inspect_design",
-        "edit_design",
-        "preview_design",
-        "review_design",
-        "save_design",
-      ]) {
-        assert.ok(
-          catalog.tools.some(
-            (t) =>
-              t.name === name && t._meta?.["openai/visibility"] !== "private",
-          ),
-          name,
-        );
-      }
-      for (const name of [
-        "preview_design",
-        "compare_screenshot_designs",
-        "preview_screenshot_set",
-      ]) {
-        const meta = catalog.tools.find((t) => t.name === name)!._meta!;
-        assert.match(String(meta["openai/outputTemplate"]), /preview-gallery/);
-        assert.equal(
-          (meta.ui as Doc).resourceUri,
-          meta["openai/outputTemplate"],
-        );
-      }
+    assert.ok(visible.length <= 70);
+    for (const name of [
+      "open_design",
+      "inspect_design",
+      "edit_design",
+      "preview_design",
+      "review_design",
+      "save_design",
+    ]) {
+      assert.ok(
+        listed.tools.some(
+          (t) =>
+            t.name === name && t._meta?.["openai/visibility"] !== "private",
+        ),
+        name,
+      );
     }
-    const caps = (await b.call("get_capabilities", {})).structuredContent.data;
+    for (const name of ["preview_design", "preview_screenshot_set"]) {
+      const meta = listed.tools.find((t) => t.name === name)!._meta!;
+      assert.match(String(meta["openai/outputTemplate"]), /preview-gallery/);
+      assert.equal(
+        (meta.ui as Doc).resourceUri,
+        meta["openai/outputTemplate"],
+      );
+    }
+    const caps = (await session.call("get_capabilities", {})).structuredContent.data;
     assert.deepEqual(
       new Set(caps.areas.flatMap((area: Doc) => area.tools)),
       new Set(visible.map((t) => t.name)),
     );
-    for (const [name, actions] of Object.entries(groups)) {
-      const group = small.tools.find((t) => t.name === name)!;
-      for (const action of actions) {
-        const original = full.tools.find((t) => t.name === action)!;
-        assert.equal(
-          group.annotations?.destructiveHint,
-          original.annotations?.destructiveHint,
-        );
-        const described = await b.call(name, { action, describe: true });
-        assert.equal(described.structuredContent?.success, true, action);
-      }
+    for (const spec of CONSOLIDATED_SPECS) {
+      const tool = listed.tools.find((t) => t.name === spec.name)!;
+      assert.ok(tool, spec.name);
+      assert.equal(
+        tool.annotations?.destructiveHint,
+        spec.annotations.destructiveHint,
+      );
+      assert.equal(
+        tool.annotations?.readOnlyHint,
+        spec.annotations.readOnlyHint,
+      );
     }
     assert.equal(
-      (await b.call("measure_design", { action: "fit_device", input: {} }))
-        .isError,
+      (await session.call("measure_design", { kind: "fit_device" })).isError,
       true,
     );
-    const fit = await b.call("measure_design", {
-      action: "fit_headline",
-      input: {
-        text: "Hello",
-        width: 300,
-        height: 200,
-        maxSize: 40,
-        font: "Inter",
-      },
+    const fit = await session.call("measure_design", {
+      kind: "fit_headline",
+      text: "Hello",
+      width: 300,
+      height: 200,
+      maxSize: 40,
+      font: "Inter",
     });
     assert.equal(
       fit.structuredContent.data.richContent.attrs.defaultFontSize,
       40,
     );
   } finally {
-    await a.close();
-    await b.close();
+    await session.close();
   }
 });
 test("semantic batches preserve rich text, coordinates, source captures and overflow dependencies", () => {
@@ -539,4 +526,210 @@ test("Resume only the pending preview and isolate short-lived image reuse by cre
     assetType: "sticker",
   });
   assert.equal((await run("failed")).elementId, "lab");
+});
+
+test("edit_design supports full creative freedom across layout nodes, backgrounds, themes, z-order, dot-notation, and video scenes", () => {
+  const richLayout: Doc = structuredClone(layout);
+  richLayout.backgroundColor = "#111111";
+  richLayout.themeColors = { primary: "#FF7926", background: "#111111" };
+  richLayout.screens[0].texts[0].richContent.attrs.defaultColor = "#FF7926";
+  richLayout.screens[0].texts[0].richContent.content[0].content[0].marks = [
+    { type: "textStyle", attrs: { color: "#ff7926" } },
+  ];
+  richLayout.screens[0].screenshots[0].model3D = {
+    modelId: "iphone-17-pro",
+    rotationX: -0.2,
+    rotationY: 0.1,
+  };
+
+  const edited = editDocument(
+    richLayout,
+    [
+      operation.parse({
+        action: "add_node",
+        nodeType: "screen",
+        node: { id: "s3", screenType: 2 },
+      }),
+      operation.parse({
+        action: "add_node",
+        screen: 3,
+        nodeType: "screenshot",
+        node: {
+          id: "shot-3",
+          path: "mobile/ios/new.png",
+          position: { x: 645, y: 1600 },
+          scale: 1,
+        },
+      }),
+      operation.parse({
+        action: "add_node",
+        screen: 0,
+        nodeType: "magnifier",
+        node: {
+          id: "mag-1",
+          screenshotId: "p",
+          sourceRegion: { x: 0.2, y: 0.3, width: 0.4, height: 0.2 },
+          scale: 1.8,
+          position: { x: 600, y: 1200 },
+        },
+      }),
+      operation.parse({
+        action: "add_node",
+        screen: 0,
+        nodeType: "badge",
+        node: { id: "badge-1", text: "#1", size: 120, position: { x: 200, y: 200 } },
+      }),
+      operation.parse({
+        action: "add_node",
+        screen: 0,
+        nodeType: "logo",
+        node: { id: "logo-1", path: "logos/icon.png", position: { x: 100, y: 100 } },
+      }),
+      operation.parse({
+        action: "add_node",
+        nodeType: "header",
+        node: { id: "hdr-1", position: { x: 0, y: 0 }, width: 1290, height: 120 },
+      }),
+      operation.parse({
+        action: "update_node",
+        screen: 0,
+        nodeId: "p",
+        changes: {
+          "model3D.rotationY": -0.42,
+          "shadow.blur": 24,
+        },
+      }),
+      operation.parse({
+        action: "update_node",
+        screen: 0,
+        nodeId: "t",
+        changes: {
+          "richContent.attrs.defaultFontSize": 96,
+        },
+      }),
+      operation.parse({
+        action: "update_screen",
+        screens: [0],
+        changes: {
+          backgroundColor: "#222222",
+          backgroundGradient: { type: "linear", colors: ["#222222", "#333333"], direction: 180 },
+        },
+      }),
+      operation.parse({
+        action: "update_layout",
+        changes: {
+          panoramaBackground: { storagePath: "panoramas/bg.jpg", fitMode: "cover" },
+          themePaletteMode: "v2",
+        },
+      }),
+      operation.parse({
+        action: "replace_color",
+        find: "#FF7926",
+        replace: "#7C3AED",
+      }),
+      operation.parse({
+        action: "set_z_order",
+        screen: 0,
+        nodeId: "badge-1",
+        placement: "back",
+      }),
+      operation.parse({
+        action: "delete_node",
+        screen: 0,
+        nodeId: "i",
+      }),
+      operation.parse({
+        action: "delete_node",
+        nodeId: "hdr-1",
+      }),
+    ],
+  );
+
+  assert.equal(edited.doc.screens.length, 4);
+  assert.equal(edited.doc.screens[3].index, 3);
+  assert.equal(edited.doc.screens[3].screenshots[0].id, "shot-3");
+  assert.equal(edited.doc.screens[0].magnifiers[0].id, "mag-1");
+  assert.equal(edited.doc.screens[0].logo.id, "logo-1");
+  assert.equal(edited.doc.headers.length, 0);
+  assert.equal(edited.doc.screens[0].illustrations.length, 0);
+  assert.equal(edited.doc.screens[0].screenshots[0].model3D.rotationY, -0.42);
+  assert.equal(edited.doc.screens[0].screenshots[0].model3D.rotationX, -0.2);
+  assert.equal(edited.doc.screens[0].screenshots[0].shadow.blur, 24);
+  assert.equal(edited.doc.screens[0].texts[0].richContent.attrs.defaultFontSize, 96);
+  assert.equal(edited.doc.screens[0].texts[0].richContent.attrs.defaultColor, "#7C3AED");
+  assert.equal(
+    edited.doc.screens[0].texts[0].richContent.content[0].content[0].marks[0].attrs.color,
+    "#7C3AED",
+  );
+  assert.equal(edited.doc.themeColors.primary, "#7C3AED");
+  assert.equal(edited.doc.screens[0].backgroundColor, "#222222");
+  assert.equal(edited.doc.panoramaBackground.storagePath, "panoramas/bg.jpg");
+  assert.equal(edited.doc.themePaletteMode, "v2");
+  assert.equal(edited.doc.screens[0].badges[0].zIndex, 1);
+
+  const afterScreenDelete = editDocument(edited.doc, [
+    operation.parse({ action: "delete_node", screen: 3 }),
+  ]);
+  assert.equal(afterScreenDelete.doc.screens.length, 3);
+
+  assert.throws(
+    () =>
+      editDocument(
+        { ...richLayout, screens: [richLayout.screens[0]] },
+        [operation.parse({ action: "add_node", nodeType: "screen", node: { id: "extra" } })],
+        { singleScreen: true },
+      ),
+    /exactly one screen/i,
+  );
+
+  const videoDoc: Doc = {
+    version: 2,
+    deviceModelId: "iphone-17-pro",
+    theme: { colors: { primary: "#FF7926" }, typography: { fontFamily: "Inter" } },
+    scenes: [
+      { id: "sc0", type: "hook", duration: 3, content: { appName: "Demo" } },
+      { id: "sc1", type: "feature", duration: 4, content: { title: "Fast", phoneScale: 1 } },
+    ],
+  };
+  const editedVideo = editDocument(
+    videoDoc,
+    [
+      operation.parse({
+        action: "add_scene",
+        scene: { id: "sc2", type: "cta", duration: 3, content: { downloadText: "Get it" } },
+      }),
+      operation.parse({
+        action: "update_scene",
+        scene: 1,
+        changes: { "content.phoneScale": 1.25, "transition.duration": 18 },
+      }),
+      operation.parse({
+        action: "reorder_scenes",
+        order: [0, 2, 1],
+      }),
+      operation.parse({
+        action: "update_theme",
+        changes: { "colors.primary": "#00D4AA" },
+      }),
+      operation.parse({
+        action: "update_video",
+        changes: { "audioDesign.musicVolume": 0.6, previewFormat: "appStore:6.9" },
+      }),
+      operation.parse({
+        action: "delete_scene",
+        scene: 1,
+      }),
+    ],
+    { video: true },
+  );
+  assert.equal(editedVideo.doc.scenes.length, 2);
+  assert.deepEqual(
+    editedVideo.doc.scenes.map((s: Doc) => s.id),
+    ["sc0", "sc1"],
+  );
+  assert.equal(editedVideo.doc.scenes[1].content.phoneScale, 1.25);
+  assert.equal(editedVideo.doc.scenes[1].transition.duration, 18);
+  assert.equal(editedVideo.doc.theme.colors.primary, "#00D4AA");
+  assert.equal(editedVideo.doc.audioDesign.musicVolume, 0.6);
+  assert.equal(editedVideo.doc.previewFormat, "appStore:6.9");
 });

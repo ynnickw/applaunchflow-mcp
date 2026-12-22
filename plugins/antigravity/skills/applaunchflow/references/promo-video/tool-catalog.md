@@ -222,32 +222,6 @@ Input schema:
 }
 ```
 
-## list_video_recordings
-
-Lists saved screen recordings for device-only or promo videos. Set includeMetadata to get the duration, dimensions and cloud-render suitability. Returns project-relative paths.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Project / generation UUID."
-    },
-    "includeMetadata": {
-      "default": false,
-      "type": "boolean"
-    }
-  },
-  "required": [
-    "projectId"
-  ]
-}
-```
-
 ## generate_promo_video_motion
 
 Drafts device-motion keyframes from a prompt for a new device-only video or a compatible saved scene. Returns the motion without saving a video.
@@ -383,88 +357,6 @@ Input schema:
 }
 ```
 
-## get_promo_video
-
-Returns a saved promo-video configuration, source/available languages and a same-target editing read receipt. Transition names are normalized to content-motion semantics. Reading a translation does not change it.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project / generation UUID.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  }
-}
-```
-
-## update_promo_video
-
-Replaces a complete saved promo-video configuration for one variant/language. Hosted edits require a fresh same-target read receipt. Renderer-schema errors reject the entire update; missing editor defaults and derived values are reported. Device-model changes update the frame; music changes reset track start without re-cutting scenes. appName changes fallback copy; projectName renames the project.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
-    },
-    "config": {
-      "type": "object",
-      "description": "Full Remotion VideoConfig: the `config` from get_promo_video, mutated. theme (colors + typography) and scenes (≥1 visible; discriminated on `type`: hook | feature | text-only | closeup | multi-phone | cta, each with its `content` shape). Any scene may set `hidden: true` (kept and editable, excluded from playback/export/duration). Coordinates are percentages of the frame (0-100), never pixels. Keep `transitionNaming: \"content-motion\"`."
-    },
-    "appName": {
-      "description": "App name shown by hook/CTA scenes that leave appName null.",
-      "type": "string"
-    },
-    "projectName": {
-      "description": "Renames the whole project (all content types). Omit unless asked.",
-      "type": "string"
-    },
-    "readReceipt": {
-      "description": "Hosted connector only: provide the readReceipt returned by the immediately preceding get_promo_video call.",
-      "type": "string"
-    }
-  },
-  "required": [
-    "projectId",
-    "config"
-  ]
-}
-```
-
 ## clear_promo_video
 
 Clears the specified promo-video variant's saved configuration. This removes its current video content rather than creating a new variant.
@@ -490,205 +382,9 @@ Input schema:
 }
 ```
 
-## translate_promo_video
-
-Translates saved promo-video scene text into requested languages. Re-translating an existing language replaces its edited translation. Returns per-language results and available languages; subject to translation allowances.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "description": "Promo-video variant; defaults to the active one.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "targetLanguages": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 2,
-        "maxLength": 16
-      },
-      "description": "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino."
-    }
-  },
-  "required": [
-    "projectId",
-    "targetLanguages"
-  ]
-}
-```
-
-## plan_promo_motion
-
-Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
-    },
-    "sceneIndex": {
-      "description": "Zero-based scene index, outgoing scene for a transition.",
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 99
-    },
-    "frames": {
-      "description": "Absolute 30 fps frames, instead of a strip.",
-      "minItems": 1,
-      "maxItems": 6,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0
-      }
-    },
-    "strip": {
-      "type": "string",
-      "enum": [
-        "transition",
-        "scenes"
-      ]
-    },
-    "format": {
-      "description": "For example social:9:16, social:16:9 or social:1:1.",
-      "type": "string"
-    },
-    "plan": {
-      "type": "object",
-      "properties": {
-        "style": {
-          "type": "string",
-          "enum": [
-            "gentle",
-            "punchy"
-          ]
-        },
-        "story": {
-          "type": "string",
-          "enum": [
-            "preserve",
-            "hook-first"
-          ]
-        },
-        "syncBeats": {
-          "type": "boolean"
-        },
-        "adaptFormats": {
-          "type": "boolean"
-        },
-        "focus": {
-          "maxItems": 100,
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "sceneIndex": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 99
-              },
-              "x": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "y": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              }
-            },
-            "required": [
-              "sceneIndex",
-              "x",
-              "y"
-            ]
-          }
-        },
-        "paths": {
-          "maxItems": 12,
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "sceneIndex": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 99
-              },
-              "points": {
-                "minItems": 2,
-                "maxItems": 120,
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "prefixItems": [
-                    {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100
-                    },
-                    {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100
-                    }
-                  ],
-                  "items": false,
-                  "minItems": 2,
-                  "maxItems": 2
-                }
-              },
-              "stroke": {
-                "type": "string",
-                "pattern": "^#[0-9a-fA-F]{6}$"
-              }
-            },
-            "required": [
-              "sceneIndex",
-              "points",
-              "stroke"
-            ]
-          }
-        }
-      }
-    }
-  },
-  "required": [
-    "projectId",
-    "plan"
-  ]
-}
-```
-
 ## review_promo_video
 
-Open the browser player for a saved video and inspect a frame, up to six frames, a scene overview or a transition strip. Requires a widget host with app tool calls. It automatically stores a private temporary PNG of the selected frames for inspection. No design changes or export.
+Renders on-device review frames for a saved promo video (strip, scenes, or transition) or generates an unsaved read-only motion plan proposal with preview frames. Read-only.
 
 Input schema:
 
@@ -696,6 +392,14 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "mode": {
+      "default": "review",
+      "type": "string",
+      "enum": [
+        "review",
+        "plan_motion"
+      ]
+    },
     "projectId": {
       "type": "string",
       "format": "uuid"
@@ -706,41 +410,49 @@ Input schema:
     },
     "language": {
       "type": "string",
-      "minLength": 2,
-      "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "minLength": 1
     },
-    "sceneIndex": {
-      "description": "Zero-based scene index, outgoing scene for a transition.",
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 99
+    "reviewKind": {
+      "type": "string",
+      "enum": [
+        "strip",
+        "scenes",
+        "transition"
+      ]
     },
-    "frames": {
-      "description": "Absolute 30 fps frames, instead of a strip.",
-      "minItems": 1,
-      "maxItems": 6,
+    "scenes": {
       "type": "array",
       "items": {
         "type": "integer",
         "minimum": 0
       }
     },
-    "strip": {
+    "transitionIndex": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "previewFormat": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "intensity": {
       "type": "string",
       "enum": [
-        "transition",
-        "scenes"
+        "subtle",
+        "balanced",
+        "dynamic"
       ]
     },
-    "format": {
-      "description": "For example social:9:16, social:16:9 or social:1:1.",
-      "type": "string"
+    "speed": {
+      "type": "number"
     }
   },
   "required": [
     "projectId"
-  ]
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -863,57 +575,6 @@ Input schema:
   "required": [
     "projectId",
     "idempotencyKey"
-  ]
-}
-```
-
-## get_promo_video_export
-
-Returns the status and progress of a promo-video export. Completed jobs include a short-lived download URL; another status read can refresh the URL. Failed exports are refunded. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "exportId": {
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "exportId"
-  ]
-}
-```
-
-## get_promo_video_generation
-
-Returns the status of an existing promo-video preparation job and the prepared picker when complete. Read-only; does not generate again, apply a candidate, replace a variant or export a video.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "generationJobId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "replaceVariantId": {
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "projectId",
-    "generationJobId"
   ]
 }
 ```

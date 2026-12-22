@@ -30,9 +30,9 @@ Input schema:
 }
 ```
 
-## save_website_pages
+## save_website
 
-Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Supply the inspected draft revision as expectedUpdatedAt to reject intervening changes. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio.
+Saves legal pages, links, and SEO metadata or creates/replaces a custom Markdown page by slug on a saved website draft using expectedUpdatedAt optimistic concurrency.
 
 Input schema:
 
@@ -40,6 +40,13 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "pages",
+        "custom_page"
+      ]
+    },
     "projectId": {
       "type": "string",
       "format": "uuid"
@@ -54,110 +61,7 @@ Input schema:
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
     },
     "pages": {
-      "type": "object",
-      "properties": {
-        "privacyPolicy": {
-          "type": "string",
-          "maxLength": 60000
-        },
-        "termsOfService": {
-          "type": "string",
-          "maxLength": 60000
-        },
-        "support": {
-          "type": "string",
-          "maxLength": 20000
-        },
-        "links": {
-          "type": "object",
-          "properties": {
-            "appStoreUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "googlePlayUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "websiteUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "twitterUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "instagramUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "tiktokUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "youtubeUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "linkedinUrl": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "contactEmail": {
-              "type": "string",
-              "maxLength": 200
-            }
-          },
-          "additionalProperties": false
-        },
-        "seo": {
-          "type": "object",
-          "properties": {
-            "title": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "description": {
-              "type": "string",
-              "maxLength": 320
-            }
-          },
-          "additionalProperties": false
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  "required": [
-    "projectId",
-    "variantId",
-    "pages"
-  ]
-}
-```
-
-## save_website_custom_page
-
-Create or replace one Markdown page by URL slug on a saved website draft. Provide the saved website draft revision as expectedUpdatedAt. Review the draft in Website Studio and publish there.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "expectedUpdatedAt": {
-      "type": "string",
-      "format": "date-time",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      "type": "object"
     },
     "page": {
       "type": "object",
@@ -187,10 +91,9 @@ Input schema:
     }
   },
   "required": [
+    "mode",
     "projectId",
-    "variantId",
-    "expectedUpdatedAt",
-    "page"
+    "variantId"
   ],
   "additionalProperties": false
 }

@@ -433,10 +433,6 @@ async function handleMcp(
 
   (request as IncomingMessage & { auth?: AuthInfo }).auth = auth;
 
-  const isCompact =
-    new URL(request.url ?? "/mcp", "https://localhost").searchParams.get(
-      "profile",
-    ) === "compact";
   let notifyCatalogChange = false;
   const abortController = new AbortController();
   const onClose = () => {
@@ -475,15 +471,15 @@ async function handleMcp(
           if (normalized !== parsedBody) {
             bodyChanged = true;
             if (nameHeader === "preview_screenshots") {
-              forwardHeaders.set("mcp-name", "preview_layout");
+              forwardHeaders.set("mcp-name", "preview_screenshot_set");
             }
           }
           if (typeof protocolVersion !== "string" || protocolVersion < "2026-07-28") {
             notifyCatalogChange = refreshCatalog(
               token,
               message.method,
-              bodyChanged || message.params?.name === "screenshot_draft",
-              isCompact ? "compact" : "full",
+              bodyChanged,
+              "canonical",
             );
           }
           parsedBody = normalized;
@@ -518,7 +514,6 @@ async function handleMcp(
           token,
           notifyCatalogChange,
           reader: !auth.scopes.includes("projects:write"),
-          compact: isCompact,
           onError: (error) => {
             const category = protocolErrorCategory(error);
             if (!diagnostics.errorCategory || category !== "transport_error") {
@@ -585,7 +580,6 @@ export function createHttpServer() {
           hosted: true,
           notifyCatalogChange: dispatch.notifyCatalogChange,
           reader: dispatch.reader,
-          compact: dispatch.compact,
         },
       );
     },

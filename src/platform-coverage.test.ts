@@ -362,31 +362,24 @@ test("variant tools: empty creation, guarded activation, confirmed deletion, dup
       return undefined;
     },
     async (client, calls, base) => {
-      const refused = await client.callTool({
-        name: "create_variant",
-        arguments: { generationId: PROJECT, contentType: "screenshots", setActive: true },
-      });
-      assert.equal(refused.isError, true);
-      assert.equal(calls.length, 0, "no variant is created when setActive is requested");
-
       const created = await client.callTool({
-        name: "create_variant",
-        arguments: { projectId: PROJECT, contentType: "screenshots" },
+        name: "manage_variant",
+        arguments: { action: "create", projectId: PROJECT, contentType: "screenshots" },
       });
       assert.equal(created.isError, undefined);
       assert.equal(data(created).empty, true);
       assert.deepEqual(calls.at(-1)!.body, { generationId: PROJECT, contentType: "screenshots" });
 
       const empty = await client.callTool({
-        name: "set_active_variant",
-        arguments: { projectId: PROJECT, contentType: "screenshots", variantId: EMPTY_VARIANT },
+        name: "manage_variant",
+        arguments: { action: "set_active", projectId: PROJECT, contentType: "screenshots", variantId: EMPTY_VARIANT },
       });
       assert.equal(empty.isError, true);
       assert.ok(!calls.some((call) => call.method === "PATCH"));
 
       const activated = await client.callTool({
-        name: "set_active_variant",
-        arguments: { projectId: PROJECT, contentType: "screenshots", variantId: VARIANT },
+        name: "manage_variant",
+        arguments: { action: "set_active", projectId: PROJECT, contentType: "screenshots", variantId: VARIANT },
       });
       assert.equal(activated.isError, undefined);
       assert.deepEqual(calls.at(-1)!.body, { isActive: true });
@@ -396,21 +389,22 @@ test("variant tools: empty creation, guarded activation, confirmed deletion, dup
       );
 
       const unconfirmed = await client.callTool({
-        name: "delete_variant",
-        arguments: { projectId: PROJECT, contentType: "screenshots", variantId: VARIANT },
+        name: "manage_variant",
+        arguments: { action: "delete", projectId: PROJECT, contentType: "screenshots", variantId: VARIANT },
       });
       assert.equal(unconfirmed.isError, true);
       assert.ok(!calls.some((call) => call.method === "DELETE"));
       const deleted = await client.callTool({
-        name: "delete_variant",
-        arguments: { projectId: PROJECT, contentType: "screenshots", variantId: VARIANT, confirm: true },
+        name: "manage_variant",
+        arguments: { action: "delete", projectId: PROJECT, contentType: "screenshots", variantId: VARIANT, confirm: true },
       });
       assert.equal(deleted.isError, undefined);
       assert.equal(calls.at(-1)!.method, "DELETE");
 
       const foreign = await client.callTool({
-        name: "delete_variant",
+        name: "manage_variant",
         arguments: {
+          action: "delete",
           projectId: PROJECT,
           contentType: "screenshots",
           variantId: "00000000-0000-4000-8000-0000000000ff",
@@ -420,8 +414,8 @@ test("variant tools: empty creation, guarded activation, confirmed deletion, dup
       assert.equal(foreign.isError, true);
 
       const duplicated = await client.callTool({
-        name: "duplicate_variant",
-        arguments: { variantId: VARIANT },
+        name: "manage_variant",
+        arguments: { action: "duplicate", variantId: VARIANT },
       });
       assert.equal(
         data(duplicated).editorUrl,
@@ -457,8 +451,8 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
     },
     async (client, calls) => {
       const added = await client.callTool({
-        name: "add_keywords",
-        arguments: { projectId: PROJECT, keywords: ["sleep", "rain"] },
+        name: "manage_keywords",
+        arguments: { action: "add_keywords", projectId: PROJECT, keywords: ["sleep", "rain"] },
       });
       assert.equal(added.isError, undefined);
       const post = calls.find((call) => call.method === "POST")!;
@@ -469,8 +463,8 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
       assert.ok(!calls.some((call) => call.path.startsWith("/api/v1/projects/")));
 
       const removed = await client.callTool({
-        name: "remove_keywords",
-        arguments: { projectId: PROJECT, keywords: ["Sleep"] },
+        name: "manage_keywords",
+        arguments: { action: "remove_keywords", projectId: PROJECT, keywords: ["Sleep"] },
       });
       assert.equal(removed.isError, undefined);
       assert.deepEqual(calls.at(-1)!.body, {
@@ -479,15 +473,15 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
 
       const before = calls.length;
       const unknown = await client.callTool({
-        name: "remove_keywords",
-        arguments: { projectId: PROJECT, keywords: ["sleep", "nope"] },
+        name: "manage_keywords",
+        arguments: { action: "remove_keywords", projectId: PROJECT, keywords: ["sleep", "nope"] },
       });
       assert.equal(unknown.isError, true);
       assert.ok(!calls.slice(before).some((call) => call.method === "DELETE"));
 
       await client.callTool({
-        name: "add_keyword_competitors",
-        arguments: { projectId: PROJECT, appIds: ["333", "111"] },
+        name: "manage_keywords",
+        arguments: { action: "add_competitors", projectId: PROJECT, appIds: ["333", "111"] },
       });
       assert.deepEqual(calls.at(-1)!.body, {
         projectId: PROJECT,
@@ -495,8 +489,8 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
         storeProvider: "app_store",
       });
       await client.callTool({
-        name: "remove_keyword_competitors",
-        arguments: { projectId: PROJECT, appIds: ["111"] },
+        name: "manage_keywords",
+        arguments: { action: "remove_competitors", projectId: PROJECT, appIds: ["111"] },
       });
       assert.deepEqual(calls.at(-1)!.body.appIds, ["222"]);
     },
@@ -511,8 +505,8 @@ test("plan-limit failures from the dashboard reach the agent with recovery guida
         : undefined,
     async (client, _calls, base) => {
       const result: any = await client.callTool({
-        name: "create_variant",
-        arguments: { generationId: PROJECT, contentType: "promoVideo" },
+        name: "manage_variant",
+        arguments: { action: "create", projectId: PROJECT, contentType: "promoVideo" },
       });
       assert.equal(result.isError, true);
       assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
@@ -530,8 +524,8 @@ test("a paid variant cap reaches the agent without an upgrade suggestion", async
         : undefined,
     async (client) => {
       const result: any = await client.callTool({
-        name: "create_variant",
-        arguments: { generationId: PROJECT, contentType: "promoVideo" },
+        name: "manage_variant",
+        arguments: { action: "create", projectId: PROJECT, contentType: "promoVideo" },
       });
       assert.equal(result.isError, true);
       assert.equal(result.structuredContent.error.recovery.kind, "variant_limit");
@@ -639,8 +633,9 @@ test("update_store_listing merges partial edits and saves the full copy", async 
     },
     async (client, calls) => {
       const result = await client.callTool({
-        name: "update_store_listing",
+        name: "manage_store_listing",
         arguments: {
+          action: "update",
           projectId: PROJECT,
           fields: { promotionalText: "New" },
           translations: { de: { whatsNew: "Neu" } },
@@ -655,8 +650,8 @@ test("update_store_listing merges partial edits and saves the full copy", async 
       assert.deepEqual(put.body.asoCopy.translations.de, { promotionalText: "Alt", whatsNew: "Neu" });
 
       const tooLong = await client.callTool({
-        name: "update_store_listing",
-        arguments: { projectId: PROJECT, fields: { promotionalText: "x".repeat(171) } },
+        name: "manage_store_listing",
+        arguments: { action: "update", projectId: PROJECT, fields: { promotionalText: "x".repeat(171) } },
       });
       assert.equal(tooLong.isError, true);
     },
@@ -711,7 +706,7 @@ test("icon variant labels are scoped to the project and change without activatio
     },
     async (client, calls, base) => {
       const rename = (variantId: string, label: string) => client.callTool({
-        name: "rename_variant", arguments: { projectId: PROJECT, contentType: "appIcon", variantId, label },
+        name: "manage_variant", arguments: { action: "rename", projectId: PROJECT, contentType: "appIcon", variantId, label },
       });
       assert.equal((await rename(PROJECT, "Invalid target")).isError, true);
       assert.equal((await rename(VARIANT, "v1")).isError, undefined);
@@ -734,7 +729,7 @@ test("recover screenshot jobs without dispatch and require confirmation to cance
     },
     async (client, calls) => {
       const args = { projectId: PROJECT, limit: 10, cursor: "cursor+/=" };
-      const page = data(await client.callTool({ name: "list_release_renders", arguments: args }));
+      const page = data(await client.callTool({ name: "inspect_jobs", arguments: { kind: "list_renders", ...args } }));
       assert.equal(page.items[0].id, VARIANT);
       assert.equal(page.nextCursor, "next");
       assert.deepEqual(Object.fromEntries(calls[0].query), { ...args, limit: "10" });
@@ -766,8 +761,9 @@ test("Play translation keeps the target store and combines bounded sequential ba
     },
     async (client, calls) => {
       const result = await client.callTool({
-        name: "translate_store_listing",
+        name: "translate_content",
         arguments: {
+          target: "store_listing",
           projectId: PROJECT,
           variantId: VARIANT,
           targetLanguages: languages,

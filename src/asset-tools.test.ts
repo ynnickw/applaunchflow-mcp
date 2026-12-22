@@ -192,7 +192,10 @@ test("browse_assets isolates account data, strips private preview URLs from mode
         arguments: { projectId },
       });
       assert.notEqual(result.isError, true);
-      const refresh = await client.callTool({name:"list_assets", arguments:{projectId}});
+      const refresh = await client.callTool({
+        name: "list_media",
+        arguments: { kind: "assets", projectId },
+      });
       assert.deepEqual(refresh.structuredContent, result.structuredContent);
       assert.deepEqual(refresh._meta?.assetList, result._meta?.assetList);
       assert.doesNotMatch(
@@ -319,7 +322,10 @@ test("list_assets follows storage offsets even when a page contains filtered ent
   const { client, close } = await connect("token");
   try {
     const page = async (offset?: number) => {
-      const result = await client.callTool({ name: "list_assets", arguments: { projectId, offset } });
+      const result = await client.callTool({
+        name: "list_media",
+        arguments: { kind: "assets", projectId, offset },
+      });
       return (result.structuredContent as { data: { nextOffset: number | null; assets: {path: string}[] } }).data;
     };
     const first = await page();
@@ -338,8 +344,12 @@ test("list_assets does not display forbidden or wrong-project results", async (t
   const { client, close } = await connect();
   try {
     assert.equal(
-      (await client.callTool({ name: "list_assets", arguments: { projectId } }))
-        .isError,
+      (
+        await client.callTool({
+          name: "list_media",
+          arguments: { kind: "assets", projectId },
+        })
+      ).isError,
       true,
     );
     response = Response.json({
@@ -348,8 +358,12 @@ test("list_assets does not display forbidden or wrong-project results", async (t
       truncated: false,
     });
     assert.equal(
-      (await client.callTool({ name: "list_assets", arguments: { projectId } }))
-        .isError,
+      (
+        await client.callTool({
+          name: "list_media",
+          arguments: { kind: "assets", projectId },
+        })
+      ).isError,
       true,
     );
   } finally {
@@ -410,7 +424,7 @@ test("iframe upload grants are app-only, account-authenticated and private; uplo
       assert.equal(tool._meta?.["openai/widgetAccessible"], true);
       assert.equal(tool.annotations?.destructiveHint, false);
       assert.equal(
-        tools.find((tool) => tool.name === "list_assets")?._meta?.[
+        tools.find((tool) => tool.name === "list_media")?._meta?.[
           "openai/widgetAccessible"
         ],
         true,

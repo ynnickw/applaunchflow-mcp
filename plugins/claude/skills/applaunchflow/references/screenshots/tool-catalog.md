@@ -2,13 +2,9 @@
 
 Required fields appear in parentheses. See the live tool for options and conditional inputs.
 
-## browse_editor_catalog
+## editor_catalog
 
-Browse Editor Design Catalog
-
-## preview_editor_catalog
-
-Preview Editor Catalog Visuals
+Inspect Editor Catalog and Options (mode)
 
 ## prepare_screenshot_styles
 
@@ -22,41 +18,21 @@ Browse & Select Template
 
 Apply Personalized Screenshot Style (catalogKey, templateId)
 
-## get_layout
-
-Get Layout
-
-## save_layout
-
-Save Layout (language, mobileLayout, tabletLayout)
-
-## transform_layout
-
-Transform Layout (language)
-
-## translate_layouts
-
-Translate Layouts (targetLanguages)
-
 ## list_translations
 
-List Translations
+List Translations (projectId)
 
-## apply_locale_screenshots
+## translate_content
 
-Apply Per-Language Screenshots (projectId, variantId)
+Translate Project Content (target, projectId, targetLanguages)
 
-## sync_layout
+## sync_design
 
-Sync Layout to Translations
+Sync Layout, Locale Screenshots, or Graphics Formats (action, projectId)
 
 ## preview_screenshot_set
 
 Inspect screenshot set (projectId)
-
-## preview_layout
-
-Preview Screenshots (projectId)
 
 ## view_review_snapshot
 
@@ -70,29 +46,21 @@ List Export Formats
 
 Render Screenshots (projectId, formats, languages, idempotencyKey)
 
-## get_release_render
+## inspect_jobs
 
-Get Release Render (renderId)
-
-## compose_screenshot_layout
-
-Compose Screenshot Layout
-
-## list_release_renders
-
-List Screenshot Export Jobs (projectId)
+Inspect Render and Video Jobs (kind)
 
 ## cancel_release_render
 
 Cancel Queued Screenshot Export (renderId, confirm, idempotencyKey)
 
-## search_screenshot_inspiration
+## compose_screenshot_layout
 
-Search Screenshot Inspiration
+Compose Screenshot Layout
 
-## get_screenshot_inspiration
+## screenshot_inspiration
 
-Get Screenshot Inspiration (appId)
+Search and Inspect Screenshot Inspiration (mode)
 
 ## get_design_profile
 
@@ -106,33 +74,9 @@ Save Design Profile (projectId, profile)
 
 Get Project Artwork (projectId)
 
-## review_screenshot_design
+## measure_design
 
-Review Screenshot Design (projectId)
-
-## get_editor_options
-
-Get Editor Options (nodeType)
-
-## screenshot_draft
-
-Screenshot Draft (projectId)
-
-## compare_screenshot_designs
-
-Compare Screenshot Designs (projectId)
-
-## fit_device
-
-Fit Device (display, target, position, scale)
-
-## fit_headline
-
-Fit Headline (text, width, height, maxSize, font)
-
-## suggest_magnifier
-
-Suggest Magnifier (crop, width, height, screenshotId, targetWidth)
+Measure Device, Headline, and Magnifier Fit (kind)
 
 ## open_design
 

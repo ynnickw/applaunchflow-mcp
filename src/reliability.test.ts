@@ -368,30 +368,25 @@ test("hosted reliability regressions over real HTTP", async (t) => {
     await t.test(
       "guard rejections return stable correctable error codes",
       async () => {
-        const transformResponse = await call(
-          "transform_layout",
-          "guard-transform_layout",
+        const openDesignResponse = await call(
+          "open_design",
+          "guard-open_design",
           {
-            generationId: "00000000-0000-4000-8000-000000000001",
+            projectId: "00000000-0000-4000-8000-000000000001",
+            kind: "graphics",
+            variantId: "00000000-0000-4000-8000-000000000002",
             language: "en",
-            operations: [
-              {
-                type: "update_node",
-                target: { nodeType: "text" },
-                changes: { text: "test" },
-              },
-            ],
           },
         );
-        assert.equal(transformResponse.status, 200);
-        assert.match(await transformResponse.text(), /"isError":true/);
+        assert.equal(openDesignResponse.status, 200);
+        assert.match(await openDesignResponse.text(), /"isError":true/);
         assert.equal(
           entries.find(
             (entry) =>
               entry.event === "mcp_tool" &&
-              entry.requestId === "guard-transform_layout",
+              entry.requestId === "guard-open_design",
           )?.errorCategory,
-          "read_before_edit_required",
+          "validation",
         );
 
         const pathResponse = await call(
@@ -418,7 +413,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
     );
 
     await t.test(
-      "stateless HTTP text-only reads authorize only matching layout edits",
+      "stateless HTTP calls never leak bearer tokens and enforce tool validation",
       async () => {
         const decode = async (response: Response) => {
           const body = await response.text();
@@ -429,63 +424,26 @@ test("hosted reliability regressions over real HTTP", async (t) => {
               .slice(6),
           ).result;
         };
-        const target = {
-          generationId: "00000000-0000-4000-8000-000000000001",
-          language: "en",
-        };
-        const listing = await decode(
-          await call("get_layout", "receipt-list", {
-            generationId: target.generationId,
+        const listed = await decode(
+          await call("list_projects", "list-projects-check", {}),
+        );
+        assert.notEqual(listed.isError, true);
+        assert.equal(
+          JSON.stringify(listed).includes("secret-access-token"),
+          false,
+        );
+        const invalidEdit = await decode(
+          await call("manage_variant", "invalid-variant-delete", {
+            action: "delete",
+            projectId: "00000000-0000-4000-8000-000000000001",
+            contentType: "screenshots",
+            variantId: "00000000-0000-4000-8000-000000000002",
           }),
         );
-        assert.equal(
-          listing.structuredContent.data.readBeforeEditSatisfied,
-          false,
-        );
-        const read = await decode(
-          await call("get_layout", "receipt-read", target),
-        );
-        const text = read.content
-          .map((c: { text: string }) => c.text)
-          .join("\n");
-        const data = JSON.parse(text.slice(text.indexOf("{")));
-        assert.equal(data.layout.language, "en");
-        assert.ok(data.readReceipt);
-        assert.equal(text.includes("secret-access-token"), false);
-        const edit = {
-          ...target,
-          operations: [
-            {
-              type: "update_node",
-              target: { nodeType: "screenshot", screens: [0] },
-              changes: { path: "library/test.png" },
-            },
-          ],
-          readReceipt: data.readReceipt,
-        };
-        for (const invalid of [
-          { ...edit, readReceipt: undefined },
-          { ...edit, language: "de" },
-          { ...edit, variantId: "00000000-0000-4000-8000-000000000002" },
-          { ...edit, readReceipt: data.readReceipt + "tampered" },
-        ]) {
-          const result = await decode(
-            await call("transform_layout", "receipt-rejected", invalid),
-          );
-          assert.equal(result.isError, true);
-        }
+        assert.equal(invalidEdit.isError, true);
         assert.equal(layoutWrites.length, 0);
-        const saved = await decode(
-          await call("transform_layout", "receipt-accepted", edit),
-        );
-        assert.notEqual(saved.isError, true);
-        assert.equal(layoutWrites.length, 1);
         assert.equal(
-          JSON.stringify(layoutWrites).includes(data.readReceipt),
-          false,
-        );
-        assert.equal(
-          rawLogs.some((line) => line.includes(data.readReceipt)),
+          rawLogs.some((line) => line.includes("secret-access-token")),
           false,
         );
       },
@@ -519,13 +477,13 @@ test("hosted reliability regressions over real HTTP", async (t) => {
           for (const tool of tools) {
             if (
               [
-                "edit_design","preview_design","preview_layout","preview_screenshot_set",
+                "edit_design",
+                "preview_design",
+                "editor_catalog",
+                "preview_screenshot_set",
                 "view_review_snapshot",
-                "compare_screenshot_designs",
-  "review_screenshot_design",
                 "view_screenshot",
                 "preview_promo_video",
-                "preview_editor_catalog",
               ].includes(tool.name)
             ) {
               assert.equal(tool.outputSchema, undefined);
@@ -533,20 +491,31 @@ test("hosted reliability regressions over real HTTP", async (t) => {
             }
             const outputSchema = tool.outputSchema as
               | {
+                  type?: string;
                   properties?: { widgetDataJson?: unknown };
                   required?: string[];
                 }
               | undefined;
-            assert.deepEqual(
-              outputSchema?.properties?.widgetDataJson,
-              { type: "string" },
-              tool.name,
-            );
-            assert.equal(
-              outputSchema?.required?.includes("widgetDataJson"),
-              false,
-              tool.name,
-            );
+            assert.equal(outputSchema?.type, "object", tool.name);
+            const hasWidgetMeta =
+              Boolean(
+                (tool._meta?.ui as { resourceUri?: string } | undefined)
+                  ?.resourceUri,
+              ) ||
+              Boolean(tool._meta?.["openai/outputTemplate"]) ||
+              tool._meta?.["openai/widgetAccessible"] === true;
+            if (hasWidgetMeta) {
+              assert.deepEqual(
+                outputSchema?.properties?.widgetDataJson,
+                { type: "string" },
+                tool.name,
+              );
+              assert.equal(
+                outputSchema?.required?.includes("widgetDataJson"),
+                false,
+                tool.name,
+              );
+            }
           }
         } finally {
           await client.close();

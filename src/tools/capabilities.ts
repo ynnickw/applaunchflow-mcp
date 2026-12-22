@@ -1,4 +1,4 @@
-import {groups} from "../compact-catalog.js";
+import { canonicalMemberTarget } from "../canonical-catalog.js";
 import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -315,7 +315,18 @@ export function buildCapabilities(
       return {
         id: area.id,
         label: area.label,
-        tools: [...new Set(area.tools.map(tool=>availableTools.has(tool)?tool:Object.keys(groups).find(g=>availableTools.has(g)&&groups[g].includes(tool))).filter(tool=>tool!==undefined))],
+        tools: [
+          ...new Set(
+            area.tools
+              .map((tool) => {
+                if (availableTools.has(tool)) return tool;
+                const mapped = canonicalMemberTarget(tool);
+                if (mapped && availableTools.has(mapped)) return mapped;
+                return undefined;
+              })
+              .filter((tool): tool is string => tool !== undefined),
+          ),
+        ],
         notes: area.notes,
         ...(editorUrl ? { editorUrl } : {}),
         ...(area.dashboardOnly ? { dashboardOnly: area.dashboardOnly } : {}),

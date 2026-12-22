@@ -140,7 +140,8 @@ test("hosted MCP drives device-only creation, preview and transparent export thr
       return result;
     };
 
-    const clips = await call("list_video_recordings", {
+    const clips = await call("list_media", {
+      kind: "recordings",
       projectId,
       includeMetadata: true,
     });
@@ -182,7 +183,10 @@ test("hosted MCP drives device-only creation, preview and transparent export thr
       transparentBackground: true,
       idempotencyKey: "device-export-run-1",
     });
-    const exported = await call("get_promo_video_export", { exportId });
+    const exported = await call("inspect_jobs", {
+      kind: "promo_export",
+      exportId,
+    });
     assert.match(JSON.stringify(exported), /video\.webm/);
 
     const before = requests.length;

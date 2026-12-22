@@ -4,9 +4,9 @@ Generated from the registered hosted MCP schema. Do not edit by hand; run `npm r
 
 This is a reference, not a script to execute in order. Read only the tool needed for the task. The host's actual tool/input schema takes precedence if versions differ. Never call a tool hidden by the host, and never copy synthetic IDs into a real request.
 
-## browse_editor_catalog
+## editor_catalog
 
-Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 7 3D device models & pose recipes, 100 calibrated handheld poses (200 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.
+Browses 3D devices, calibrated handheld poses, Widescreen TV, vector elements, curated illustrations, social proof modes, spotlights, artwork effects, visual contact sheets, or per-node editor options. Read-only.
 
 Input schema:
 
@@ -14,109 +14,61 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "section": {
-      "default": "overview",
-      "description": "Which catalog section to inspect.",
+    "mode": {
       "type": "string",
       "enum": [
-        "overview",
-        "3d_devices",
-        "handheld_devices",
-        "design_elements",
-        "curated_elements",
-        "social_proof",
-        "spotlights_and_effects",
-        "settings_and_backgrounds"
+        "browse",
+        "preview",
+        "options"
       ]
+    },
+    "section": {
+      "type": "string"
     },
     "family": {
-      "description": "For handheld_devices: filter by phone family.",
-      "type": "string",
-      "enum": [
-        "iphone",
-        "android",
-        "duo"
-      ]
+      "type": "string"
     },
     "appearance": {
-      "description": "For handheld_devices: filter by hand lighting style.",
-      "type": "string",
-      "enum": [
-        "normal",
-        "dim-light",
-        "silhouette"
-      ]
+      "type": "string"
     },
     "orientation": {
-      "description": "For handheld_devices: filter by grip orientation.",
-      "type": "string",
-      "enum": [
-        "upright",
-        "lean-left",
-        "lean-right",
-        "top-hanging"
-      ]
+      "type": "string"
     },
     "category": {
-      "description": "For design_elements (arrows, shapes, highlights, organic, waves, accents, patterns) or curated_elements (people, communication, media, education, time-place, data-finance, wellness).",
       "type": "string"
     },
     "search": {
-      "description": "Keyword filter over element IDs, labels, tags, or descriptions.",
-      "type": "string",
-      "maxLength": 100
+      "type": "string"
     },
     "offset": {
-      "description": "For handheld_devices, design_elements and curated_elements, provide the previous nextOffset with the same filters. A null nextOffset ends the list.",
       "type": "integer",
       "minimum": 0
     },
     "limit": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 200
-    }
-  }
-}
-```
-
-## preview_editor_catalog
-
-Returns a labeled visual contact sheet image (or one exact handheld pose image, including -mirrored) as MCP image content so you can visually inspect 3D angles, handheld grips, vector design elements, curated illustrations, and social proof presentations before choosing an ID. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
+      "maximum": 100
+    },
     "sheet": {
-      "description": "Labeled contact sheet to inspect visually (from browse_editor_catalog visualSheets).",
-      "type": "string",
-      "enum": [
-        "handheld-iphone-normal",
-        "handheld-iphone-dim-light",
-        "handheld-iphone-silhouette",
-        "handheld-android-normal",
-        "handheld-duo-all",
-        "devices-3d-poses",
-        "elements-arrows",
-        "elements-shapes",
-        "elements-highlights",
-        "elements-organic",
-        "elements-waves",
-        "elements-accents",
-        "elements-curated",
-        "social-proof-presentations"
-      ]
+      "type": "string"
     },
     "handheldVariant": {
-      "description": "Inspect one exact calibrated handheld frame thumbnail, e.g. \"handheld-ymsc3k\" or \"handheld-ymsc3k-mirrored\".",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100
+      "type": "string"
+    },
+    "nodeType": {
+      "type": "string"
+    },
+    "include": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
-  }
+  },
+  "required": [
+    "mode"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -130,11 +82,6 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project/generation UUID.",
-      "type": "string",
-      "format": "uuid"
-    },
     "selectedScreenshotPaths": {
       "minItems": 3,
       "maxItems": 7,
@@ -155,7 +102,6 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -200,11 +146,6 @@ Input schema:
       "description": "Optional gallery heading, for example the project name.",
       "type": "string"
     },
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project UUID from prepare_screenshot_styles. Provide together with catalogKey to show the real personalized previews.",
-      "type": "string",
-      "format": "uuid"
-    },
     "catalogKey": {
       "description": "Catalog key from prepare_screenshot_styles. Provide together with generationId.",
       "type": "string",
@@ -212,7 +153,6 @@ Input schema:
       "maxLength": 128
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -230,11 +170,6 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
     "catalogKey": {
       "type": "string",
       "minLength": 1,
@@ -262,7 +197,6 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
@@ -274,9 +208,9 @@ Input schema:
 }
 ```
 
-## get_layout
+## list_translations
 
-Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a document-only read by default, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.
+Lists available language translations and source-language metadata for screenshot layouts or social graphics variants. Read-only.
 
 Input schema:
 
@@ -284,330 +218,33 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Required for editing: use the exact language from the project's translations. If omitted, this only lists translations; call get_layout again with a returned language before transform_layout.",
-      "type": "string",
-      "minLength": 1
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "sign": {
-      "type": "boolean"
-    },
-    "widget": {
-      "description": "Compatibility flag. Reads return data only. Use preview_screenshot_set for a server image.",
-      "type": "boolean"
-    },
-    "previewLayout": {
-      "description": "Focus the preview target on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document.",
+    "target": {
+      "default": "screenshots",
       "type": "string",
       "enum": [
-        "mobile",
-        "tablet",
-        "desktop",
-        "ios-6.5",
-        "ios-6.3",
-        "ios-6.1",
-        "ios-duo-inner",
-        "ios-duo-outer",
-        "android-play-high",
-        "android-tablet-play",
-        "android-desktop-play"
+        "screenshots",
+        "graphics"
       ]
     },
-    "previewScreens": {
-      "description": "Preview one to six zero-based screen positions in design order. Use for later screens in long sets. Requires language.",
-      "minItems": 1,
-      "maxItems": 6,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0
-      }
-    },
-    "devices": {
-      "description": "Optional device filter to reduce response size (e.g. ['mobile']). Omit to return all saved device layouts.",
-      "minItems": 1,
-      "maxItems": 3,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "enum": [
-          "mobile",
-          "tablet",
-          "desktop"
-        ]
-      }
-    },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
-    }
-  }
-}
-```
-
-## save_layout
-
-Replaces complete saved screenshot layouts for the specified device sizes and language. Omitted formatLayouts preserves independent formats; an empty map resets them. Main layouts do not overwrite independent phone-format layouts. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "type": "string"
     },
     "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "formatLayouts": {
-      "description": "Complete override map of Layouts or {composition: inputs} for the keyed formats. Keys include ios-duo-inner and ios-duo-outer. Omit to preserve; {} resets all formats to follow main.",
-      "type": "object",
-      "propertyNames": {
-        "type": "string",
-        "enum": [
-          "ios-6.5",
-          "ios-6.3",
-          "ios-6.1",
-          "ios-duo-inner",
-          "ios-duo-outer",
-          "android-play-high",
-          "android-tablet-play",
-          "android-desktop-play"
-        ]
-      },
-      "additionalProperties": {
-        "type": "object"
-      }
-    },
-    "mobileLayout": {
-      "type": "object",
-      "description": "Complete phone Layout, {draft: {draftId, revision}} with explicit variantId, or {composition: inputs} for a gallery draft. All compact saves require explicit variantId and matching target."
-    },
-    "tabletLayout": {
-      "type": "object",
-      "description": "Complete Layout object for the tablet canvas. Or {composition: inputs} with tablet captures."
-    },
-    "desktopLayout": {
-      "description": "Omit to preserve desktop. Supply the complete desktop layout or {composition: inputs} with desktop captures to replace it, or null to clear it.",
-      "anyOf": [
-        {
-          "type": "object"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
       "type": "string",
       "format": "uuid"
     }
   },
   "required": [
-    "language",
-    "mobileLayout",
-    "tabletLayout"
-  ]
-}
-```
-
-## transform_layout
-
-Applies scoped operations to saved screenshot layouts. Put screens and selector inside each operation target. Hosted edits require a fresh same-target read receipt. Every target requires nodeType; missing nodeId matches all nodes of that type within the selected screens. Dot-notation preserves sibling fields; null removes a field. Defaults to mobile only. Independent formatId edits and resetFormat are supported. Layout, font, device and asset validation occurs before saving.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "type": "string"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "formatId": {
-      "description": "Edit this phone format instead of mobile/tablet/desktop. Never combine with layouts. Existing independent formats do not follow later mobile edits.",
-      "type": "string",
-      "enum": [
-        "ios-6.5",
-        "ios-6.3",
-        "ios-6.1",
-        "ios-duo-inner",
-        "ios-duo-outer",
-        "android-play-high",
-        "android-tablet-play",
-        "android-desktop-play"
-      ]
-    },
-    "resetAlso": {
-      "description": "Additional languages for an explicitly approved format reset. Read each first. Requires variantId and atomic false. Replaces custom images and fonts with Main. Results are per language.",
-      "minItems": 1,
-      "maxItems": 99,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "language": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "readReceipt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "language"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "resetFormat": {
-      "description": "With formatId and no operations, remove that format override so it follows the main layout again. Requires a fresh get_layout read receipt.",
-      "type": "boolean"
-    },
-    "atomic": {
-      "type": "boolean"
-    },
-    "layouts": {
-      "description": "Which layout sizes to transform. Defaults to ['mobile']; include 'tablet' / 'desktop' only when the user asks for them.",
-      "type": "array",
-      "items": {
-        "type": "string",
-        "enum": [
-          "mobile",
-          "tablet",
-          "desktop"
-        ]
-      }
-    },
-    "operations": {
-      "default": [],
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "update_node",
-              "delete_node",
-              "add_node",
-              "reorder",
-              "replace_color",
-              "bring_to_front",
-              "send_to_back"
-            ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
-          },
-          "target": {
-            "type": "object",
-            "properties": {
-              "nodeType": {
-                "type": "string",
-                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
-              },
-              "nodeId": {
-                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
-                "type": "string",
-                "minLength": 1
-              },
-              "selector": {
-                "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
-                "type": "string",
-                "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
-              },
-              "screens": {
-                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "const": "all"
-                  },
-                  {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0
-                    }
-                  }
-                ]
-              }
-            },
-            "required": [
-              "nodeType"
-            ],
-            "additionalProperties": false
-          },
-          "changes": {
-            "type": "object",
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
-          },
-          "platform": {
-            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "target",
-          "changes"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "readReceipt": {
-      "description": "Hosted connector only: provide the readReceipt returned by the immediately preceding get_layout call.",
-      "type": "string"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "language"
+    "projectId"
   ],
   "additionalProperties": false
 }
 ```
 
-## translate_layouts
+## translate_content
 
-Translates screenshot-layout text into requested languages while preserving composition and language-specific images. Requires an existing source layout. Re-running a target language re-syncs its design from the source and can replace manual target-language design tweaks. Subject to translation allowances.
+Translates screenshot layouts, social graphics, promo videos, or store listing copy into target languages using AI while preserving layout structure. Subject to translation allowances.
 
 Input schema:
 
@@ -615,79 +252,34 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. The project/generation UUID.",
+    "target": {
+      "type": "string",
+      "enum": [
+        "screenshots",
+        "graphics",
+        "video",
+        "store_listing"
+      ]
+    },
+    "projectId": {
       "type": "string",
       "format": "uuid"
     },
     "variantId": {
-      "description": "Variant to translate. If omitted, uses the active variant.",
       "type": "string",
       "format": "uuid"
     },
     "targetLanguages": {
       "minItems": 1,
+      "maxItems": 100,
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "en",
-          "en-GB",
-          "en-AU",
-          "en-CA",
-          "es",
-          "es-MX",
-          "fr",
-          "fr-CA",
-          "de",
-          "it",
-          "pt",
-          "pt-BR",
-          "ja",
-          "ko",
-          "zh-CN",
-          "zh-TW",
-          "nl",
-          "ru",
-          "ar",
-          "tr",
-          "pl",
-          "sv",
-          "no",
-          "da",
-          "fi",
-          "cs",
-          "hi",
-          "hu",
-          "ro",
-          "uk",
-          "el",
-          "he",
-          "id",
-          "ms",
-          "th",
-          "vi",
-          "fil",
-          "hr",
-          "sk",
-          "ca",
-          "bn",
-          "gu",
-          "kn",
-          "ml",
-          "mr",
-          "or",
-          "pa",
-          "sl",
-          "ta",
-          "te",
-          "ur"
-        ]
-      },
-      "description": "Array of target language codes (e.g. ['en', 'ja', 'de']). Use el for Greek (el-GR), he for Hebrew (iw-IL), fil for Filipino, or for Odia, pa for Punjabi. The source language is auto-detected and excluded."
+        "minLength": 2,
+        "maxLength": 35
+      }
     },
     "layouts": {
-      "description": "Which layout sizes to translate. Defaults to ['mobile', 'tablet']. Include 'desktop' only if the project has a desktop layout.",
       "type": "array",
       "items": {
         "type": "string",
@@ -698,131 +290,26 @@ Input schema:
         ]
       }
     },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
+    "targetStore": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "app_store",
+        "google_play"
+      ]
     }
   },
   "required": [
-    "targetLanguages"
-  ]
-}
-```
-
-## list_translations
-
-Lists available screenshot-layout translations and source-language metadata for a project or variant. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
-      "type": "string",
-      "format": "uuid"
-    }
-  }
-}
-```
-
-## apply_locale_screenshots
-
-Assigns language-specific screenshot assets to existing translated device frames. Sources are locale folders, per-language paths or a shared path list. Assignment follows document order; unfilled frames retain their images and excess sources are reported. Preview mode returns assignments without saving. Apply mode replaces only the targeted translation images.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Screenshot variant to update."
-    },
-    "languages": {
-      "description": "Translations to update; defaults to every language the source covers.",
-      "maxItems": 51,
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "deviceType": {
-      "default": "mobile",
-      "type": "string",
-      "enum": [
-        "mobile",
-        "tablet",
-        "desktop"
-      ]
-    },
-    "platform": {
-      "default": "both",
-      "type": "string",
-      "enum": [
-        "ios",
-        "android",
-        "both"
-      ]
-    },
-    "localeFolders": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string",
-        "format": "uuid"
-      }
-    },
-    "screenshotPathsByLanguage": {
-      "type": "object",
-      "additionalProperties": {
-        "maxItems": 500,
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      }
-    },
-    "screenshotPaths": {
-      "minItems": 1,
-      "maxItems": 50,
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "preview": {
-      "description": "Return the frame assignments without saving.",
-      "type": "boolean"
-    }
-  },
-  "required": [
+    "target",
     "projectId",
-    "variantId"
-  ]
+    "targetLanguages"
+  ],
+  "additionalProperties": false
 }
 ```
 
-## sync_layout
+## sync_design
 
-Copies a screenshot variant's source-language design to its other languages while retaining translated text and language-specific screenshots. Existing language-specific design tweaks are replaced. Optional missing-image fill and changed-text translation are supported.
+Re-syncs translated screenshot layouts from source, maps locale-specific screenshot folders onto localized layouts, updates social graphics primary format and iOS/Android platform, or syncs one social graphics format across other formats.
 
 Input schema:
 
@@ -830,14 +317,26 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+    "action": {
+      "type": "string",
+      "enum": [
+        "sync_layout",
+        "apply_locale_screenshots",
+        "update_graphics_settings",
+        "sync_graphics_formats"
+      ]
+    },
+    "projectId": {
       "type": "string",
       "format": "uuid"
     },
     "variantId": {
       "type": "string",
       "format": "uuid"
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1
     },
     "fillMissingImages": {
       "type": "boolean"
@@ -845,12 +344,70 @@ Input schema:
     "translateChangedText": {
       "type": "boolean"
     },
-    "projectId": {
-      "description": "Alias of generationId (the project id).",
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deviceType": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "watch"
+      ]
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ]
+    },
+    "localeFolders": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "screenshotPathsByLanguage": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "screenshotPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preview": {
+      "type": "boolean"
+    },
+    "primaryFormat": {
+      "type": "string"
+    },
+    "syncFrom": {
+      "type": "string"
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
-  }
+  },
+  "required": [
+    "action",
+    "projectId"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -1016,171 +573,6 @@ Input schema:
 }
 ```
 
-## preview_layout
-
-Server-rendered JPEG of a saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "draft": {
-      "type": "object",
-      "properties": {
-        "draftId": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "revision": {
-          "type": "integer",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "draftId",
-        "revision"
-      ],
-      "additionalProperties": false
-    },
-    "browserPreview": {
-      "description": "For agents with a browser but no widget support. Returns a private one-use dashboard URL valid for five minutes. Do not combine with review:true.",
-      "type": "boolean"
-    },
-    "review": {
-      "description": "The server JPEG is returned directly for inspection, including when true.",
-      "type": "boolean"
-    },
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "description": "Saved screenshot variant. Omit for the active variant or when supplying a draft.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "description": "Defaults to the project's source language.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-    },
-    "platform": {
-      "description": "For saved designs, choose the store platform to inspect its primary size. Omit for the authored canvas.",
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    },
-    "device": {
-      "type": "string",
-      "enum": [
-        "phone",
-        "tablet",
-        "desktop"
-      ]
-    },
-    "displaySize": {
-      "description": "Optional store size override. Drafts otherwise keep their own canvas.",
-      "type": "string",
-      "enum": [
-        "11",
-        "13",
-        "6.9",
-        "6.5",
-        "6.3",
-        "6.1",
-        "duo-inner",
-        "duo-outer",
-        "12.9",
-        "10.5",
-        "play-high",
-        "preview"
-      ]
-    },
-    "screens": {
-      "description": "Distinct zero-based positions in design order. Defaults to the first six.",
-      "minItems": 1,
-      "maxItems": 6,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0
-      }
-    },
-    "layout": {
-      "description": "Complete unsaved draft with project-relative assets or {composition: inputs} from compose_screenshot_layout for any gallery target. Preserve neighboring screens for panoramas and overflow. Omit for saved designs.",
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "template": {
-              "type": "string",
-              "minLength": 1
-            },
-            "platform": {
-              "type": "string",
-              "enum": [
-                "ios",
-                "android",
-                "both"
-              ]
-            },
-            "canvasWidth": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "canvasHeight": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "backgroundColor": {
-              "type": "string",
-              "minLength": 1
-            },
-            "screens": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "type": "object"
-              }
-            }
-          },
-          "required": [
-            "template",
-            "platform",
-            "canvasWidth",
-            "canvasHeight",
-            "backgroundColor",
-            "screens"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "composition": {
-              "type": "object",
-              "description": "Gallery composition object (same schema as compose_screenshot_layout)."
-            }
-          },
-          "required": [
-            "composition"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    }
-  },
-  "required": [
-    "projectId"
-  ],
-  "additionalProperties": false
-}
-```
-
 ## view_review_snapshot
 
 Returns the PNG from an edit or promo video widget. Supports waiting for an explicit review of screenshots, social graphics or video frames rendered in the client. Only the uploading user can retrieve it. The first successful read deletes the PNG immediately. Unread snapshots expire after fifteen minutes. Does not modify a design.
@@ -1316,9 +708,69 @@ Input schema:
 }
 ```
 
-## get_release_render
+## inspect_jobs
 
-Returns the status, progress and available download artifacts of an existing screenshot render job. Provide waitSeconds (up to 45) to wait briefly for completion before returning. Read-only.
+Lists screenshot release render jobs, polls a release render with optional waitSeconds, checks promo video candidate generation status, or retrieves a promo video export download URL. Read-only.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "list_renders",
+        "render",
+        "promo_generation",
+        "promo_export"
+      ]
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "renderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "generationJobId": {
+      "type": "string"
+    },
+    "replaceVariantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "exportId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "waitSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 45
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "cursor": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "additionalProperties": false
+}
+```
+
+## cancel_release_render
+
+Cancel a specific queued screenshot API export before dispatch, only on explicit request. Dispatched jobs cannot be cancelled.
 
 Input schema:
 
@@ -1330,15 +782,22 @@ Input schema:
       "type": "string",
       "format": "uuid"
     },
-    "waitSeconds": {
-      "description": "Optional short wait window (seconds, up to 45) to poll until completion instead of making repeated status calls.",
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 45
+    "confirm": {
+      "type": "boolean",
+      "const": true,
+      "description": "The user requested cancellation of this exact job."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "description": "Unique to this cancellation. Reuse on retries."
     }
   },
   "required": [
-    "renderId"
+    "renderId",
+    "confirm",
+    "idempotencyKey"
   ]
 }
 ```
@@ -1560,79 +1019,7 @@ Input schema:
       "type": "array",
       "items": {
         "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "update_node",
-              "delete_node",
-              "add_node",
-              "reorder",
-              "replace_color",
-              "bring_to_front",
-              "send_to_back"
-            ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
-          },
-          "target": {
-            "type": "object",
-            "properties": {
-              "nodeType": {
-                "type": "string",
-                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
-              },
-              "nodeId": {
-                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
-                "type": "string",
-                "minLength": 1
-              },
-              "selector": {
-                "description": "Optional. Target screens by id: 'screenId:<id>'. Do NOT use '#' prefix.",
-                "type": "string",
-                "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
-              },
-              "screens": {
-                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "const": "all"
-                  },
-                  {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 0
-                    }
-                  }
-                ]
-              }
-            },
-            "required": [
-              "nodeType"
-            ],
-            "additionalProperties": false
-          },
-          "changes": {
-            "type": "object",
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
-          },
-          "platform": {
-            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "target",
-          "changes"
-        ],
-        "additionalProperties": false
+        "description": "Transform operation object (see layout/transform editing reference)."
       }
     },
     "templateId": {
@@ -1700,39 +1087,9 @@ Input schema:
 }
 ```
 
-## list_release_renders
+## screenshot_inspiration
 
-Recover a project's screenshot API exports, newest first. Returns job and variant IDs, statuses and nextCursor. Does not start or charge for an export. Excludes dashboard, graphics and video history.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "limit": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100
-    },
-    "cursor": {
-      "type": "string",
-      "minLength": 1
-    }
-  },
-  "required": [
-    "projectId"
-  ]
-}
-```
-
-## cancel_release_render
-
-Cancel a specific queued screenshot API export before dispatch, only on explicit request. Dispatched jobs cannot be cancelled.
+Searches curated App Store screenshot inspiration by query, category, or reference app, or fetches full screens for one catalog appId. Read-only.
 
 Input schema:
 
@@ -1740,194 +1097,71 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "renderId": {
+    "mode": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "search",
+        "get"
+      ]
     },
-    "confirm": {
-      "type": "boolean",
-      "const": true,
-      "description": "The user requested cancellation of this exact job."
-    },
-    "idempotencyKey": {
-      "type": "string",
-      "minLength": 8,
-      "maxLength": 128,
-      "description": "Unique to this cancellation. Reuse on retries."
-    }
-  },
-  "required": [
-    "renderId",
-    "confirm",
-    "idempotencyKey"
-  ]
-}
-```
-
-## search_screenshot_inspiration
-
-Searches AppLaunchFlow's curated library of 341 real App Store screenshot sets (2647 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched, followed by three startingTemplates with dashboard previews: AppLaunchFlow templates to begin concepts from and then reshape freely. Write the query in English: common purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
     "similarTo": {
-      "description": "Omit screen to compare entire ordered sets by appId. Specify a zero-based screen to focus similarity on one example. Default balanced combines product fit with design. Use design for grayscale composition and style across categories, purpose for similar products regardless of layout (screen ignored for ranking).",
-      "type": "object",
-      "properties": {
-        "appId": {
-          "type": "string"
-        },
-        "screen": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "mode": {
-          "type": "string",
-          "enum": [
-            "balanced",
-            "design",
-            "purpose"
-          ]
-        }
-      },
-      "required": [
-        "appId"
-      ],
-      "additionalProperties": false
+      "type": "string"
     },
     "query": {
-      "description": "In English, whatever language the user writes in: what the app does and the look you want, e.g. \"biological age and health tracking, premium, dark\". The search matches design and app purpose, not screenshot copy.",
-      "type": "string",
-      "maxLength": 300
+      "type": "string"
     },
     "categories": {
-      "maxItems": 5,
       "type": "array",
       "items": {
-        "type": "string",
-        "enum": [
-          "fitness",
-          "finance",
-          "productivity",
-          "wellness",
-          "dating",
-          "education",
-          "games",
-          "shopping",
-          "utilities",
-          "lifestyle",
-          "ai",
-          "developer",
-          "design",
-          "travel",
-          "music",
-          "photo-video",
-          "social",
-          "weather",
-          "entertainment"
-        ]
+        "type": "string"
       }
     },
     "prefer": {
-      "description": "Visual styles to favor: illustrated, dark-mode, minimalist, gradients, typography, cinematic, 3d, panoramic, handheld.",
-      "maxItems": 5,
       "type": "array",
       "items": {
-        "type": "string",
-        "enum": [
-          "illustrated",
-          "dark-mode",
-          "minimalist",
-          "gradients",
-          "typography",
-          "cinematic",
-          "3d",
-          "panoramic",
-          "handheld"
-        ]
+        "type": "string"
       }
     },
     "limit": {
-      "description": "Sets to return, default 3.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 12
+      "maximum": 20
     },
     "screensPerApp": {
-      "description": "Optional limit to the first N screens per set. Omit for the complete story in store order.",
       "type": "integer",
       "minimum": 1,
       "maximum": 10
     },
     "includeImages": {
-      "description": "Default true. Set false for metadata only.",
       "type": "boolean"
     },
     "excludeAppIds": {
-      "description": "Apps already reviewed.",
-      "maxItems": 50,
       "type": "array",
       "items": {
         "type": "string"
       }
     },
     "templateDevice": {
-      "description": "Device for the starting template previews, default phone.",
-      "type": "string",
-      "enum": [
-        "phone",
-        "tablet",
-        "desktop"
-      ]
-    }
-  }
-}
-```
-
-## get_screenshot_inspiration
-
-Returns one library app's screenshot sequence in store order as images, with its design note, category and style guidance and the closest AppLaunchFlow template and its lesson, plus similar apps. Use with an appId from inspiration search to study how a set builds from the opening screen. Read-only; needs no project.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
+      "type": "string"
+    },
     "appId": {
-      "type": "string",
-      "minLength": 1,
-      "description": "appId from search_screenshot_inspiration."
+      "type": "string"
     },
     "screens": {
-      "description": "Zero-based screenshot positions. Default: the whole sequence (up to 10).",
-      "maxItems": 10,
       "type": "array",
       "items": {
         "type": "integer",
-        "minimum": 0,
-        "maximum": 19
+        "minimum": 0
       }
     },
     "size": {
-      "description": "small (230 px wide, default) or large (460 px wide).",
-      "type": "string",
-      "enum": [
-        "small",
-        "large"
-      ]
-    },
-    "includeImages": {
-      "type": "boolean"
+      "type": "string"
     }
   },
   "required": [
-    "appId"
-  ]
+    "mode"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -2208,9 +1442,9 @@ Input schema:
 }
 ```
 
-## review_screenshot_design
+## measure_design
 
-Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes a server-rendered JPEG by default. Set visual:false to perform layout checks without rendering. Visual judgment requires inspecting the returned pixels.
+Computes safe device bounds, headline font sizing that avoids wrapping or clipping, or calibrated magnifier callout coordinates for a screenshot layout. Read-only.
 
 Input schema:
 
@@ -2218,739 +1452,68 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "draft": {
-      "type": "object",
-      "properties": {
-        "draftId": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "revision": {
-          "type": "integer",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "draftId",
-        "revision"
-      ],
-      "additionalProperties": false
-    },
-    "visual": {
-      "description": "Default true. Return a server-rendered JPEG for visual inspection. False runs only structural checks.",
-      "type": "boolean"
-    },
-    "screens": {
-      "description": "Zero-based screens for visual inspection, in ascending order. Layout checks cover the set.",
-      "minItems": 1,
-      "maxItems": 6,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 9
-      }
-    },
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "variantId": {
-      "description": "Saved variant. Omit for the active variant or when passing a draft.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "language": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-    },
-    "device": {
+    "kind": {
       "type": "string",
       "enum": [
-        "phone",
-        "tablet",
-        "desktop"
+        "fit_device",
+        "fit_headline",
+        "suggest_magnifier"
       ]
     },
-    "platform": {
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    },
-    "layout": {
-      "description": "Unsaved concept: a complete draft or {composition} from compose_screenshot_layout. Omit to review the saved design.",
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "template": {
-              "type": "string",
-              "minLength": 1
-            },
-            "platform": {
-              "type": "string",
-              "enum": [
-                "ios",
-                "android",
-                "both"
-              ]
-            },
-            "canvasWidth": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "canvasHeight": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "backgroundColor": {
-              "type": "string",
-              "minLength": 1
-            },
-            "screens": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "type": "object"
-              }
-            }
-          },
-          "required": [
-            "template",
-            "platform",
-            "canvasWidth",
-            "canvasHeight",
-            "backgroundColor",
-            "screens"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "composition": {
-              "type": "object",
-              "description": "Gallery composition object (same schema as compose_screenshot_layout)."
-            }
-          },
-          "required": [
-            "composition"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "checkResolution": {
-      "description": "Default true. Reads the first bytes of each capture to flag low-resolution sources.",
-      "type": "boolean"
-    }
-  },
-  "required": [
-    "projectId"
-  ],
-  "additionalProperties": false
-}
-```
-
-## get_editor_options
-
-Lists the configurable properties of one screenshot element type with units, ranges, dependencies (for example shadow settings need shadowEnabled), named presets, catalog examples and a ready transform operation. Use before styling magnifiers, 3D devices, handhelds, text, artwork, pills, badges or the theme. Read-only; needs no project.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "nodeType": {
-      "type": "string",
-      "enum": [
-        "screenshot",
-        "model3D",
-        "handheld",
-        "text",
-        "magnifier",
-        "illustration",
-        "pill",
-        "badge",
-        "blob",
-        "rating",
-        "logo",
-        "emoji",
-        "screen",
-        "theme",
-        "panoramaBackground",
-        "shadow"
-      ]
-    },
-    "include": {
-      "description": "Sections to return. Default: all.",
-      "maxItems": 5,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "enum": [
-          "properties",
-          "dependencies",
-          "presets",
-          "visualExamples",
-          "example"
-        ]
-      }
-    }
-  },
-  "required": [
-    "nodeType"
-  ],
-  "additionalProperties": false
-}
-```
-
-## screenshot_draft
-
-Private iOS phone draft. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Provide draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "draft": {
-      "type": "object",
-      "properties": {
-        "draftId": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "revision": {
-          "type": "integer",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "draftId",
-        "revision"
-      ],
-      "additionalProperties": false
-    },
-    "layout": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "template": {
-              "type": "string",
-              "minLength": 1
-            },
-            "platform": {
-              "type": "string",
-              "enum": [
-                "ios",
-                "android",
-                "both"
-              ]
-            },
-            "canvasWidth": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "canvasHeight": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "backgroundColor": {
-              "type": "string",
-              "minLength": 1
-            },
-            "screens": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "type": "object"
-              }
-            }
-          },
-          "required": [
-            "template",
-            "platform",
-            "canvasWidth",
-            "canvasHeight",
-            "backgroundColor",
-            "screens"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "composition": {
-              "type": "object",
-              "description": "Gallery composition object (same schema as compose_screenshot_layout)."
-            }
-          },
-          "required": [
-            "composition"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "operations": {
-      "minItems": 1,
-      "maxItems": 100,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "description": "Transform operation object (same schema as transform_layout.operations)."
-      }
-    },
-    "fork": {
-      "type": "boolean"
-    },
-    "includeLayout": {
-      "type": "boolean"
-    }
-  },
-  "required": [
-    "projectId"
-  ],
-  "additionalProperties": false
-}
-```
-
-## compare_screenshot_designs
-
-Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with server rendering, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "drafts": {
-      "minItems": 1,
-      "maxItems": 3,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "draftId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revision": {
-            "type": "integer",
-            "exclusiveMinimum": 0
-          }
-        },
-        "required": [
-          "draftId",
-          "revision"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "snapshotIds": {
-      "minItems": 1,
-      "maxItems": 3,
-      "type": "array",
-      "items": {
-        "type": "string",
-        "format": "uuid"
-      }
-    },
-    "screens": {
-      "minItems": 1,
-      "maxItems": 6,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 9
-      }
-    },
-    "mode": {
-      "default": "compare",
-      "type": "string",
-      "enum": [
-        "store",
-        "detail",
-        "compare"
-      ]
-    }
-  },
-  "required": [
-    "projectId"
-  ],
-  "additionalProperties": false
-}
-```
-
-## fit_device
-
-Fit measured visible display bounds into a safe target rectangle, ignoring the arm. Supply the current device position, scale and both boxes in canvas units. Apply returned changes and inspect the render.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
     "display": {
-      "type": "object",
-      "properties": {
-        "x": {
-          "type": "number"
-        },
-        "y": {
-          "type": "number"
-        },
-        "width": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "height": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "x",
-        "y",
-        "width",
-        "height"
-      ],
-      "additionalProperties": false
+      "type": "object"
     },
     "target": {
-      "type": "object",
-      "properties": {
-        "x": {
-          "type": "number"
-        },
-        "y": {
-          "type": "number"
-        },
-        "width": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "height": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "x",
-        "y",
-        "width",
-        "height"
-      ],
-      "additionalProperties": false
+      "type": "object"
     },
     "position": {
-      "type": "object",
-      "properties": {
-        "x": {
-          "type": "number"
-        },
-        "y": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "x",
-        "y"
-      ],
-      "additionalProperties": false
+      "type": "object"
     },
     "scale": {
-      "type": "number",
-      "exclusiveMinimum": 0
-    }
-  },
-  "required": [
-    "display",
-    "target",
-    "position",
-    "scale"
-  ],
-  "additionalProperties": false
-}
-```
-
-## fit_headline
-
-Estimate balanced headline lines and size within canvas bounds. Use measured average glyph width in em for the font if available. Inspect line breaks after rendering.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
+      "type": "number"
+    },
     "text": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 180
+      "type": "string"
     },
     "width": {
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "number"
     },
     "height": {
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "number"
     },
     "maxSize": {
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "number"
     },
     "em": {
-      "default": 0.56,
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "boolean"
     },
     "font": {
-      "type": "string",
-      "minLength": 1
+      "type": "string"
     },
     "weight": {
-      "default": 900,
-      "type": "integer",
-      "minimum": 100,
-      "maximum": 1000
-    }
-  },
-  "required": [
-    "text",
-    "width",
-    "height",
-    "maxSize",
-    "font"
-  ],
-  "additionalProperties": false
-}
-```
-
-## suggest_magnifier
-
-Spotlight a key feature for emphasis or readability. Supply previewMeasurement or projectedCapture to center on the projected UI and allow overflow. Without either, returns crop settings only, no position.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
+      "type": [
+        "string",
+        "number"
+      ]
+    },
     "crop": {
-      "type": "object",
-      "properties": {
-        "x": {
-          "type": "number"
-        },
-        "y": {
-          "type": "number"
-        },
-        "width": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "height": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "x",
-        "y",
-        "width",
-        "height"
-      ],
-      "additionalProperties": false
-    },
-    "width": {
-      "type": "number",
-      "exclusiveMinimum": 0
-    },
-    "height": {
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "object"
     },
     "screenshotId": {
-      "type": "string",
-      "minLength": 1
+      "type": "string"
     },
     "targetWidth": {
-      "type": "number",
-      "exclusiveMinimum": 0
+      "type": "number"
     },
     "previewMeasurement": {
-      "description": "Measure the UI on an unmagnified panel, including tilted or partially visible phones. Use instead of projectedCapture.",
-      "type": "object",
-      "properties": {
-        "panel": {
-          "type": "object",
-          "properties": {
-            "x": {
-              "type": "number"
-            },
-            "y": {
-              "type": "number"
-            },
-            "width": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
-            "height": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            }
-          },
-          "required": [
-            "x",
-            "y",
-            "width",
-            "height"
-          ],
-          "additionalProperties": false,
-          "description": "Full panel bounds in preview pixels, excluding gaps."
-        },
-        "bounds": {
-          "type": "object",
-          "properties": {
-            "x": {
-              "type": "number"
-            },
-            "y": {
-              "type": "number"
-            },
-            "width": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
-            "height": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            }
-          },
-          "required": [
-            "x",
-            "y",
-            "width",
-            "height"
-          ],
-          "additionalProperties": false,
-          "description": "Bounds of the projected source crop before adding the magnifier, in the same preview pixels."
-        },
-        "canvasWidth": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "canvasHeight": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "panel",
-        "bounds",
-        "canvasWidth",
-        "canvasHeight"
-      ],
-      "additionalProperties": false
+      "type": "object"
     },
     "projectedCapture": {
-      "description": "For tilted or 3D devices, supply the four projected corners of the original capture in panel canvas units, TL TR BR BL, after fit and rotation. Exclude the bezel. Returns an aligned position.",
-      "type": "array",
-      "prefixItems": [
-        {
-          "type": "object",
-          "properties": {
-            "x": {
-              "type": "number"
-            },
-            "y": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "x",
-            "y"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "x": {
-              "type": "number"
-            },
-            "y": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "x",
-            "y"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "x": {
-              "type": "number"
-            },
-            "y": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "x",
-            "y"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "x": {
-              "type": "number"
-            },
-            "y": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "x",
-            "y"
-          ],
-          "additionalProperties": false
-        }
-      ],
-      "items": false,
-      "minItems": 4,
-      "maxItems": 4
+      "type": "object"
     }
   },
   "required": [
-    "crop",
-    "width",
-    "height",
-    "screenshotId",
-    "targetWidth"
+    "kind"
   ],
   "additionalProperties": false
 }
@@ -2958,7 +1521,7 @@ Input schema:
 
 ## open_design
 
-Open a private 24-hour revision of a saved variant in one language. Optional replacement layout or gallery composition starts a new screenshot concept without saving. Graphics requires format. Returns compact element IDs and positions.
+Open a private 24-hour revision of a saved variant in one language. Optional replacement layout, gallery composition, or video config starts a new draft without saving. Graphics requires format. Returns compact element IDs and positions.
 
 Input schema:
 
@@ -3059,6 +1622,9 @@ Input schema:
             "composition"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object"
         }
       ]
     }
@@ -3128,7 +1694,7 @@ Input schema:
 
 ## edit_design
 
-Apply a batch (set_headline groups stacked title nodes in reading order unless nodeId is given) to an unsaved revision and return a JPEG for affected screens. Positions are canvas anchors. Text fitting is estimated. Undo/redo selects the previous/next immutable revision. Fork from any revision to branch. Video supports scene and theme patches.
+Apply a batch of up to 100 creative operations to an unsaved revision and return a JPEG for affected screens. Supports full layout/node editing (add_node, delete_node, update_node with dot-notation, update_screen, update_layout, replace_color, set_z_order, set_headline, fit_text, move_by, fit_device, extend_across_screens, replace_capture, apply_style, align, distribute, reorder_screens) and full video editing (update_scene, add_scene, delete_scene, reorder_scenes, update_theme, update_video). Supports undo/redo, fork branching, and dryRun.
 
 Input schema:
 
@@ -3500,6 +2066,176 @@ Input schema:
             "properties": {
               "action": {
                 "type": "string",
+                "const": "add_node"
+              },
+              "screen": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nodeType": {
+                "type": "string",
+                "enum": [
+                  "screen",
+                  "text",
+                  "screenshot",
+                  "illustration",
+                  "magnifier",
+                  "pill",
+                  "badge",
+                  "logo",
+                  "emoji",
+                  "blob",
+                  "rating",
+                  "header"
+                ]
+              },
+              "node": {
+                "type": "object"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "action",
+              "nodeType",
+              "node"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "delete_node"
+              },
+              "screen": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nodeId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "update_screen"
+              },
+              "screens": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "changes": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "action",
+              "changes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "update_layout"
+              },
+              "changes": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "action",
+              "changes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "replace_color"
+              },
+              "find": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{3,8}$"
+              },
+              "replace": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{3,8}$"
+              },
+              "screens": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "required": [
+              "action",
+              "find",
+              "replace"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "set_z_order"
+              },
+              "screen": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nodeId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "placement": {
+                "type": "string",
+                "enum": [
+                  "front",
+                  "back",
+                  "forward",
+                  "backward"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "screen",
+              "nodeId",
+              "placement"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
                 "const": "reorder_screens"
               },
               "order": {
@@ -3617,7 +2353,85 @@ Input schema:
             "properties": {
               "action": {
                 "type": "string",
+                "const": "add_scene"
+              },
+              "scene": {
+                "type": "object"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "action",
+              "scene"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "delete_scene"
+              },
+              "scene": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "action",
+              "scene"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "reorder_scenes"
+              },
+              "order": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "required": [
+              "action",
+              "order"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
                 "const": "update_theme"
+              },
+              "changes": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "action",
+              "changes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "const": "update_video"
               },
               "changes": {
                 "type": "object"

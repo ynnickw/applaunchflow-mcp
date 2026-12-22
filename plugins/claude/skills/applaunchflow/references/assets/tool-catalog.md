@@ -6,9 +6,9 @@ Required fields appear in parentheses. See the live tool for options and conditi
 
 Browse Assets (projectId)
 
-## list_assets
+## list_media
 
-List Assets (projectId)
+List Project Media and Assets (kind)
 
 ## upload_screenshots
 
@@ -17,14 +17,6 @@ Upload Screenshots (projectId, deviceType, platform, sources)
 ## upload_asset
 
 Upload Asset (projectId, fileType, source)
-
-## list_source_screenshots
-
-List Template Source Screenshots (projectId)
-
-## list_illustrations
-
-List Illustrations (source)
 
 ## view_screenshot
 
@@ -38,29 +30,9 @@ replace asset (projectId, path, replacementPath)
 
 delete assets (projectId, paths)
 
-## list_asset_folders
+## manage_asset_folder
 
-List Asset Folders (projectId)
-
-## create_asset_folder
-
-create asset folder (projectId, folderId, name, deviceType, platform)
-
-## rename_asset_folder
-
-rename asset folder (projectId, folderId, name)
-
-## delete_asset_folder
-
-delete asset folder (projectId, folderId)
-
-## move_assets
-
-move assets (projectId, paths, folderId)
-
-## set_asset_folder_locale
-
-set asset folder locale (projectId, folderId, locale)
+Manage Asset Folders (action, projectId)
 
 ## search_stock_photos
 
@@ -69,7 +41,3 @@ Search Stock Photos (query)
 ## import_stock_photo
 
 Import Stock Photo (projectId, provider, importInput)
-
-## list_fonts
-
-List Fonts (projectId)

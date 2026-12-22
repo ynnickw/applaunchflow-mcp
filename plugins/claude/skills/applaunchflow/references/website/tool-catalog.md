@@ -6,10 +6,6 @@ Required fields appear in parentheses. See the live tool for options and conditi
 
 Get Website (projectId, variantId)
 
-## save_website_pages
+## save_website
 
-Save Website Pages (projectId, variantId, pages)
-
-## save_website_custom_page
-
-Save Custom Website Page (projectId, variantId, expectedUpdatedAt, page)
+Save Website Pages or Custom Markdown Page (mode, projectId, variantId)

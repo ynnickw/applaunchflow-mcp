@@ -69,7 +69,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
         return uri ? [uri] : [];
       }),
     );
-    assert.equal(linkedUris.size, 7);
+    assert.equal(linkedUris.size, 6);
     for (const uri of linkedUris) {
       assert.ok(uri.includes(`-ui-${widgetMetadataFingerprint()}.html`), uri);
       assert.ok(

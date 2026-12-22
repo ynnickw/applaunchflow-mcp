@@ -30,9 +30,9 @@ Input schema:
 }
 ```
 
-## list_assets
+## list_media
 
-List project assets and relative paths for lookups. Follow nextOffset when truncated.
+Lists project assets, source screenshots, screenshot folders, shared or project illustrations, available font families, or uploaded video recordings. Select kind to choose which library to inspect. Read-only.
 
 Input schema:
 
@@ -40,6 +40,17 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "assets",
+        "source_screenshots",
+        "folders",
+        "illustrations",
+        "fonts",
+        "recordings"
+      ]
+    },
     "projectId": {
       "type": "string",
       "format": "uuid"
@@ -48,11 +59,42 @@ Input schema:
       "type": "integer",
       "minimum": 0,
       "maximum": 100000
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "shared",
+        "project"
+      ]
+    },
+    "category": {
+      "type": "string"
+    },
+    "search": {
+      "type": "string"
+    },
+    "style": {
+      "type": "string"
+    },
+    "librarySource": {
+      "type": "string"
+    },
+    "query": {
+      "type": "string"
+    },
+    "includeMetadata": {
+      "type": "boolean"
     }
   },
   "required": [
-    "projectId"
-  ]
+    "kind"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -191,92 +233,6 @@ Input schema:
 }
 ```
 
-## list_source_screenshots
-
-Lists real uploaded app screenshots across device types and platforms, with project-relative paths and preview metadata suitable as generation inputs. Does not add sample screenshots. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "projectId"
-  ]
-}
-```
-
-## list_illustrations
-
-Browse dashboard illustrations by search, category, style and page, or list project uploads. Bind shared storagePath via {sharedPath: storagePath} in composition artwork. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "source": {
-      "type": "string",
-      "enum": [
-        "shared",
-        "project"
-      ],
-      "description": "'shared' for the shared library, 'project' for project-uploaded illustrations."
-    },
-    "projectId": {
-      "description": "Required when source is 'project'.",
-      "type": "string",
-      "format": "uuid"
-    },
-    "category": {
-      "description": "Filter shared library by category (e.g. 'Icons', 'Sticker', 'Illustrations').",
-      "type": "string"
-    },
-    "search": {
-      "description": "Search term to filter by name.",
-      "type": "string"
-    },
-    "style": {
-      "type": "string",
-      "enum": [
-        "comic",
-        "abstract",
-        "realistic",
-        "other"
-      ]
-    },
-    "librarySource": {
-      "description": "Shared catalog or your own generated artwork.",
-      "type": "string",
-      "enum": [
-        "admin",
-        "ai-generated"
-      ]
-    },
-    "limit": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100
-    },
-    "offset": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 10000
-    }
-  },
-  "required": [
-    "source"
-  ]
-}
-```
-
 ## view_screenshot
 
 Returns the image pixels of a project screenshot identified by its project-relative path. Read-only.
@@ -369,9 +325,9 @@ Input schema:
 }
 ```
 
-## list_asset_folders
+## manage_asset_folder
 
-Lists screenshot folders with explicit device, platform and optional locale bindings. Folder names do not imply language. Read-only.
+Creates, renames, deletes, binds locales on, or moves screenshots between device- and platform-scoped asset folders without altering storage paths or saved designs.
 
 Input schema:
 
@@ -379,39 +335,30 @@ Input schema:
 {
   "type": "object",
   "properties": {
-    "projectId": {
+    "action": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "create",
+        "rename",
+        "delete",
+        "set_locale",
+        "move"
+      ]
     },
-    "offset": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 100000
-    }
-  },
-  "required": [
-    "projectId"
-  ]
-}
-```
-
-## create_asset_folder
-
-Creates a screenshot folder for an explicit device and platform, optionally bound to a locale. A caller-supplied UUID folderId makes retries reuse the same folder. Storage paths and saved designs are unchanged.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
     "projectId": {
       "type": "string",
       "format": "uuid"
     },
     "folderId": {
-      "type": "string",
-      "format": "uuid"
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "name": {
       "type": "string",
@@ -444,89 +391,6 @@ Input schema:
           "type": "null"
         }
       ]
-    }
-  },
-  "required": [
-    "projectId",
-    "folderId",
-    "name",
-    "deviceType",
-    "platform"
-  ]
-}
-```
-
-## rename_asset_folder
-
-Renames a screenshot folder. Its ID, locale binding, asset storage paths and saved designs are unchanged.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "folderId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "name": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 60
-    }
-  },
-  "required": [
-    "projectId",
-    "folderId",
-    "name"
-  ]
-}
-```
-
-## delete_asset_folder
-
-Deletes a screenshot folder and ungroups its files. Does not delete asset files, storage objects or saved-design references.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "folderId": {
-      "type": "string",
-      "format": "uuid"
-    }
-  },
-  "required": [
-    "projectId",
-    "folderId"
-  ]
-}
-```
-
-## move_assets
-
-Groups screenshot assets in a folder with the same device and platform, or ungroups them when folderId is null. Storage paths and saved designs are unchanged.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
     },
     "paths": {
       "minItems": 1,
@@ -537,62 +401,13 @@ Input schema:
         "minLength": 1,
         "maxLength": 1024
       }
-    },
-    "folderId": {
-      "anyOf": [
-        {
-          "type": "string",
-          "format": "uuid"
-        },
-        {
-          "type": "null"
-        }
-      ]
     }
   },
   "required": [
-    "projectId",
-    "paths",
-    "folderId"
-  ]
-}
-```
-
-## set_asset_folder_locale
-
-Sets a screenshot folder's explicit language code, or clears its locale binding with null. Does not infer language from the folder name or alter saved designs.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "folderId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "locale": {
-      "anyOf": [
-        {
-          "type": "string",
-          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    }
-  },
-  "required": [
-    "projectId",
-    "folderId",
-    "locale"
-  ]
+    "action",
+    "projectId"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -674,37 +489,6 @@ Input schema:
     "projectId",
     "provider",
     "importInput"
-  ]
-}
-```
-
-## list_fonts
-
-Lists built-in, Google and project-uploaded font families with their available weights. Layout validation accepts these exact family names in rich-text font fields. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "query": {
-      "description": "Case-insensitive substring filter, e.g. 'serif' or 'grotesk'.",
-      "type": "string",
-      "maxLength": 100
-    },
-    "limit": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 1000
-    }
-  },
-  "required": [
-    "projectId"
   ]
 }
 ```

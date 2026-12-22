@@ -24,7 +24,7 @@ export function normalizePreviewCall(body: unknown): unknown {
     return body;
   return {
     ...body,
-    params: { ...body.params, name: "preview_layout", arguments: target },
+    params: { ...body.params, name: "preview_screenshot_set", arguments: target },
   };
 }
 

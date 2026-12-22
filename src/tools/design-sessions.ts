@@ -50,11 +50,15 @@ const indices = z
     (items) => new Set(items).size === items.length,
     "Choose distinct screens.",
   );
+const graphicsDraftSchema = draftSchema.extend({
+  platform: z.enum(["ios", "android", "both"]).optional(),
+});
 function unpack(value: unknown): Snapshot {
   const saved = snapshot.parse(value);
   if (saved.target.kind === "video" && !Array.isArray(saved.doc.scenes))
     invalid("Missing video scenes.");
-  if (saved.target.kind !== "video") draftSchema.parse(saved.doc);
+  if (saved.target.kind === "graphics") graphicsDraftSchema.parse(saved.doc);
+  else if (saved.target.kind === "screenshots") draftSchema.parse(saved.doc);
   return saved;
 }
 function column(t: Target) {
@@ -167,6 +171,16 @@ function outline(
   const screens = selection ?? doc.screens.map((_: unknown, i: number) => i);
   return {
     canvas: [doc.canvasWidth, doc.canvasHeight],
+    ...(doc.backgroundColor ? { backgroundColor: doc.backgroundColor } : {}),
+    ...(doc.themePaletteMode ? { themePaletteMode: doc.themePaletteMode } : {}),
+    ...(doc.panoramaBackground ? { hasPanoramaBackground: true } : {}),
+    ...(Array.isArray(doc.headers) && doc.headers.length
+      ? {
+          headers: doc.headers.map((h: Doc) =>
+            detail ? h : { id: h.id, zIndex: h.zIndex },
+          ),
+        }
+      : {}),
     screens: screens.map((index: number) => {
       const screen = doc.screens[index];
       if (!screen) invalid("Unknown screen.");
@@ -181,6 +195,7 @@ function outline(
                 role: n.type,
                 position: n.position,
                 scale: n.scale,
+                zIndex: n.zIndex,
                 overflow: n.overflow || undefined,
                 ...(n.richContent ? { text: copy(n.richContent) } : {}),
               },
@@ -189,6 +204,9 @@ function outline(
       return {
         index,
         id: screen.id,
+        ...(screen.backgroundColor
+          ? { backgroundColor: screen.backgroundColor }
+          : {}),
         elements,
         ...(group.length && !nodeId
           ? { headlineNodeIds: group.map((n) => n.id) }
@@ -330,23 +348,25 @@ export function registerDesignSessions(
     {
       title: "Open Design",
       description:
-        "Open a private 24-hour revision of a saved variant in one language. Optional replacement layout or gallery composition starts a new screenshot concept without saving. Graphics requires format. Returns compact element IDs and positions.",
+        "Open a private 24-hour revision of a saved variant in one language. Optional replacement layout, gallery composition, or video config starts a new draft without saving. Graphics requires format. Returns compact element IDs and positions.",
       inputSchema: target.extend({
         projectId: z.string().uuid(),
-        source: draftSchema.or(compactLayout).optional(),
+        source: z
+          .union([draftSchema, compactLayout, z.record(z.string(), z.unknown())])
+          .optional(),
       }),
     },
     async ({ projectId, source, ...t }) => {
       try {
-        if (source && t.kind !== "screenshots")
-          invalid("Replacement concepts are for screenshots.");
+        if (source && "composition" in source && t.kind !== "screenshots")
+          invalid("Gallery compositions are for screenshots.");
         const { doc, base } = await current(client, projectId, t);
         const layout =
           source && "composition" in source
             ? (
                 await expandComposition(
                   client,
-                  source,
+                  source as z.infer<typeof compactLayout>,
                   {
                     device: t.device,
                     formatId: t.format
@@ -357,6 +377,13 @@ export function registerDesignSessions(
                 )
               ).layout
             : (source ?? doc);
+        if (
+          t.kind === "graphics" &&
+          source &&
+          Array.isArray((layout as Doc)?.screens) &&
+          (layout as Doc).screens.length !== 1
+        )
+          invalid("Social graphics replacement layouts must have exactly one screen.");
         if (t.format && source && !doc)
           invalid(
             "Open a saved independent format before replacing its design.",
@@ -409,7 +436,7 @@ export function registerDesignSessions(
     {
       title: "Edit Design",
       description:
-        "Apply a batch (set_headline groups stacked title nodes in reading order unless nodeId is given) to an unsaved revision and return a JPEG for affected screens. Positions are canvas anchors. Text fitting is estimated. Undo/redo selects the previous/next immutable revision. Fork from any revision to branch. Video supports scene and theme patches.",
+        "Apply a batch of up to 100 creative operations to an unsaved revision and return a JPEG for affected screens. Supports full layout/node editing (add_node, delete_node, update_node with dot-notation, update_screen, update_layout, replace_color, set_z_order, set_headline, fit_text, move_by, fit_device, extend_across_screens, replace_capture, apply_style, align, distribute, reorder_screens) and full video editing (update_scene, add_scene, delete_scene, reorder_scenes, update_theme, update_video). Supports undo/redo, fork branching, and dryRun.",
       inputSchema: revision.extend({
         operations: z.array(operation).min(1).max(100).optional(),
         history: z.enum(["undo", "redo"]).optional(),
@@ -431,11 +458,10 @@ export function registerDesignSessions(
           if (ref.revision < 1) invalid("Already at first revision.");
         }
         const s = await read(ref);
-        const { doc, affected } = editDocument(
-          s.doc,
-          operations ?? [],
-          s.target.kind === "video",
-        );
+        const { doc, affected } = editDocument(s.doc, operations ?? [], {
+          video: s.target.kind === "video",
+          singleScreen: s.target.kind === "graphics",
+        });
         const next = unpack({ ...s, ...(fork && !dryRun ? {forkedFrom:ref.revision} : {}), doc: unsigned(doc) });
         const selected =
           preview === "affected" && affected.length && affected.length <= 10
