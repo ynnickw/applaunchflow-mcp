@@ -296,7 +296,8 @@ export function registerLayoutTools(
           language: args.language,
           variantId: resolvedVariantId,
         });
-        return ok({ ...saved, editorUrl, previewTarget: {
+        const { layoutResult: _discardedPreview, ...summary } = saved;
+        return ok({ ...summary, editorUrl, previewTarget: {
           generationId: args.generationId, variantId: resolvedVariantId, language: args.language,
         } }, "Saved layout. Inspect with preview_screenshot_set. Do not repeat the save.");
       } catch (error) {

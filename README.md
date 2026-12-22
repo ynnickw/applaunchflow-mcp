@@ -504,8 +504,13 @@ submission checklist and manual test cases.
 
 ## Embedded project and asset lists
 
-`list_projects` shows a compact list with app icons, explicit project selection,
-and dashboard links. `list_assets` shows uploaded screenshots, illustrations,
+Use `list_projects` and `list_assets` for background lookups. They return data
+without opening a widget. Screenshot layout reads, saves and transforms stay
+quiet too. Use `preview_screenshot_set` or `compare_screenshot_designs` when
+the user needs a gallery. Edits and reviews can return images directly.
+
+In the full catalog, `browse_projects` shows a compact list with app icons, explicit project selection,
+and dashboard links. `browse_assets` shows uploaded screenshots, illustrations,
 icons, recordings, backgrounds, fonts, and music/clips using the same browser
 component as the dashboard Hub. The Upload button accepts up to 10 files per
 batch (25 MB per file), with progress and a refreshed list after completion.

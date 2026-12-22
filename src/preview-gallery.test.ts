@@ -131,7 +131,7 @@ test("server reviews use the selected screens and can resume without resending t
   assert.equal(result.structuredContent.previewManifest.rows[0].previewId,previewId);
   assert.equal(result._meta.previewGallery.rows[0].projectId,"project");
 });
-test("private browser links and structural reviews leave compact notices without copying link credentials", () => {
+test("private links stay private and nonvisual operations return no gallery", () => {
   const result = galleryResult("preview_layout", {
     structuredContent: {data:{previewUrl:"https://example.test/#private"}},
   }, {projectId:"project",browserPreview:true}) as any;
@@ -140,5 +140,8 @@ test("private browser links and structural reviews leave compact notices without
   const review = galleryResult("review_screenshot_design", {
     structuredContent: {data:{visual:{status:"disabled"}}},
   }, {visual:false}) as any;
-  assert.equal(review._meta.previewGallery.rows[0].notice,"Review complete");
+  assert.equal(review._meta, undefined);
+  assert.equal(review.structuredContent.previewManifest, undefined);
+  const edit = { structuredContent: { data: { revision: 3 } } };
+  assert.equal(galleryResult("edit_design", edit, {preview:"none"}), edit);
 });

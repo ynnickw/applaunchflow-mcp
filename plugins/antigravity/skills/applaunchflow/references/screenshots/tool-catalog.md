@@ -2746,7 +2746,7 @@ Input schema:
 
 ## suggest_magnifier
 
-Spotlight a key feature for emphasis or readability. Convert a measured pixel crop to native magnifier fields using the dimensions of the image measured.
+Spotlight a key feature for emphasis or readability. Supply previewMeasurement or projectedCapture to center on the projected UI and allow overflow. Without either, returns crop settings only, no position.
 
 Input schema:
 
@@ -2795,6 +2795,81 @@ Input schema:
     "targetWidth": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "previewMeasurement": {
+      "description": "Measure the UI on an unmagnified panel, including tilted or partially visible phones. Use instead of projectedCapture.",
+      "type": "object",
+      "properties": {
+        "panel": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "description": "Full panel bounds in preview pixels, excluding gaps."
+        },
+        "bounds": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "description": "Bounds of the projected source crop before adding the magnifier, in the same preview pixels."
+        },
+        "canvasWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "canvasHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "panel",
+        "bounds",
+        "canvasWidth",
+        "canvasHeight"
+      ],
+      "additionalProperties": false
     },
     "projectedCapture": {
       "description": "For tilted or 3D devices, supply the four projected corners of the original capture in panel canvas units, TL TR BR BL, after fit and rotation. Exclude the bezel. Returns an aligned position.",

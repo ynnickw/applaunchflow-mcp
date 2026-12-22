@@ -116,6 +116,34 @@ export function region(b: Box, w: number, h: number) {
 }
 const point = z.strictObject({ x: z.number(), y: z.number() });
 const projectedCapture = z.tuple([point, point, point, point]);
+const previewMeasurement = z.strictObject({
+  panel: box.describe("Full panel bounds in preview pixels, excluding gaps."),
+  bounds: box.describe("Bounds of the projected source crop before adding the magnifier, in the same preview pixels."),
+  canvasWidth: pos,
+  canvasHeight: pos,
+});
+
+export function linkedPlacement(
+  source: Box,
+  corners?: z.infer<typeof projectedCapture>,
+  measurement?: z.infer<typeof previewMeasurement>,
+) {
+  if (measurement && corners)
+    invalid("Supply either previewMeasurement or projectedCapture.");
+  if (measurement) {
+    const { panel, bounds, canvasWidth, canvasHeight } = measurement;
+    return {
+      position: {
+        x: (bounds.x + bounds.width / 2 - panel.x) * canvasWidth / panel.width,
+        y: (bounds.y + bounds.height / 2 - panel.y) * canvasHeight / panel.height,
+      },
+      overflow: true,
+    };
+  }
+  if (corners) return { position: projectedCropCenter(source, corners), overflow: true };
+  return {};
+}
+
 export function projectedCropCenter(
   crop: Box,
   corners: z.infer<typeof projectedCapture>,
@@ -181,13 +209,16 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Suggest Magnifier",
       description:
-        "Spotlight a key feature for emphasis or readability. Convert a measured pixel crop to native magnifier fields using the dimensions of the image measured.",
+        "Spotlight a key feature for emphasis or readability. Supply previewMeasurement or projectedCapture to center on the projected UI and allow overflow. Without either, returns crop settings only, no position.",
       inputSchema: z.strictObject({
         crop: box,
         width: pos,
         height: pos,
         screenshotId: z.string().min(1),
         targetWidth: pos,
+        previewMeasurement: previewMeasurement.optional().describe(
+          "Measure the UI on an unmagnified panel, including tilted or partially visible phones. Use instead of projectedCapture.",
+        ),
         projectedCapture: projectedCapture.optional().describe(
           "For tilted or 3D devices, supply the four projected corners of the original capture in panel canvas units, TL TR BR BL, after fit and rotation. Exclude the bezel. Returns an aligned position.",
         ),
@@ -195,10 +226,12 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     },
     async (a) => {
       try {
+        const sourceRegion = region(a.crop, a.width, a.height);
+        const placement = linkedPlacement(sourceRegion, a.projectedCapture, a.previewMeasurement);
         return ok(
           {
-            sourceRegion: region(a.crop, a.width, a.height),
-            ...(a.projectedCapture ? { position: projectedCropCenter(region(a.crop, a.width, a.height), a.projectedCapture) } : {}),
+            sourceRegion,
+            ...placement,
             screenshotId: a.screenshotId,
             spotlightWidth: a.targetWidth,
             scale: 1,
@@ -206,7 +239,9 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             rotation: 0,
             shadowEnabled: true,
           },
-          "Center on the projected crop at its height, not the device midpoint. Recompute after changing pose. Keep rotation zero for inherited perspective. Keep the source recognizable and avoid competing copies, covered labels or fingers.",
+          "position" in placement
+            ? "Keep the returned center and zero rotation. Preview adjacent panels for collisions. Recompute after pose changes."
+            : "Position missing. Preview without the magnifier and call again with previewMeasurement or projectedCapture. Never substitute the canvas midpoint.",
         );
       } catch (e) {
         return fail(e);

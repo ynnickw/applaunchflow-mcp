@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {projectedCropCenter} from "./tools/studio.js";
+import {linkedPlacement, projectedCropCenter} from "./tools/studio.js";
 test("tilted and perspective crops follow the rendered bounds at their own height",()=>{
   const crop={x:0.1,y:0.1,width:0.8,height:0.2};
   for (const depth of [0,0.32]){
@@ -14,4 +14,23 @@ test("tilted and perspective crops follow the rendered bounds at their own heigh
   }
   const a={x:1,y:2};
   assert.throws(()=>projectedCropCenter(crop,[a,a,a,a]));
+});
+
+test("linked placement accounts for stitched offsets and preserves seam overflow", () => {
+  const crop = { x: 0, y: 0, width: 1, height: 1 };
+  const measurement = {
+    panel: { x: 325, y: 10, width: 300, height: 650 },
+    bounds: { x: 525, y: 110, width: 160, height: 60 },
+    canvasWidth: 1290, canvasHeight: 2796,
+  };
+  const placement = linkedPlacement(crop, undefined, measurement);
+  assert.equal(placement.position?.x, 1204);
+  assert.equal(placement.position?.y, 559.2);
+  assert.equal(placement.overflow, true);
+  const corners = [{x:525,y:110},{x:685,y:110},{x:685,y:170},{x:525,y:170}] as const;
+  assert.deepEqual(linkedPlacement(crop, [...corners]), {
+    position: { x: 605, y: 140 }, overflow: true,
+  });
+  assert.throws(() => linkedPlacement(crop, [...corners], measurement));
+  assert.deepEqual(linkedPlacement(crop), {});
 });

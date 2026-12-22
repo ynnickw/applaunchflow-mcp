@@ -335,44 +335,49 @@ export function registerAssetTools(
     uri: ASSET_LIST_URI,
     description: "AppLaunchFlow project assets",
   });
-  server.registerTool(
-    "list_assets",
-    {
-      title: "List Assets",
-      description:
-        "Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each page covers up to 100 entries per storage folder. When truncated, supply nextOffset as offset to continue.",
-      inputSchema: z.object({
-        projectId: z.string().uuid(),
-        offset: z.number().int().min(0).max(100000).optional(),
-      }),
-      _meta: {
-        ...pickerToolMeta(ASSET_LIST_URI),
-        "openai/widgetAccessible": true,
+  for (const name of ["list_assets", "browse_assets"] as const) {
+    const interactive = name === "browse_assets";
+    server.registerTool(
+      name,
+      {
+        title: interactive ? "Browse Assets" : "List Assets",
+        description: interactive
+          ? "Show the interactive asset library for browsing or uploading files. Upload requires an explicit action."
+          : "List project assets and relative paths for lookups. Follow nextOffset when truncated.",
+        inputSchema: z.object({
+          projectId: z.string().uuid(),
+          offset: z.number().int().min(0).max(100000).optional(),
+        }),
+        _meta: {
+          ...(interactive ? pickerToolMeta(ASSET_LIST_URI) : {}),
+          "openai/widgetAccessible": true,
+        },
       },
-    },
-    async ({ projectId, offset }) => {
-      try {
-        const data = assetListSchema.parse(await client.listAssets(projectId, offset));
-        if (data.projectId !== projectId)
-          throw new Error("Asset project mismatch");
-        return {
-          ...ok(
-            {
-              projectId,
-              truncated: data.truncated,
-              offset: offset ?? 0,
-              nextOffset: data.truncated && (offset ?? 0) + 100 <= 100000 ? (offset ?? 0) + 100 : null,
-              assets: assetSummary(data.assets),
-            },
-            "Fetched project assets",
-          ),
-          _meta: { assetList: data },
-        };
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
+      async ({ projectId, offset }) => {
+        try {
+          const data = assetListSchema.parse(await client.listAssets(projectId, offset));
+          if (data.projectId !== projectId)
+            throw new Error("Asset project mismatch");
+          return {
+            ...ok(
+              {
+                projectId,
+                truncated: data.truncated,
+                offset: offset ?? 0,
+                nextOffset: data.truncated && (offset ?? 0) + 100 <= 100000 ? (offset ?? 0) + 100 : null,
+                assets: assetSummary(data.assets),
+              },
+              "Fetched project assets",
+            ),
+            _meta: { assetList: data },
+          };
+        } catch (error) {
+          return fail(error);
+        }
+      },
+    );
+  }
+
   server.registerTool(
     "prepare_asset_upload",
     {

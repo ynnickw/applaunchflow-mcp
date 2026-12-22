@@ -4,7 +4,7 @@ These are workflow examples, not claims of live validation. Resolve real IDs fro
 
 | Request | Correct path | Observable completion |
 | --- | --- | --- |
-| Show my existing apps | list_projects; select/get_project only as needed | Correct account's apps, icons/widget or exact returned links; no creation |
+| Show my existing apps | browse_projects; select/get_project only as needed | Correct account's apps, icons/widget or exact returned links; no creation |
 | Create an app from its App Store link | create_project using supported appStore input | Returned project ID, imported context and hub link |
 | Make another version of this design | duplicate_variant for the selected content type | New ID retaining old work; no empty placeholder |
 | Try a new screenshot/social style | list sources → prepare styles → stop for choice | Picker or exact link; a variant exists only after confirmation |

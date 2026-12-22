@@ -37,7 +37,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
       },
       getLayout: async (query: { sign?: boolean }) =>
         query.sign ? signedLayout : layout,
-      saveLayout: async () => ({ success: true, translation: { variant_id: "var-1" } }),
+      saveLayout: async () => ({ success: true, layoutResult: { imageUrl: "preview-secret" }, translation: { variant_id: "var-1" } }),
       transformLayout: async (body: Record<string, unknown>) => {
         assert.equal(body.includeResultPreview, false);
         writes++;
@@ -81,6 +81,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     );
     assert.notEqual(saved.isError, true);
     assert.equal(saved._meta?.layoutResult, undefined);
+    assert.doesNotMatch(JSON.stringify(saved), /preview-secret/);
     assert.doesNotMatch(JSON.stringify(saved.structuredContent), /read-preview-secret/);
     const edit = {
       ...target,
