@@ -47,9 +47,22 @@ Input schema:
 }
 ```
 
+## browse_projects
+
+Show a project picker with icons when the user wants to choose a project.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
 ## list_projects
 
-Lists the authenticated user's existing AppLaunchFlow projects and returns an embedded project list with icons. Choosing a project supplies its ID to the chat without creating or changing a design.
+List project summaries and IDs for lookups.
 
 Input schema:
 

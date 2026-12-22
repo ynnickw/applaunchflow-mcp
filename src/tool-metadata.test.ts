@@ -24,7 +24,18 @@ test("all registered tools expose submission safety metadata and output schemas"
   await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 117);
+    assert.equal(tools.length, 119);
+    for (const name of [
+      "list_projects", "get_project", "list_assets", "list_variants",
+      "get_layout", "save_layout", "transform_layout", "list_translations",
+      "inspect_design", "open_design", "save_design", "edit_design",
+      "review_screenshot_design", "review_design",
+    ]) {
+      const tool = tools.find((entry) => entry.name === name);
+      assert.ok(tool, name);
+      assert.equal(tool._meta?.["openai/outputTemplate"], undefined, name);
+      assert.equal((tool._meta?.ui as {resourceUri?: string})?.resourceUri, undefined, name);
+    }
     const visible = tools.filter((tool) => tool._meta?.["openai/visibility"] !== "private");
     const response = await client.callTool({ name: "get_capabilities", arguments: {} });
     const caps = (response.structuredContent as {data: unknown}).data as ReturnType<typeof buildCapabilities> & {serverVersion: string};

@@ -6,6 +6,10 @@ Required fields appear in parentheses. See the live tool for options and conditi
 
 Get Editor Configuration Reference (feature)
 
+## browse_projects
+
+Browse Projects
+
 ## list_projects
 
 List Projects

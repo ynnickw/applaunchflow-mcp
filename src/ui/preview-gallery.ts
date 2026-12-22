@@ -15,13 +15,12 @@ export const GALLERY_URI = versionWidgetResourceUri(
 );
 export const galleryToolMeta = pickerToolMeta(GALLERY_URI);
 export const galleryTools = new Set([
-  "edit_design",
   "preview_design",
   "preview_screenshot_set",
   "preview_layout",
-  "review_screenshot_design",
   "compare_screenshot_designs",
 ]);
+const previewResults = new Set([...galleryTools, "edit_design", "review_screenshot_design"]);
 type RecordValue = Record<string, any>;
 export function galleryResult(
   name: string,
@@ -29,7 +28,9 @@ export function galleryResult(
   args: RecordValue = {},
   compact = false,
 ) {
-  if (!galleryTools.has(name) || !result || typeof result !== "object")
+  if ((name === "edit_design" && args.preview === "none") ||
+      (name === "review_screenshot_design" && args.visual === false)) return result;
+  if (!previewResults.has(name) || !result || typeof result !== "object")
     return result;
   const r = result as RecordValue;
   const data = r.structuredContent?.data ?? {};
@@ -101,7 +102,7 @@ export function galleryResult(
     return {
       label,
       ...(name === "preview_layout" && data.previewUrl ? {notice:"Private preview link ready"} :
-        name === "review_screenshot_design" && args.visual === false && !r.isError ? {notice:"Review complete"} : {}),
+        {}),
       revision,
       screens,
       state,

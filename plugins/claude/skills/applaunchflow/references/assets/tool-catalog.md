@@ -2,6 +2,10 @@
 
 Required fields appear in parentheses. See the live tool for options and conditional inputs.
 
+## browse_assets
+
+Browse Assets (projectId)
+
 ## list_assets
 
 List Assets (projectId)

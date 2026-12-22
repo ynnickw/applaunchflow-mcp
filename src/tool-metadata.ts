@@ -66,12 +66,14 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   rename_variant: { ...overwriteOrDelete, idempotentHint: true },
   get_release_render: readOnly,
   list_projects: readOnly,
+  browse_projects: readOnly,
   get_project: readOnly,
   create_project: openWorldCreate,
   delete_project: overwriteOrDelete,
   upload_screenshots: { ...overwriteOrDelete, openWorldHint: true },
   list_illustrations: readOnly,
   list_assets: readOnly,
+  browse_assets: readOnly,
   list_asset_folders: readOnly,
   delete_assets: overwriteOrDelete,
   replace_asset: overwriteOrDelete,
@@ -357,6 +359,7 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
+    if (options.compact && (name === "browse_projects" || name === "browse_assets")) return;
     if(options.reader&&!readerTools.has(name))return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {

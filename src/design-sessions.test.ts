@@ -100,7 +100,6 @@ test("compact profile preserves action validation, discoverability, read-only bo
         );
       }
       for (const name of [
-        "edit_design",
         "preview_design",
         "compare_screenshot_designs",
         "preview_screenshot_set",

@@ -29,6 +29,7 @@ const AREAS: Area[] = [
     label: "Projects and variants",
     tools: [
       "list_projects",
+      "browse_projects",
       "get_project",
       "create_project",
       "delete_project",
@@ -57,6 +58,7 @@ const AREAS: Area[] = [
       "upload_asset",
       "list_source_screenshots",
       "list_assets",
+      "browse_assets",
       "list_illustrations",
       "list_fonts",
       "search_stock_photos",
