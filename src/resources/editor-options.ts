@@ -209,7 +209,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       "detachedSource requires presentation \"flat\"; connector only works without detachedSource.",
       "fadeBottom only applies to flat cards.",
       "Measure on the capture with suggest_magnifier. Link screenshotId, set rotation 0, place above the device and compare against a larger device alone.",
-      "Keep the card off the headline and off the UI it explains; re-check after moving or re-posing the device.",
+      "Center linked cards over their projected source using previewMeasurement or projectedCapture. Allow overflow across seams and check both panels. Recompute after pose changes. Keep standalone cards clear of the source.",
     ],
     presets: [
       { id: "card", label: "Card", changes: { presentation: "flat", cornerRadius: 42, borderWidth: 4, borderColor: "#ffffff", shadowEnabled: true, fadeBottom: 0 } },

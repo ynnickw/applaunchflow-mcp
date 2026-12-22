@@ -1,7 +1,7 @@
 # Custom store screenshots
 
 <!-- hosted-flow -->
-Check get_capabilities. Choose framing for the benefit. Use a hand when grip, scale or a gesture adds meaning. Allow handheld overflow across seams when a hand crosses an edge and preview both sides. Center magnifiers on the projected screen with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
+Check get_capabilities. Choose framing for the benefit. Use a hand when grip, scale or a gesture adds meaning. Allow handheld overflow across seams when a hand crosses an edge and preview both sides. Use suggest_magnifier with previewMeasurement or projectedCapture. Center linked magnifiers on the projected crop, allow overflow and check both sides of seams with presentation perspective, rotation 0 and the device screenshotId. Independent content uses a distinct detachedSource.id and full sourceRegion. Report validation issues without auto-repair.
 <!-- /hosted-flow -->
 
 Use this route for an original composition, an illustrated set, a design based
