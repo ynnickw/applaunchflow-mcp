@@ -143,11 +143,7 @@ Input schema:
     },
     "metadata": {
       "description": "Advanced escape hatch for extra metadata fields.",
-      "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
-      "additionalProperties": {}
+      "type": "object"
     }
   }
 }

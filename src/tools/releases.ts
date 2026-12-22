@@ -2,12 +2,13 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AppLaunchFlow, type FormatId } from "../client/official.js";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import { ok, fail } from "./utils.js";
+import { upstreamSignal } from "../request-context.js";
+import { ok, fail, startProgressHeartbeat } from "./utils.js";
 export function registerReleaseTools(
   server: McpServer,
   base: AppLaunchFlowClient,
 ) {
-  const client = new AppLaunchFlow(base.credentials);
+  const client = () => new AppLaunchFlow(base.credentials);
   server.registerTool(
     "list_export_formats",
     {
@@ -18,7 +19,7 @@ export function registerReleaseTools(
     },
     async () => {
       try {
-        return ok(await client.formats(), "Supported export formats");
+        return ok(await client().formats(), "Supported export formats");
       } catch (e) {
         return fail(e);
       }
@@ -55,7 +56,7 @@ export function registerReleaseTools(
     async ({ idempotencyKey, formats, ...input }) => {
       try {
         return ok(
-          await client.createRender(
+          await client().createRender(
             { ...input, formats: formats as FormatId[], package: "fastlane" },
             idempotencyKey,
           ),
@@ -84,7 +85,7 @@ export function registerReleaseTools(
     },
     async (input) => {
       try {
-        return ok(await client.listRenders(input), "Screenshot API export jobs");
+        return ok(await client().listRenders(input), "Screenshot API export jobs");
       } catch (e) {
         return fail(e);
       }
@@ -104,7 +105,7 @@ export function registerReleaseTools(
     },
     async ({ renderId, idempotencyKey }) => {
       try {
-        return ok(await client.cancelRender(renderId, idempotencyKey), "Screenshot export cancellation status");
+        return ok(await client().cancelRender(renderId, idempotencyKey), "Screenshot export cancellation status");
       } catch (e) {
         return fail(e);
       }
@@ -115,17 +116,61 @@ export function registerReleaseTools(
     {
       title: "Get Release Render",
       description:
-        "Returns the status, progress and available download artifacts of an existing screenshot render job. Read-only.",
-      inputSchema: z.object({ renderId: z.string().uuid() }),
+        "Returns the status, progress and available download artifacts of an existing screenshot render job. Pass waitSeconds (up to 45) to wait briefly for completion before returning. Read-only.",
+      inputSchema: z.object({
+        renderId: z.string().uuid(),
+        waitSeconds: z
+          .number()
+          .int()
+          .min(0)
+          .max(45)
+          .optional()
+          .describe(
+            "Optional short wait window (seconds, up to 45) to poll until completion instead of making repeated status calls.",
+          ),
+      }),
     },
-    async ({ renderId }) => {
+    async ({ renderId, waitSeconds = 0 }, ctx) => {
+      const stopHeartbeat =
+        waitSeconds > 0
+          ? startProgressHeartbeat(ctx, "Waiting for screenshot render…")
+          : () => {};
       try {
-        const render = await client.getRender(renderId);
+        const api = client();
+        let render = await api.getRender(renderId);
+        const isPending = (status: string) =>
+          status === "queued" ||
+          status === "dispatching" ||
+          status === "rendering";
+        if (waitSeconds > 0 && isPending(render.status)) {
+          const deadline = Date.now() + waitSeconds * 1000;
+          const signal = upstreamSignal((waitSeconds + 5) * 1000);
+          while (
+            isPending(render.status) &&
+            Date.now() < deadline &&
+            !signal.aborted
+          ) {
+            const delayMs = Math.min(1500, Math.max(200, deadline - Date.now()));
+            await new Promise<void>((resolve) => {
+              const timer = setTimeout(() => {
+                signal.removeEventListener("abort", onAbort);
+                resolve();
+              }, delayMs);
+              const onAbort = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+              signal.addEventListener("abort", onAbort, { once: true });
+            });
+            if (signal.aborted) break;
+            render = await api.getRender(renderId);
+          }
+        }
         const artifacts =
           render.status === "succeeded"
             ? await Promise.all([
-                client.getManifest(renderId),
-                client.getDownload(renderId),
+                api.getManifest(renderId),
+                api.getDownload(renderId),
               ])
             : null;
         return ok(
@@ -139,6 +184,8 @@ export function registerReleaseTools(
         );
       } catch (e) {
         return fail(e);
+      } finally {
+        stopHeartbeat();
       }
     },
   );

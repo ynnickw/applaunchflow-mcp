@@ -254,19 +254,86 @@ const GENERIC_OUTPUT_SCHEMA = {
   error: z.unknown().optional(),
 };
 
-export function compactJsonSchema(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(compactJsonSchema);
-  if (!value || typeof value !== "object") return value;
-  const record = value as Record<string, unknown>;
+const MAX_SAFE_INT = 9007199254740991;
+const MIN_SAFE_INT = -9007199254740991;
+
+const COMPOSITION_REFERENCE_TOOLS = new Set([
+  "screenshot_draft",
+  "preview_screenshot_set",
+  "review_screenshot_design",
+  "preview_layout",
+  "open_design",
+]);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isRedundantStringPropertyNames(value: unknown): boolean {
+  if (!isPlainRecord(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length === 1 && value.type === "string";
+}
+
+function isEmptyObject(value: unknown): boolean {
+  return isPlainRecord(value) && Object.keys(value).length === 0;
+}
+
+export function compactJsonSchema(value: unknown, toolName?: string): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => compactJsonSchema(item, toolName));
+  }
+  if (!isPlainRecord(value)) return value;
   const stripUuidPattern =
-    record.type === "string" &&
-    record.format === "uuid" &&
-    typeof record.pattern === "string";
+    value.type === "string" &&
+    value.format === "uuid" &&
+    typeof value.pattern === "string";
   const out: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(record)) {
+  for (const [key, item] of Object.entries(value)) {
     if (key === "$schema") continue;
     if (stripUuidPattern && key === "pattern") continue;
-    out[key] = compactJsonSchema(item);
+    if (key === "maximum" && item === MAX_SAFE_INT) continue;
+    if (key === "minimum" && item === MIN_SAFE_INT) continue;
+    if (key === "propertyNames" && isRedundantStringPropertyNames(item)) continue;
+    if (key === "additionalProperties" && isEmptyObject(item)) continue;
+    if (
+      key === "composition" &&
+      toolName &&
+      COMPOSITION_REFERENCE_TOOLS.has(toolName) &&
+      isPlainRecord(item) &&
+      item.type === "object" &&
+      isPlainRecord(item.properties) &&
+      "direction" in item.properties &&
+      "panels" in item.properties
+    ) {
+      out[key] = {
+        type: "object",
+        description:
+          "Gallery composition object (same schema as compose_screenshot_layout).",
+      };
+      continue;
+    }
+    if (
+      key === "operations" &&
+      toolName === "screenshot_draft" &&
+      isPlainRecord(item) &&
+      item.type === "array" &&
+      isPlainRecord(item.items) &&
+      "properties" in item.items
+    ) {
+      out[key] = {
+        ...Object.fromEntries(
+          Object.entries(item).filter(([k]) => k !== "items"),
+        ),
+        items: {
+          type: "object",
+          description:
+            "Transform operation object (same schema as transform_layout.operations).",
+        },
+      };
+      continue;
+    }
+    out[key] = compactJsonSchema(item, toolName);
   }
   return out;
 }
@@ -435,6 +502,7 @@ export function installToolMetadataPolicy(
               ? {
                   inputSchema: compactJsonSchema(
                     tool.inputSchema,
+                    tool.name,
                   ) as ListToolsResult["tools"][number]["inputSchema"],
                 }
               : {}),

@@ -604,8 +604,7 @@ Input schema:
     },
     "page": {
       "type": "integer",
-      "minimum": 1,
-      "maximum": 9007199254740991
+      "minimum": 1
     },
     "perPage": {
       "type": "integer",
@@ -642,10 +641,6 @@ Input schema:
     },
     "importInput": {
       "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
-      "additionalProperties": {},
       "description": "The importInput object of one search_stock_photos result."
     }
   },

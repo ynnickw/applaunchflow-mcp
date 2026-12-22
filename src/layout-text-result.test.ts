@@ -58,7 +58,7 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     assert.deepEqual(quiet.structuredContent.data.layout, layout);
     const read = await handlers.get_layout.handler({...target,widget:true}, {});
     const text = read.content.map((c: { text: string }) => c.text).join("\n");
-    const start = text.indexOf("{\n");
+    const start = text.indexOf("{");
     assert.notEqual(
       start,
       -1,

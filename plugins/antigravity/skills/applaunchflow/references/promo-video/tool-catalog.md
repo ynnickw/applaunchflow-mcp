@@ -336,8 +336,7 @@ Input schema:
       "type": "array",
       "items": {
         "type": "integer",
-        "minimum": 0,
-        "maximum": 9007199254740991
+        "minimum": 0
       }
     }
   },
@@ -444,10 +443,6 @@ Input schema:
     },
     "config": {
       "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
-      "additionalProperties": {},
       "description": "Full Remotion VideoConfig: the `config` from get_promo_video, mutated. theme (colors + typography) and scenes (≥1 visible; discriminated on `type`: hook | feature | text-only | closeup | multi-phone | cta, each with its `content` shape). Any scene may set `hidden: true` (kept and editable, excluded from playback/export/duration). Coordinates are percentages of the frame (0-100), never pixels. Keep `transitionNaming: \"content-motion\"`."
     },
     "appName": {
@@ -569,8 +564,7 @@ Input schema:
       "type": "array",
       "items": {
         "type": "integer",
-        "minimum": 0,
-        "maximum": 9007199254740991
+        "minimum": 0
       }
     },
     "strip": {
@@ -729,8 +723,7 @@ Input schema:
       "type": "array",
       "items": {
         "type": "integer",
-        "minimum": 0,
-        "maximum": 9007199254740991
+        "minimum": 0
       }
     },
     "strip": {
@@ -787,8 +780,7 @@ Input schema:
     },
     "frame": {
       "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991
+      "minimum": 0
     },
     "format": {
       "description": "category:size — appStore:{default,duo,6.9,6.7,6.5,6.3}, ipad:{13,12.9,11}, social:{9:16,1:1,16:9,4:3}, creative:{header,search}.",

@@ -58,15 +58,126 @@ test("tools/list strips Zod UUID regexes and $schema URIs while keeping strict r
       properties: {
         id: { type: "string", format: "uuid", pattern: "^[0-9a-f-]+$" },
         code: { type: "string", pattern: "^[a-z]{2}$" },
+        count: { type: "integer", maximum: 9007199254740991 },
+        meta: {
+          type: "object",
+          propertyNames: { type: "string" },
+          additionalProperties: {},
+        },
       },
     }) as Record<string, unknown>;
     assert.equal("$schema" in sample, false);
     const props = sample.properties as Record<string, Record<string, unknown>>;
     assert.equal(props.id.pattern, undefined);
     assert.equal(props.code.pattern, "^[a-z]{2}$");
+    assert.equal(props.count.maximum, undefined);
+    assert.equal(props.meta.propertyNames, undefined);
+    assert.equal(props.meta.additionalProperties, undefined);
+
+    const compose = tools.find((tool) => tool.name === "compose_screenshot_layout")!;
+    const preview = tools.find((tool) => tool.name === "preview_screenshot_set")!;
+    const draft = tools.find((tool) => tool.name === "screenshot_draft")!;
+    assert.ok(JSON.stringify(compose.inputSchema).length > 5000);
+    assert.ok(JSON.stringify(preview.inputSchema).length < 3000);
+    assert.ok(JSON.stringify(draft.inputSchema).length < 2500);
   } finally {
     await client.close();
     await server.close();
+  }
+});
+
+test("get_layout filters device layouts when devices is provided and get_release_render supports waitSeconds", async () => {
+  let renderPolls = 0;
+  let manifestCalls = 0;
+  let downloadCalls = 0;
+  const projectId = "00000000-0000-4000-8000-000000000021";
+  const renderId = "00000000-0000-4000-8000-000000000022";
+  const api = createServer((req, res) => {
+    res.setHeader("content-type", "application/json");
+    if (req.url?.startsWith("/api/v1/translations")) {
+      res.end(
+        JSON.stringify({
+          data: {
+            variant_id: "00000000-0000-4000-8000-000000000023",
+            mobile_layout: { screens: [{ id: "m1" }] },
+            tablet_layout: { screens: [{ id: "t1" }] },
+            desktop_layout: { screens: [{ id: "d1" }] },
+          },
+          meta: {},
+        }),
+      );
+      return;
+    }
+    if (req.url === `/api/v1/renders/${renderId}`) {
+      renderPolls += 1;
+      res.end(
+        JSON.stringify({
+          data: {
+            id: renderId,
+            status: renderPolls >= 2 ? "succeeded" : "rendering",
+          },
+          meta: {},
+        }),
+      );
+      return;
+    }
+    if (req.url === `/api/v1/renders/${renderId}/manifest`) {
+      manifestCalls += 1;
+      res.end(JSON.stringify({ data: { files: ["a.png"] }, meta: {} }));
+      return;
+    }
+    if (req.url === `/api/v1/renders/${renderId}/download`) {
+      downloadCalls += 1;
+      res.end(JSON.stringify({ data: { url: "https://dl.test/pkg.zip" }, meta: {} }));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
+  const port = (api.address() as AddressInfo).port;
+  const server = createAppLaunchFlowServer({
+    baseUrl: `http://127.0.0.1:${port}`,
+    token: "tok",
+  });
+  const client = new Client({ name: "workflow-efficiency-test", version: "1" });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  await server.connect(st);
+  await client.connect(ct);
+  try {
+    const filtered = (await client.callTool({
+      name: "get_layout",
+      arguments: {
+        generationId: projectId,
+        language: "en",
+        devices: ["mobile"],
+      },
+    })) as { structuredContent: { data: { layout: Record<string, unknown> } } };
+    assert.ok(filtered.structuredContent.data.layout.mobile_layout);
+    assert.equal(filtered.structuredContent.data.layout.tablet_layout, undefined);
+    assert.equal(filtered.structuredContent.data.layout.desktop_layout, undefined);
+
+    const rendered = (await client.callTool({
+      name: "get_release_render",
+      arguments: { renderId, waitSeconds: 5 },
+    })) as {
+      structuredContent: {
+        data: { status: string; manifest?: unknown; download?: unknown };
+      };
+    };
+    assert.equal(renderPolls, 2);
+    assert.equal(rendered.structuredContent.data.status, "succeeded");
+    assert.equal(manifestCalls, 1);
+    assert.equal(downloadCalls, 1);
+    assert.deepEqual(rendered.structuredContent.data.manifest, {
+      files: ["a.png"],
+    });
+    assert.deepEqual(rendered.structuredContent.data.download, {
+      url: "https://dl.test/pkg.zip",
+    });
+  } finally {
+    await client.close();
+    await server.close();
+    await new Promise<void>((resolve) => api.close(() => resolve()));
   }
 });
 
