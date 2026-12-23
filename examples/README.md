@@ -18,9 +18,9 @@ The concurrency group serializes this example within one repository. Give other 
 
 ## Export allowance and Growth
 
-Create and edit with the Claude and ChatGPT MCP extensions. Unlimited includes **5 automated export jobs per month** shared across projects, API keys and MCP clients. One job covers its requested languages and device formats. Editor downloads are separate.
+Create and edit with the Claude and ChatGPT MCP extensions. Pro includes **5 automated export jobs per month** shared across projects, API keys and MCP clients. One job covers its requested languages and device formats. Editor downloads are separate.
 
-Growth includes Unlimited, competitor keyword research and server-side API and MCP exports without a monthly job cap. Rate, job-size and AI generation limits still apply. Existing Automation subscribers retain their add-on. [See availability and regional pricing](https://www.applaunchflow.com/pricing).
+Growth includes Pro, competitor keyword research and server-side API and MCP exports without a monthly job cap. Rate, job-size and AI generation limits still apply. [See availability and regional pricing](https://www.applaunchflow.com/pricing).
 
 Use `await client.getApiUsage()` (requires `exports:read`) to check `used`, `remaining`, `unlimited` and `resetsAt`. The API returns HTTP 402 with code `api_export_quota_exhausted` when the monthly allowance is exhausted, and HTTP 403 with `api_pro_required` without an eligible subscription. Replaying the same idempotency key does not spend another export. Failed and canceled jobs restore their credit; an uncertain dispatch remains reserved until its outcome is known. Polling and downloads are included.
 
