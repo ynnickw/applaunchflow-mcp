@@ -258,7 +258,7 @@ test("device and transform resources match the editor contracts", () => {
   const byModel = Object.fromEntries(
     SUPPORTED_DEVICES.models3D.map((model) => [model.modelId, model.finishes]),
   );
-  assert.deepEqual(byModel["iphone-17-pro"], [
+  assert.deepEqual(byModel["iphone-18-pro-max"], [
     ...finishes("IPHONE_18_FINISH_KEYS"),
     ...finishes("IPHONE_17_FINISH_KEYS"),
   ]);

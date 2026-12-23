@@ -98,10 +98,10 @@
     },
     "models": [
       {
-        "modelId": "iphone-17-pro",
+        "modelId": "iphone-18-pro-max",
         "label": "iPhone 18 Pro Max",
         "editorLabel": "iPhone 18 Pro Max",
-        "notes": "Keep the saved ID iphone-17-pro for both finish families.",
+        "notes": "Use iphone-18-pro-max for both finish families.",
         "kind": "phone",
         "defaultScale": 1.6,
         "defaultFinish": "black",

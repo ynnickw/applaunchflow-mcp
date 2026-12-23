@@ -21,7 +21,7 @@ const projectPath = z
     "Use a project-relative storage path.",
   );
 const deviceModels = {
-  "iphone-17-pro": "phone",
+  "iphone-18-pro-max": "phone",
   "iphone-duo": "phone",
   "google-pixel-10-pro": "phone",
   "apple-watch": "phone",
