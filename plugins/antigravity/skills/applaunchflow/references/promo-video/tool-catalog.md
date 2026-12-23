@@ -32,7 +32,7 @@ Input schema:
       "description": "Match deviceType. iPhone Duo is a phone and MacBook is desktop.",
       "type": "string",
       "enum": [
-        "iphone-17-pro",
+        "iphone-18-pro-max",
         "iphone-duo",
         "google-pixel-10-pro",
         "apple-watch",

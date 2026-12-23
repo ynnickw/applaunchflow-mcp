@@ -68,7 +68,7 @@ Use `browse_editor_catalog` with a section. For long lists keep the same filters
 
 | Intent | Approach |
 | --- | --- |
-| Straight-on device | Select a matching model in `3d_devices`. For example, use `{"model3D":{"modelId":"iphone-17-pro","finish":"black","rotationX":0,"rotationY":0,"rotationZ":0}}` on an iPhone screenshot. Use the node's scale and center position. |
+| Straight-on device | Select a matching model in `3d_devices`. For example, use `{"model3D":{"modelId":"iphone-18-pro-max","finish":"black","rotationX":0,"rotationY":0,"rotationZ":0}}` on an iPhone screenshot. Use the node's scale and center position. |
 | Angled device | Start from a pose recipe. XYZ angles use radians. A small negative X tilts the top back. Positive Y turns right. Keep UI readable and check edge cropping. Node rotation and tilt use degrees. |
 | Handheld | Filter `handheld_devices` by family, lighting (`appearance`) and orientation. Preview one exact `handheldVariant`, including its `-mirrored` suffix if needed. Apply the returned `variant3D` and compatible `phoneId`. A transform clears the 3D model and adjusts scale for a calibrated grip. |
 | Frameless | Set `variant3D` to `none` and remove an overriding model. Watch and TV use their dedicated frames. Preserve existing Classic 2D frames during unrelated edits. Never introduce Classic 2D by clearing a model or using a bare device ID. |
