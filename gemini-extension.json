@@ -1,0 +1,11 @@
+{
+  "name": "applaunchflow",
+  "version": "0.31.1",
+  "description": "AppLaunchFlow is an AI-powered tool that helps app developers create store-ready App Store and Google Play screenshots, promo videos and ASO metadata in minutes.",
+  "mcpServers": {
+    "applaunchflow": {
+      "type": "http",
+      "url": "https://mcp.applaunchflow.com/mcp"
+    }
+  }
+}

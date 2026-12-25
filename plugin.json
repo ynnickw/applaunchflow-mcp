@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "applaunchflow",
+  "version": "0.31.1",
+  "description": "AppLaunchFlow is an AI-powered tool that helps app developers create store-ready App Store and Google Play screenshots, promo videos and ASO metadata in minutes.",
+  "author": {
+    "name": "Yannick Westermann Labs",
+    "email": "support@applaunchflow.com",
+    "url": "https://www.applaunchflow.com"
+  },
+  "homepage": "https://applaunchflow.com",
+  "repository": "https://github.com/ynnickw/applaunchflow-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "app-store",
+    "google-play",
+    "screenshots",
+    "aso",
+    "social-graphics",
+    "promo-video",
+    "device-video",
+    "applaunchflow"
+  ]
+}
