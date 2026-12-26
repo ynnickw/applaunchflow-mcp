@@ -132,6 +132,24 @@ Use the packaged Cursor plugin or add the hosted URL under `mcpServers` in
 Authorize AppLaunchFlow in Cursor's MCP settings. If you switch to the plugin
 from a manual configuration, disable the duplicate entry.
 
+### Replit
+
+[![Add to Replit](https://replit.com/badge?caption=Add%20to%20Replit)](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6IkFwcExhdW5jaEZsb3ciLCJiYXNlVXJsIjoiaHR0cHM6Ly9tY3AuYXBwbGF1bmNoZmxvdy5jb20vbWNwIn0=)
+
+Confirm the connection, sign in to AppLaunchFlow, and ask Replit Agent to use
+it. To add it by hand, open **Settings → Integrations → Your integrations**,
+select **Add custom → Add personal MCP server**, and enter the hosted URL.
+
+### Lovable
+
+1. Open [Connectors](https://lovable.dev/dashboard?connectors), select
+   **Add custom**, then **MCP server**.
+2. Name the server `AppLaunchFlow`, enter `https://mcp.applaunchflow.com/mcp`,
+   and keep **OAuth** selected.
+3. Select **Add & authorize** and sign in to AppLaunchFlow.
+
+Lovable asks for approval before AppLaunchFlow changes a project.
+
 ### Other MCP clients
 
 Add the [hosted endpoint](#connect) to any client that supports Streamable HTTP
