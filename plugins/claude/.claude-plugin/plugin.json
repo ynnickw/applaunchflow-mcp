@@ -1,8 +1,8 @@
 {
   "name": "applaunchflow",
   "displayName": "AppLaunchFlow",
-  "version": "1.16.0",
-  "description": "Create launch assets, manage store listings, reply to reviews and release apps with approval.",
+  "version": "1.17.0",
+  "description": "Create launch assets, research keywords, design websites and publish app updates with approval.",
   "author": {
     "name": "Yannick Westermann Labs",
     "email": "support@applaunchflow.com",
@@ -17,7 +17,10 @@
     "screenshots",
     "social-graphics",
     "promo-video",
-    "device-mockups"
+    "device-mockups",
+    "aso",
+    "keyword-research",
+    "website-studio"
   ],
   "privacyPolicyUrl": "https://dashboard.applaunchflow.com/privacy"
 }
