@@ -1,5 +1,5 @@
 import catalog from "./editor-catalog.generated.json" with { type: "json" };
-import { DEVICE_FRAME_GUIDANCE } from "./device-frames.js";
+import { COMPOSE_LAYOUT_GUIDANCE, DEVICE_FRAME_GUIDANCE } from "./device-frames.js";
 export const TRANSFORM_SCHEMA_RESOURCE = {
   operations: [
     "update_node",
@@ -188,7 +188,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     {
       name: "Custom store screenshots",
       preferredSteps: ["get_editing_reference", "list_source_screenshots", "view_screenshot", "compose_screenshot_layout", "preview_screenshot_set", "preview_layout"],
-      notes: "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
+      notes: COMPOSE_LAYOUT_GUIDANCE,
     },
     {
       name: "Preview unsaved screenshots",

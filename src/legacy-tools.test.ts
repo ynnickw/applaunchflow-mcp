@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 
 const removedPickerTools = [
   "render_screenshot_picker",
@@ -10,16 +9,10 @@ const removedPickerTools = [
 ] as const;
 
 test("existing browse tools display prepared catalogs without deprecated render tools", async () => {
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.applaunchflow.com",
     token: "test-token",
   });
-  const client = new Client({ name: "legacy-tools-test", version: "1.0.0" });
-
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
     const toolNames = new Set(tools.map((tool) => tool.name));
@@ -53,7 +46,6 @@ test("existing browse tools display prepared catalogs without deprecated render 
     assert.equal(toolNames.has("browse_social_templates"), true);
     assert.match(instructions, /provide the exact pickerUrl/);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

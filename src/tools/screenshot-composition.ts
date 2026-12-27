@@ -4,14 +4,11 @@ import {
   galleryCompositionSchema,
   screenshotCapture,
 } from "../contracts/index.js";
-import { ToolInputError } from "../telemetry.js";
+import { invalid } from "../telemetry.js";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { phoneFormatIds, transformOperationSchema } from "./layout-schema.js";
 import { fail, ok } from "./utils.js";
 
-function invalid(message: string): never {
-  throw new ToolInputError("INVALID_TOOL_INPUT", message);
-}
 const targetFields = {
   platform: z
     .enum(["ios", "android"])

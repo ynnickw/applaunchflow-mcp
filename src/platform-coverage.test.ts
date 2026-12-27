@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { Client } from "@modelcontextprotocol/client";
 import { AppLaunchFlowApiError } from "./client/api.js";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { mediaDurationSeconds } from "./media-duration.js";
 import { buildCapabilities } from "./tools/capabilities.js";
 import { selectTrackedKeywordIds } from "./tools/intelligence.js";
@@ -340,16 +340,11 @@ async function withDashboard(
   });
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer({ baseUrl: base, token: "t" });
-  const client = new Client({ name: "platform-test", version: "1" });
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
+  const { client, close } = await connectTestClient({ baseUrl: base, token: "t" });
   try {
     await run(client, calls, base);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     await new Promise<void>((resolve) => api.close(() => resolve()));
   }
 }
@@ -696,6 +691,67 @@ test("update_store_listing merges partial edits and saves the full copy", async 
   );
 });
 
+test("update_store_listing merges again when the listing changed during the call", async () => {
+  let saved: any = { promotionalText: "Old", keywords: "a" };
+  let revision = 1;
+  await withDashboard(
+    ({ method, path, body }) => {
+      if (path !== "/api/v1/aso/copy") return undefined;
+      if (method === "GET")
+        return { body: { asoCopy: saved, updatedAt: `r${revision}` } };
+      if (revision === 1) {
+        saved = { ...saved, keywords: "edited elsewhere" };
+        revision = 2;
+      }
+      if (body.expectedUpdatedAt !== `r${revision}`)
+        return { status: 409, body: { detail: "This draft changed." } };
+      saved = body.asoCopy;
+      return { body: { success: true } };
+    },
+    async (client) => {
+      const result = await client.callTool({
+        name: "update_store_listing",
+        arguments: { projectId: PROJECT, fields: { promotionalText: "New" } },
+      });
+      assert.equal(result.isError, undefined);
+      assert.deepEqual(saved, { promotionalText: "New", keywords: "edited elsewhere" });
+    },
+  );
+});
+
+test("update_store_listing holds App Store subtitles to 30 characters", async () => {
+  let platform = "ios";
+  let asoCopy: any = { shortDescription: "Sub", translations: { de: {} } };
+  await withDashboard(
+    ({ method, path }) => {
+      if (path === `/api/v1/projects/${PROJECT}`) return { body: { project: { platform } } };
+      if (path === "/api/v1/aso/copy")
+        return { body: method === "GET" ? { asoCopy } : { success: true } };
+      return undefined;
+    },
+    async (client, calls) => {
+      const long = { shortDescription: "x".repeat(60) };
+      const update = (edit: Record<string, unknown>) =>
+        client.callTool({
+          name: "update_store_listing",
+          arguments: { projectId: PROJECT, ...edit },
+        });
+      for (const edit of [{ fields: long }, { translations: { de: long } }]) {
+        const result = await update(edit);
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /30 characters/);
+      }
+      assert.ok(calls.every((call) => call.method === "GET"));
+
+      asoCopy = { ...asoCopy, targetStore: "google_play" };
+      assert.equal((await update({ fields: long })).isError, undefined);
+      asoCopy = { ...asoCopy, targetStore: undefined };
+      platform = "android";
+      assert.equal((await update({ fields: long })).isError, undefined);
+    },
+  );
+});
+
 test("usage distinguishes plan eligibility from quota and directs rejected exports to the exact dashboard variant", async () => {
   for (const [pro, unlimited, remaining, eligible] of [
     [false, false, 5, false],
@@ -734,6 +790,42 @@ test("usage distinguishes plan eligibility from quota and directs rejected expor
   }
 });
 
+test("artwork generation does not start when the design profile cannot be read", async () => {
+  await withDashboard(
+    ({ method, path }) => {
+      if (path.endsWith("/design-profile")) return { status: 500, body: { error: "unavailable" } };
+      if (method === "GET" && path.endsWith("/screenshot-illustrations")) return { body: { enabled: true, pack: null } };
+      if (method === "GET") return { body: { project: { metadata: {} }, screenshotUrls: [] } };
+      return { body: { urls: ["https://example.com/a.png"] } };
+    },
+    async (client, calls) => {
+      const result = await client.callTool({
+        name: "get_project_artwork",
+        arguments: { projectId: PROJECT, generate: true },
+      });
+      assert.equal(result.isError, true);
+      assert.ok(calls.some((call) => call.path.endsWith("/design-profile")));
+      assert.ok(!calls.some((call) => call.method === "POST"));
+    },
+  );
+});
+
+test("usage marks keyword and competitor limits that could not be loaded", async () => {
+  await withDashboard(
+    ({ path }) => {
+      if (path === "/api/v1/account/usage")
+        return { body: { pro: true, unlimited: true, remaining: null, used: 0, limit: 5 } };
+      if (path.startsWith("/api/v1/keywords")) return { status: 500, body: { error: "unavailable" } };
+    },
+    async (client) => {
+      const usage = data(await client.callTool({ name: "get_plan_usage", arguments: { projectId: PROJECT } }));
+      assert.equal(usage.apiExports.eligible, true);
+      assert.deepEqual(usage.keywords, { unavailable: true });
+      assert.deepEqual(usage.competitors, { unavailable: true });
+    },
+  );
+});
+
 test("icon variant labels are scoped to the project and change without activation", async () => {
   await withDashboard(
     ({ method, path, query, body }) => {
@@ -753,6 +845,42 @@ test("icon variant labels are scoped to the project and change without activatio
       assert.equal(result.editorUrl, `${base}/icon-composer?projectId=${PROJECT}&variantId=${VARIANT}`);
       assert.equal(result.variant.label, "Winter");
       assert.deepEqual(calls.filter((call) => call.method === "PATCH").map((call) => call.body), [{ label: "Winter" }]);
+    },
+  );
+});
+
+test("an artwork job that completed without a saved pack stops the polling", async () => {
+  let status = "running";
+  let packReads = 0;
+  let packSavedAfter = Infinity;
+  await withDashboard(
+    ({ path }) => {
+      if (path === `/api/v1/projects/${PROJECT}/screenshot-illustrations`)
+        return {
+          body: {
+            enabled: true,
+            pack: ++packReads > packSavedAfter ? { urls: ["https://x.test/a.png"] } : null,
+          },
+        };
+      if (path === "/api/v1/generation-jobs")
+        return { body: { job: { generation_id: PROJECT, operation: "/api/illustrations/generate", status } } };
+    },
+    async (client) => {
+      const check = async () =>
+        data(await client.callTool({
+          name: "get_project_artwork",
+          arguments: { projectId: PROJECT, generationJobId: VARIANT },
+        }));
+      assert.equal((await check()).pending, true);
+      status = "completed";
+      const finished = await check();
+      assert.equal(finished.pending, false);
+      assert.equal(finished.failed, true);
+
+      packSavedAfter = packReads + 1;
+      const saved = await check();
+      assert.equal(saved.failed, undefined);
+      assert.equal(saved.generated, true);
     },
   );
 });
@@ -815,6 +943,51 @@ test("Play translation keeps the target store and combines bounded sequential ba
         calls.map((c) => c.body.targetLanguages.length),
         [5, 3],
       );
+    },
+  );
+});
+
+test("translate_store_listing names failed languages and why a later batch stopped", async () => {
+  let failing: string[] = [];
+  let calls = 0;
+  await withDashboard(
+    ({ path, body }) => {
+      if (path !== "/api/v1/aso/translate") return undefined;
+      if (++calls === 3)
+        return {
+          status: 403,
+          body: { detail: "Translation limit reached for your plan", code: "plan_limit_reached" },
+        };
+      return {
+        body: {
+          results: body.targetLanguages.map((language: string) =>
+            failing.includes(language)
+              ? { language, success: false, error: "Model unavailable" }
+              : { language, success: true },
+          ),
+        },
+      };
+    },
+    async (client) => {
+      const translate = (targetLanguages: string[]) =>
+        client.callTool({
+          name: "translate_store_listing",
+          arguments: { projectId: PROJECT, targetLanguages },
+        });
+      failing = ["fr"];
+      const some = await translate(["de", "fr"]);
+      assert.equal(some.isError, undefined);
+      assert.match(JSON.stringify(some.content), /except: fr \(Model unavailable\)/);
+
+      const stopped = await translate(["bg", "et", "lt", "lv", "sr", "fa"]);
+      assert.equal(stopped.isError, undefined);
+      assert.deepEqual(data(stopped).unconfirmed, ["fa"]);
+      assert.equal(data(stopped).error.recovery.kind, "translation_limit");
+      assert.match(JSON.stringify(stopped.content), /Translation limit reached/);
+
+      const all = await translate(["fr"]);
+      assert.equal(all.isError, true);
+      assert.match(JSON.stringify(all.content), /Model unavailable/);
     },
   );
 });

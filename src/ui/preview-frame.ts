@@ -10,8 +10,6 @@ type Row = {
 type Gallery = {
   saved?: Envelope;
   rows: Row[];
-  language?: string;
-  device?: string;
 };
 type Envelope = Record<string, any>;
 const root = document.getElementById("root")!;
@@ -193,7 +191,6 @@ function parse(value: Envelope): Gallery | undefined {
   if (!value) return;
   const meta = value.toolResponseMetadata ?? value;
   const result = meta.mcp_tool_result ?? meta.call_tool_result ?? meta;
-  const data = result.structuredContent?.data ?? value.toolOutput?.data;
   const images = (result.content ?? []).filter(
     (c: Envelope) => c.type === "image" && c.mimeType === "image/jpeg",
   );
@@ -219,23 +216,11 @@ function parse(value: Envelope): Gallery | undefined {
     };
   }
   if (images.length) {
-    const items =
-      data?.items ?? images.map((_: unknown, i: number) => ({ imageIndex: i }));
     return {
-      rows: (items[0]?.sessionId &&
-      items.every(
-        (item: Envelope) =>
-          item.sessionId === items[0].sessionId &&
-          Number.isInteger(item.revision),
-      )
-        ? [...items].sort((a, b) => a.revision - b.revision)
-        : items
-      ).map((item: Envelope, i: number) => ({
-        label: item.label ?? String.fromCharCode(65 + i),
-        revision: item.revision ?? data?.revision,
-        state: item.preview?.status ?? "ready",
-        image: images[item.imageIndex]?.data,
-        screens: item.preview?.screens ?? data?.preview?.screens,
+      rows: images.map((image: Envelope, i: number) => ({
+        label: String.fromCharCode(65 + i),
+        state: "ready",
+        image: image.data,
       })),
     };
   }

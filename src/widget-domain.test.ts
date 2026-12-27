@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { MCP_APP_MIME_TYPE, MCP_WIDGET_DOMAIN } from "./ui/picker-resource.js";
 import {
   previousWidgetResourceUri,
@@ -28,12 +27,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
   });
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-  const server = createAppLaunchFlowServer({ baseUrl, token: "test-token" });
-  const client = new Client({ name: "widget-domain-test", version: "1" });
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
+  const { client, close } = await connectTestClient({ baseUrl, token: "test-token" });
   try {
     const { resources } = await client.listResources();
     const widgets = resources.filter(
@@ -114,8 +108,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
       }),
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     await new Promise<void>((resolve, reject) =>
       api.close((error) => (error ? reject(error) : resolve())),
     );

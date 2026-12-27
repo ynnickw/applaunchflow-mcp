@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { deviceExample, inspirationRanker } from "./inspiration-ranking.js";
 import generated from "../resources/inspiration-catalog.generated.json" with { type: "json" };
+import { upstreamSignal } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
 import { fail } from "./utils.js";
 import sharp from "sharp";
@@ -221,10 +222,6 @@ export function searchInspiration(input: InspirationQuery) {
   }
 
   const relaxed: string[] = [];
-  if (picked.length < limit && prefer.size) {
-    relaxed.push("Style preferences matched few apps; filled with the closest category matches.");
-    take(domainPool, "domain", limit - picked.length);
-  }
   if (!picked.length) relaxed.push("No catalog app matched. Try broader words or a category id.");
   if (input.query?.trim() && !ref && !ranker.intents.length && !categories.size && !prefer.size)
     relaxed.push(
@@ -339,7 +336,7 @@ const MAX_IMAGE_BYTES = 600_000;
 async function fetchImage(url: string, signal?: AbortSignal) {
   if (!url.startsWith(IMAGE_HOST)) throw new Error("Image host not allowed");
   const response = await fetch(url, {
-    signal: AbortSignal.any([AbortSignal.timeout(10_000), ...(signal ? [signal] : [])]),
+    signal: upstreamSignal(10_000, signal),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const mimeType = response.headers.get("content-type")?.split(";")[0] ?? "";
@@ -405,7 +402,7 @@ async function templatePreviews(
     });
     try {
       const response = await fetch(buildTemplatePreviewUrl(baseUrl, template.templateId, device), {
-        signal: AbortSignal.any([AbortSignal.timeout(10_000), ...(signal ? [signal] : [])]),
+        signal: upstreamSignal(10_000, signal),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const bytes = Buffer.from(await response.arrayBuffer());

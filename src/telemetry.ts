@@ -12,6 +12,10 @@ export class ToolInputError extends Error {
   }
 }
 
+export function invalid(message: string): never {
+  throw new ToolInputError("INVALID_TOOL_INPUT", message);
+}
+
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object"
     ? (value as Record<string, unknown>)

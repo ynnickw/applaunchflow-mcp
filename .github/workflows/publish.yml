@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: npm-publish-${{ github.ref }}
+  group: npm-publish-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 
 test("explicit recapture stages bytes then overwrites a stable bound path; defaults remain append-only", async (t) => {
   const bodies: Record<string, unknown>[] = [];
@@ -38,14 +37,10 @@ test("explicit recapture stages bytes then overwrites a stable bound path; defau
       });
     },
   );
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.test",
     token: "fixture",
   });
-  const client = new Client({ name: "test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     const args = {
       projectId: "00000000-0000-4000-8000-000000000001",
@@ -72,7 +67,6 @@ test("explicit recapture stages bytes then overwrites a stable bound path; defau
       true,
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

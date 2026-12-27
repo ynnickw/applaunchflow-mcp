@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import {
   editDocument,
   operation,
@@ -54,21 +53,15 @@ const layout = {
 };
 const move = { action: "move_by", nodeId: "t", screen: 0, dx: 3 };
 async function connect(compact = false) {
-  const s = createAppLaunchFlowServer(
+  const { client: c, close } = await connectTestClient(
     { baseUrl: "https://test.invalid", token: "fixture" },
     { hosted: true, compact },
   );
-  const c = new Client({ name: "sessions", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([s.connect(a), c.connect(b)]);
   return {
     c,
     call: async (name: string, args: Doc) =>
       (await c.callTool({ name, arguments: args })) as Doc,
-    close: async () => {
-      await c.close();
-      await s.close();
-    },
+    close,
   };
 }
 test("compact profile preserves action validation, discoverability, read-only boundaries and reduces catalog size", async () => {
@@ -156,6 +149,19 @@ test("compact profile preserves action validation, discoverability, read-only bo
       fit.structuredContent.data.richContent.attrs.defaultFontSize,
       40,
     );
+    const tall = await b.call("measure_design", {
+      action: "fit_headline",
+      input: {
+        text: "Track every single habit you want to build today and tomorrow",
+        width: 1000,
+        height: 1000,
+        maxSize: 200,
+        font: "Inter",
+      },
+    });
+    const { attrs, content } = tall.structuredContent.data.richContent;
+    assert.ok(content.length > 2);
+    assert.ok(attrs.defaultFontSize > 100);
   } finally {
     await a.close();
     await b.close();
@@ -254,6 +260,7 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       return Response.json({
         variantId,
         language: "en",
+        revision: "graphics-revision",
         graphics: [
           {
             format: "app_store_header",
@@ -263,6 +270,7 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
       });
     if (url.pathname.endsWith("/promovideo/load"))
       return Response.json({
+        revision: "video-revision",
         project: {
           remotion_code: { scenes: [{ type: "hook", id: "demo" }], theme: {} },
         },
@@ -465,10 +473,32 @@ test("shared revisions survive worker changes, reject concurrent edits and stale
     }
     assert.equal(writes[1].config.scenes[0].durationInFrames, 60);
     assert.equal(writes[2].layout.screens[0].texts[0].position.x, 13);
+    assert.deepEqual(
+      writes.slice(1).map((write) => write.expectedRevision),
+      ["video-revision", "graphics-revision"],
+    );
   } finally {
     await a.close();
     await b.close();
   }
+});
+
+test("autoFit keeps an explicit line split on a single title", () => {
+  const lines = (text: string) =>
+    editDocument(layout as Doc, [
+      operation.parse({
+        action: "set_headline",
+        screen: 0,
+        text,
+        autoFit: true,
+        width: 1000,
+        maxSize: 140,
+      }),
+    ]).doc.screens[0].texts[0].richContent.content.map(
+      (p: Doc) => p.content[0].text,
+    );
+  assert.deepEqual(lines("Run\nevery single day"), ["Run", "every single day"]);
+  assert.deepEqual(lines("Run every single day"), ["Run every", "single day"]);
 });
 
 test("Stacked headlines preserve reading order, separate marks and explicit targeting", () => {

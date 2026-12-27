@@ -1,11 +1,8 @@
 import { z } from "zod";
 import { fit } from "./studio.js";
-import { ToolInputError } from "../telemetry.js";
+import { invalid } from "../telemetry.js";
 
 export type Doc = Record<string, any>;
-export function invalid(message: string): never {
-  throw new ToolInputError("INVALID_TOOL_INPUT", message);
-}
 const positive = z.number().positive();
 const position = { x: z.number(), y: z.number() };
 const rect = z.strictObject({ ...position, width: positive, height: positive });
@@ -171,10 +168,12 @@ function headline(
   let lines = (a.action === "set_headline" ? a.text : copy(doc)).split("\n");
   const auto = a.action === "fit_text" || a.autoFit;
   const keepLines =
-    original.length === lines.length &&
-    original.length > 1 &&
-    original.length <= a.maxLines &&
-    original.every((p) => p.content?.length === 1);
+    lines.length > 1 &&
+    lines.length <= a.maxLines &&
+    (a.action === "set_headline"
+      ? lines.every((line) => line.trim())
+      : original.length === lines.length &&
+        original.every((p) => p.content?.length === 1));
   if (auto) {
     const width = a.width ?? n.width ?? canvasWidth;
     const max =

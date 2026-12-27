@@ -108,34 +108,6 @@ export function scanJsTsComments(source, filePath = "file.tsx") {
     }
   }
 
-  function visit(node) {
-    if (
-      node.kind === ts.SyntaxKind.JsxExpression &&
-      node.expression === undefined
-    ) {
-      const innerStart = node.getStart(sf) + 1;
-      const innerEnd = node.getEnd() - 1;
-      const innerRanges = [
-        ...(ts.getLeadingCommentRanges(source, innerStart) ?? []),
-        ...(ts.getTrailingCommentRanges(source, innerStart) ?? []),
-      ].filter((r) => r.pos >= innerStart && r.end <= innerEnd);
-      addRanges(innerRanges);
-    }
-    addRanges(ts.getLeadingCommentRanges(source, node.getFullStart()));
-    addRanges(ts.getTrailingCommentRanges(source, node.getEnd()));
-    node.forEachChild(visit);
-  }
-
-  visit(sf);
-  if (sf.endOfFileToken) {
-    addRanges(
-      ts.getLeadingCommentRanges(source, sf.endOfFileToken.getFullStart()),
-    );
-    addRanges(
-      ts.getTrailingCommentRanges(source, sf.endOfFileToken.getFullStart()),
-    );
-  }
-
   const excludedSpans = [];
   function collectExcluded(node) {
     if (

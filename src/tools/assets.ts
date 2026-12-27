@@ -19,6 +19,8 @@ import {
   assetListSchema,
   assetUploadRequestSchema,
   assetUploadMetadata,
+  assetUploadTypes,
+  MAX_ASSET_UPLOAD_BYTES,
   validateAssetUploadGrant,
 } from "../contracts/index.js";
 import { pickerUri } from "../ui/picker-bundle.js";
@@ -29,7 +31,6 @@ import {
 
 export const ASSET_LIST_URI = pickerUri("asset-list");
 
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const MAX_REMOTE_REDIRECTS = 3;
 
 const blockedNetworks = new BlockList();
@@ -104,7 +105,7 @@ async function assertSafeRemoteUrl(value: string): Promise<URL> {
 
 async function readResponseWithLimit(response: Response): Promise<Buffer> {
   const declaredLength = Number(response.headers.get("content-length") || 0);
-  if (declaredLength > MAX_UPLOAD_BYTES) {
+  if (declaredLength > MAX_ASSET_UPLOAD_BYTES) {
     throw new ToolInputError(
       "INVALID_UPLOAD_INPUT",
       "Asset exceeds the 25 MB upload limit",
@@ -119,7 +120,7 @@ async function readResponseWithLimit(response: Response): Promise<Buffer> {
     const { value, done } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > MAX_UPLOAD_BYTES) {
+    if (total > MAX_ASSET_UPLOAD_BYTES) {
       await reader.cancel();
       throw new ToolInputError(
         "INVALID_UPLOAD_INPUT",
@@ -180,55 +181,18 @@ const hostedUploadSourceSchema = z
     message: "Provide url or base64",
   });
 
+const mimeTypes = new Map(
+  Object.entries({
+    ...assetUploadTypes("promoMedia"),
+    ...assetUploadTypes("fonts"),
+  }),
+);
+
 function inferMimeType(filename: string): string {
-  const extension = path.extname(filename).toLowerCase();
-  switch (extension) {
-    case ".png":
-      return "image/png";
-    case ".jpg":
-    case ".jpeg":
-      return "image/jpeg";
-    case ".webp":
-      return "image/webp";
-    case ".gif":
-      return "image/gif";
-    case ".svg":
-      return "image/svg+xml";
-    case ".avif":
-      return "image/avif";
-    case ".heic":
-      return "image/heic";
-    case ".heif":
-      return "image/heif";
-    case ".mp4":
-      return "video/mp4";
-    case ".m4v":
-      return "video/x-m4v";
-    case ".mov":
-      return "video/quicktime";
-    case ".webm":
-      return "video/webm";
-    case ".mp3":
-      return "audio/mpeg";
-    case ".m4a":
-      return "audio/mp4";
-    case ".wav":
-      return "audio/wav";
-    case ".aac":
-      return "audio/aac";
-    case ".ogg":
-      return "audio/ogg";
-    case ".ttf":
-      return "font/ttf";
-    case ".otf":
-      return "font/otf";
-    case ".woff":
-      return "font/woff";
-    case ".woff2":
-      return "font/woff2";
-    default:
-      return "application/octet-stream";
-  }
+  return (
+    mimeTypes.get(path.extname(filename).slice(1).toLowerCase()) ??
+    "application/octet-stream"
+  );
 }
 
 async function expandPathSource(sourcePath: string) {
@@ -238,7 +202,7 @@ async function expandPathSource(sourcePath: string) {
   }
 
   const entries = await fs.readdir(sourcePath);
-  return entries
+  const images = entries
     .filter((entry) =>
       [".png", ".jpg", ".jpeg", ".webp", ".gif"].includes(
         path.extname(entry).toLowerCase(),
@@ -246,6 +210,12 @@ async function expandPathSource(sourcePath: string) {
     )
     .map((entry) => path.join(sourcePath, entry))
     .sort();
+  if (!images.length)
+    throw new ToolInputError(
+      "INVALID_UPLOAD_INPUT",
+      "The folder contains no PNG, JPG, WebP or GIF images",
+    );
+  return images;
 }
 
 async function resolveUploadPayload(
@@ -298,7 +268,7 @@ async function resolveUploadPayload(
       {
         buffer,
         filename,
-        contentType: contentType || inferMimeType(filename),
+        contentType,
       },
     ];
   }
@@ -306,7 +276,7 @@ async function resolveUploadPayload(
   const filename = source.filename || "upload.png";
   const normalizedBase64 = source.base64!.replace(/^data:[^;]+;base64,/, "");
   const buffer = Buffer.from(normalizedBase64, "base64");
-  if (buffer.byteLength > MAX_UPLOAD_BYTES) {
+  if (buffer.byteLength > MAX_ASSET_UPLOAD_BYTES) {
     throw new ToolInputError(
       "INVALID_UPLOAD_INPUT",
       "Asset exceeds the 25 MB upload limit",
@@ -517,6 +487,11 @@ export function registerAssetTools(
               "INVALID_UPLOAD_INPUT",
               "targetPath requires exactly one image, not a ZIP",
             );
+          if (overwrite && source.filename && payloads.length > 1)
+            throw new ToolInputError(
+              "INVALID_UPLOAD_INPUT",
+              "filename would overwrite one screenshot with every image in the folder; omit it or pass a single file",
+            );
           for (; fileIndex < payloads.length; fileIndex++) {
             const payload = payloads[fileIndex];
             phase = "upload_authorization";
@@ -623,6 +598,9 @@ export function registerAssetTools(
                     : "Retry only the failed source and remaining sources. For a directory source, skip the completed files listed by sourceIndex/fileIndex. Do not repeat successful uploads. Refresh expired source URLs or use base64 data if a source download timed out.",
             },
             complete: false,
+            ...(error instanceof ToolInputError
+              ? { reason: error.message }
+              : {}),
             ...(error instanceof AppLaunchFlowApiError &&
             error.body?.code === "AMBIGUOUS_FILENAME"
               ? {
@@ -749,8 +727,14 @@ export function registerAssetTools(
     },
     async ({ projectId, fileType, source, registerFont, fontFamily }) => {
       try {
-        const payload = (await resolveUploadPayload(source))[0];
-        if (payload.buffer.byteLength > MAX_UPLOAD_BYTES)
+        const payloads = await resolveUploadPayload(source);
+        if (payloads.length > 1)
+          throw new ToolInputError(
+            "INVALID_UPLOAD_INPUT",
+            `upload_asset takes one file, but the folder contains ${payloads.length} images. Call it once per file`,
+          );
+        const [payload] = payloads;
+        if (payload.buffer.byteLength > MAX_ASSET_UPLOAD_BYTES)
           throw new ToolInputError(
             "INVALID_UPLOAD_INPUT",
             "Asset exceeds the 25 MB upload limit",
@@ -807,6 +791,7 @@ export function registerAssetTools(
             : `Uploaded ${uploadType} asset`,
         );
       } catch (error) {
+        if (error instanceof ToolInputError) return fail(error);
         return safeFail(
           error,
           "Asset upload failed. Check file type, size and project access; list assets before retrying an uncertain upload.",

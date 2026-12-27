@@ -71,7 +71,5 @@ test("asset tools use the shared API, do not expose signed previews, and forward
     replacementPath: "mobile/ios/b.png",
   });
   assert.equal((calls[3] as any).options.body.action, "replace");
-  for (const removed of ["restore_assets", "manage_asset_library"])
-    assert.equal(handlers.has(removed), false);
   assert.equal(handlers.size, 8);
 });

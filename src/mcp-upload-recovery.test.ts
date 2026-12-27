@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { promises as dns } from "node:dns";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { errorCategory } from "./telemetry.js";
 import { captureMcpTool } from "./mcp-analytics.js";
 import { runWithRequestTelemetry } from "./request-context.js";
@@ -13,22 +12,32 @@ const sources = ["one.png", "two.png", "three.png"].map((filename) => ({
   filename,
   base64: "YWJj",
 }));
-async function connect() {
-  const server = createAppLaunchFlowServer({
-    baseUrl: "https://dashboard.test",
-    token: "fixture",
-  });
-  const client = new Client({ name: "recovery-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
-  return {
-    client,
-    close: async () => {
-      await client.close();
-      await server.close();
-    },
+const connect = () =>
+  connectTestClient({ baseUrl: "https://dashboard.test", token: "fixture" });
+
+function folderFetch(move: (init?: RequestInit) => Response) {
+  const state = { grants: 0 };
+  const fetch = async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes("/assets/folders?"))
+      return Response.json({
+        organization: {
+          folders: [{ id: folderId, device_type: "mobile", platform: "ios" }],
+        },
+      });
+    if (url.endsWith("/signed-url")) {
+      state.grants++;
+      return Response.json({
+        uploadUrl: "https://upload.test/secret",
+        path: `mobile/ios/${state.grants}.png`,
+        filename: `${state.grants}.png`,
+        subfolder: "mobile/ios",
+      });
+    }
+    if (url.startsWith("https://upload.test")) return new Response(null);
+    return move(init);
   };
+  return { state, fetch };
 }
 
 test("quota exhaustion is classified as a payment rejection in logs and analytics", async (t) => {
@@ -68,32 +77,11 @@ test("quota exhaustion is classified as a payment rejection in logs and analytic
 
 test("screenshot batch assigns its folder once instead of spending one mutation per file", async (t) => {
   const moves: string[][] = [];
-  let grants = 0;
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async (input: unknown, init?: RequestInit) => {
-      const url = String(input);
-      if (url.includes("/assets/folders?"))
-        return Response.json({
-          organization: {
-            folders: [{ id: folderId, device_type: "mobile", platform: "ios" }],
-          },
-        });
-      if (url.endsWith("/signed-url")) {
-        grants++;
-        return Response.json({
-          uploadUrl: "https://upload.test/secret",
-          path: `mobile/ios/${grants}.png`,
-          filename: `${grants}.png`,
-          subfolder: "mobile/ios",
-        });
-      }
-      if (url.startsWith("https://upload.test")) return new Response(null);
-      moves.push(JSON.parse(String(init?.body)).paths);
-      return Response.json({ success: true });
-    },
-  );
+  const { fetch } = folderFetch((init) => {
+    moves.push(JSON.parse(String(init?.body)).paths);
+    return Response.json({ success: true });
+  });
+  t.mock.method(globalThis, "fetch", fetch);
   const { client, close } = await connect();
   try {
     const result = await client.callTool({
@@ -111,7 +99,6 @@ test("screenshot batch assigns its folder once instead of spending one mutation 
       ["mobile/ios/1.png", "mobile/ios/2.png", "mobile/ios/3.png"],
     ]);
     moves.length = 0;
-    grants = 0;
     const large = await client.callTool({
       name: "upload_screenshots",
       arguments: {
@@ -277,31 +264,14 @@ test("an uncertain binary upload exposes its pending path without automatically 
 });
 
 test("a later folder chunk failure preserves earlier assignments and requires no re-upload", async (t) => {
-  let grants = 0,
-    moves = 0;
-  t.mock.method(globalThis, "fetch", async (input: unknown) => {
-    const url = String(input);
-    if (url.includes("/assets/folders?"))
-      return Response.json({
-        organization: {
-          folders: [{ id: folderId, device_type: "mobile", platform: "ios" }],
-        },
-      });
-    if (url.endsWith("/signed-url")) {
-      grants++;
-      return Response.json({
-        uploadUrl: "https://upload.test/secret",
-        path: `mobile/ios/${grants}.png`,
-        filename: `${grants}.png`,
-        subfolder: "mobile/ios",
-      });
-    }
-    if (url.startsWith("https://upload.test")) return new Response(null);
+  let moves = 0;
+  const { state, fetch } = folderFetch(() => {
     moves++;
     return moves === 1
       ? Response.json({ success: true })
       : Response.json({ detail: "secret" }, { status: 503 });
   });
+  t.mock.method(globalThis, "fetch", fetch);
   const { client, close } = await connect();
   try {
     const failed = await client.callTool({
@@ -326,7 +296,7 @@ test("a later folder chunk failure preserves earlier assignments and requires no
     );
     assert.equal(data.recovery.phase, "folder_assignment");
     assert.match(data.recovery.nextStep, /do not upload them again/);
-    assert.equal(grants, 51);
+    assert.equal(state.grants, 51);
     assert.equal(moves, 2);
     assert.doesNotMatch(JSON.stringify(failed), /secret|uploadUrl/);
   } finally {

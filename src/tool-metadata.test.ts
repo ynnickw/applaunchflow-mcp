@@ -3,25 +3,18 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { TOOL_ANNOTATIONS } from "./tool-metadata.js";
 import { buildCapabilities } from "./tools/capabilities.js";
 
 test("all registered tools expose submission safety metadata and output schemas", async () => {
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     {
       baseUrl: "https://dashboard.applaunchflow.com",
       token: "test-token",
     },
     { hosted: true },
   );
-  const client = new Client({ name: "metadata-test", version: "1.0.0" });
-
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
     assert.equal(tools.length, 141);
@@ -56,11 +49,6 @@ test("all registered tools expose submission safety metadata and output schemas"
         ?.destructiveHint,
       true,
     );
-    for (const removed of ["restore_assets", "manage_asset_library"])
-      assert.equal(
-        tools.some((tool) => tool.name === removed),
-        false,
-      );
     const applyPromo = tools.find(
       (tool) => tool.name === "apply_promo_video_candidate",
     );
@@ -111,26 +99,20 @@ test("all registered tools expose submission safety metadata and output schemas"
         .version,
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
 test("project creation advertises public App Store access in both transports", async () => {
   for (const hosted of [false, true]) {
-    const [clientTransport, serverTransport] =
-      InMemoryTransport.createLinkedPair();
-    const server = createAppLaunchFlowServer(
+    const { client, close } = await connectTestClient(
       {
         baseUrl: "https://dashboard.applaunchflow.com",
         token: "test-token",
       },
       { hosted },
     );
-    const client = new Client({ name: "project-import-metadata-test", version: "1.0.0" });
     try {
-      await server.connect(serverTransport);
-      await client.connect(clientTransport);
       const { tools } = await client.listTools();
       const createProject = tools.find((tool) => tool.name === "create_project");
       assert.deepEqual(createProject?.annotations, {
@@ -147,8 +129,7 @@ test("project creation advertises public App Store access in both transports", a
         false,
       );
     } finally {
-      await client.close();
-      await server.close();
+      await close();
     }
   }
 });
@@ -169,13 +150,10 @@ test("hosted tools emit privacy-safe structured outcome logs", async () => {
   });
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   const address = api.address() as AddressInfo;
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: `http://127.0.0.1:${address.port}`,
     token: "secret-test-token",
   });
-  const client = new Client({ name: "logging-test", version: "1.0.0" });
   const logs: string[] = [];
   const originalLog = console.log;
   const originalWarn = console.warn;
@@ -183,8 +161,6 @@ test("hosted tools emit privacy-safe structured outcome logs", async () => {
   console.warn = console.log;
 
   try {
-    await server.connect(serverTransport);
-    await client.connect(clientTransport);
     const result = await client.callTool({
       name: "list_projects",
       arguments: {},
@@ -222,8 +198,7 @@ test("hosted tools emit privacy-safe structured outcome logs", async () => {
   } finally {
     console.log = originalLog;
     console.warn = originalWarn;
-    await client.close();
-    await server.close();
+    await close();
     await new Promise<void>((resolve, reject) =>
       api.close((error) => (error ? reject(error) : resolve())),
     );

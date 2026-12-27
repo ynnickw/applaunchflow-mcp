@@ -12,10 +12,9 @@ const elementGroups = Object.entries(
   }, {}),
 ).map(([group]) => group);
 
-const models = catalog.devices3d.models.map((model) => {
-  const label = "editorLabel" in model && model.editorLabel ? model.editorLabel : model.label;
-  return model.finishes.length > 1 ? `${label} (${model.finishes.length} finishes)` : label;
-});
+const models = catalog.devices3d.models.map((model) =>
+  model.finishes.length > 1 ? `${model.label} (${model.finishes.length} finishes)` : model.label,
+);
 
 export const CREATIVE_TOOLBOX = [
   "Creative toolbox (choose what the concept needs, never all of it):",

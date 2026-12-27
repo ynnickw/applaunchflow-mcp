@@ -83,12 +83,14 @@ codex mcp remove applaunchflow
 
 ### Claude Code
 
-The same one-command setup is available for Claude Code. It replaces a legacy
+The same setup command is available for Claude Code. `connect` replaces a legacy
 AppLaunchFlow entry when necessary, adds the hosted HTTP connector, and opens
 OAuth sign-in:
 
 ```bash
 npx -y applaunchflow connect claude
+npx -y applaunchflow status claude
+npx -y applaunchflow disconnect claude
 ```
 
 The equivalent native Claude Code commands are:

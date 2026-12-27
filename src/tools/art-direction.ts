@@ -4,14 +4,13 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
 import { getEditorOptions, OPTION_NODE_TYPES } from "../resources/editor-options.js";
+import { upstreamSignal } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
-import { imageSize, reviewLayout, VISUAL_CHECKLIST, type DesignFinding } from "./design-review.js";
+import { imageSize, isRecord, reviewLayout, VISUAL_CHECKLIST, type DesignFinding } from "./design-review.js";
 import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
 import { fail, ok } from "./utils.js";
 
 type UnknownRecord = Record<string, unknown>;
-const isRecord = (value: unknown): value is UnknownRecord =>
-  Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color such as #FF7926.");
 
@@ -76,8 +75,8 @@ function sniffImage(bytes: Buffer) {
   return undefined;
 }
 
-async function fetchArtwork(url: string, signal?: AbortSignal) {
-  const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000) });
+async function fetchArtwork(url: string) {
+  const response = await fetch(url, { signal: upstreamSignal(10_000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > MAX_ARTWORK_BYTES) throw new Error("Too large to inline");
@@ -86,10 +85,10 @@ async function fetchArtwork(url: string, signal?: AbortSignal) {
   return { data: bytes.toString("base64"), mimeType };
 }
 
-async function captureSize(url: string, signal?: AbortSignal) {
+async function captureSize(url: string) {
   const response = await fetch(url, {
     headers: { Range: "bytes=0-65535" },
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000),
+    signal: upstreamSignal(8000),
   });
   if (!response.ok) return undefined;
   const reader = response.body?.getReader();
@@ -225,9 +224,8 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
         includeImages: z.boolean().optional().describe("Default true."),
       }),
     },
-    async (args, context) => {
+    async (args) => {
       try {
-        const signal = context?.mcpReq?.signal;
         const state = await client.getScreenshotIllustrations(args.projectId, args.includeImages !== false);
         const external =
           "Alternative: generate transparent PNG artwork with an image model you have (for example gpt-image), matching the design profile, then upload_asset and place it as an illustration node.";
@@ -241,7 +239,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
             : await Promise.all(
                 urls.map((url, i) =>
                   state.previews?.[i] ??
-                  fetchArtwork(url, signal).catch((error: Error) => {
+                  fetchArtwork(url).catch((error: Error) => {
                     missing.push(`asset ${i + 1}: ${error.message}`);
                     return null;
                   }),
@@ -278,6 +276,15 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
             throw new ToolInputError("INVALID_TOOL_INPUT", "Artwork job not found for this project.");
           if (job.status === "failed")
             return ok({ available: true, pending: false, failed: true, error: job.error, alternative: external }, "Artwork generation failed.");
+          if (job.status === "completed") {
+            const latest = await client.getScreenshotIllustrations(args.projectId, false);
+            if (latest.pack?.urls?.length)
+              return ok({ available: true, generated: true, urls: latest.pack.urls }, "Artwork ready. Call get_project_artwork to view it.");
+            return ok(
+              { available: true, pending: false, failed: true, alternative: external },
+              "Artwork generation finished without a saved pack. Stop polling this job. Call once with generate:true to retry, or use the alternative.",
+            );
+          }
           return ok(
             { available: true, pending: true, status: job.status, generationJobId: args.generationJobId },
             "Artwork is still generating. Check again in about 30 seconds with the same generationJobId; do not start another generation.",
@@ -290,7 +297,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           );
         const [project, profile, captures] = await Promise.all([
           client.getProject(args.projectId),
-          client.getDesignProfile(args.projectId).catch(() => ({ profile: null })),
+          client.getDesignProfile(args.projectId),
           client.listProjectScreenshots(args.projectId).catch(() => ({ screenshotUrls: [] as string[] })),
         ]);
         const metadata = isRecord(project?.project?.metadata) ? project.project.metadata : isRecord(project?.metadata) ? project.metadata : {};
@@ -324,7 +331,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
         "Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes a server-rendered JPEG by default. Set visual:false to perform layout checks without rendering. Visual judgment requires inspecting the returned pixels.",
       inputSchema: reviewSchema,
     },
-    async (args, context) => {
+    async (args) => {
       try {
         if(args.draft){
           if(args.layout||args.variantId)throw new ToolInputError("INVALID_TOOL_INPUT","Choose only one draft, layout or variant.")
@@ -389,7 +396,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
                 urls.set(shot.signedUrl, [...(urls.get(shot.signedUrl) ?? []), index]);
           });
           const checks = await Promise.all(
-            [...urls].slice(0, 12).map(async ([url, screens]) => ({ screens, size: await captureSize(url, context?.mcpReq?.signal).catch(() => undefined) })),
+            [...urls].slice(0, 12).map(async ([url, screens]) => ({ screens, size: await captureSize(url).catch(() => undefined) })),
           );
           for (const { screens, size } of checks)
             if (size && Math.min(size.width, size.height) < minShortSide)
@@ -408,7 +415,6 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
         let pendingId: string | undefined;
         let advice: string | undefined;
         let visualStatus = args.visual === false ? "disabled" : "blocked";
-        const detailScreens: number[] = [];
         if (args.visual !== false && !("draftRejected" in prepared) && !prepared.assetIssues?.length) {
           if (prepared.projectId !== args.projectId || !prepared.screens.length ||
             prepared.screens.length > 6 || prepared.draft !== !!layout ||
@@ -434,7 +440,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
         }
         const data = {
           verdict,
-          visual: {status:visualStatus, screens: "screens" in prepared ? prepared.screens : [], detailScreens, inspectionRequired:true},
+          visual: {status:visualStatus, screens: "screens" in prepared ? prepared.screens : [], inspectionRequired:true},
           ...(pendingId ? {projectId:args.projectId, previewId:pendingId}:{}),
           counts: { errors, warnings, info: findings.length - errors - warnings },
           findings,

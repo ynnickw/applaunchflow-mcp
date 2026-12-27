@@ -181,7 +181,7 @@ function xingDuration(
   const frames = region.readUInt32BE(at + 8);
   if (!frames) return undefined;
   let skipped = 0;
-  let lame = at + 8 + (flags & 1 ? 4 : 0) + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0) + (flags & 8 ? 4 : 0);
+  const lame = at + 12 + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0) + (flags & 8 ? 4 : 0);
   if (lame + 24 <= region.length && /^(LAME|Lavc|Lavf)/.test(region.toString("latin1", lame, lame + 4))) {
     const packed = region.readUIntBE(lame + 21, 3);
     skipped = (packed >> 12) + (packed & 0xfff);

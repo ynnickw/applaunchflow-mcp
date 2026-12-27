@@ -99,15 +99,6 @@ export const transformOperationSchema = z
         : operation.changes;
 
     if (operation.type === "add_node") {
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["changes"],
-          message: "add_node requires a node object in changes or changes.node",
-        });
-        return;
-      }
-
       if (typeof payload.id !== "string" || payload.id.trim().length === 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

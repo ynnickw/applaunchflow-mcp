@@ -226,7 +226,7 @@ export function registerScreenshotExtraTools(
           args.layout = await loadDraft(client, args.projectId, args.draft);
           delete args.draft;
         }
-        if (review && args.browserPreview)
+        if (review)
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
             "Choose either browserPreview or review.",
@@ -297,25 +297,22 @@ export function registerScreenshotExtraTools(
           ...(warnings.length ? { warnings } : {}),
         };
         const browserPreviewInstructions = 'Open previewUrl privately once. Never share this bearer link or send it to another service. Wait for main[data-preview-state="ready"] and inspect the image. Request a fresh link if needed, never repeat an edit.';
-        if (args.browserPreview) {
-          return ok(
-            {
-              ...browserPreviewLink(client, result.browserPreview, "screenshots"),
-              draft,
-              screens: result.screens,
-              screenCount: count,
-              device: result.device,
-              platform: result.platform,
-              language: result.language,
-              size: result.size,
-              ...readiness,
-            },
-            assetIssues.length
-              ? `NOT READY: ${assetIssues.length} referenced asset(s) are missing and will render blank. Fix them before visual approval. ${browserPreviewInstructions}`
-              : browserPreviewInstructions,
-          );
-        }
-        throw new Error("Missing browser preview request.");
+        return ok(
+          {
+            ...browserPreviewLink(client, result.browserPreview, "screenshots"),
+            draft,
+            screens: result.screens,
+            screenCount: count,
+            device: result.device,
+            platform: result.platform,
+            language: result.language,
+            size: result.size,
+            ...readiness,
+          },
+          assetIssues.length
+            ? `NOT READY: ${assetIssues.length} referenced asset(s) are missing and will render blank. Fix them before visual approval. ${browserPreviewInstructions}`
+            : browserPreviewInstructions,
+        );
       } catch (error) {
         return fail(error);
       }

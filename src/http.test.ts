@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
-import { createServer as createNodeServer } from "node:http";
+import { createServer as createNodeServer, request as nodeRequest } from "node:http";
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -50,6 +50,56 @@ test("HTTP server exposes health and protected-resource metadata", async () => {
       "https://dashboard.applaunchflow.com",
     ]);
   });
+});
+
+async function rawRequestStatus(
+  baseUrl: string,
+  path: string,
+  headers: Record<string, string> = {},
+): Promise<number | undefined> {
+  const { hostname, port } = new URL(baseUrl);
+  return new Promise((resolve, reject) => {
+    const request = nodeRequest(
+      { hostname, port, path, headers, agent: false, timeout: 2_000 },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      },
+    );
+    request.once("timeout", () =>
+      request.destroy(new Error(`No response for ${path}`)),
+    );
+    request.once("error", reject);
+    request.end();
+  });
+}
+
+test("unparseable request targets get a 400 and leave the server running", async () => {
+  await withServer(async (baseUrl) => {
+    for (const path of ["//", "///", "http://[/mcp"]) {
+      assert.equal(await rawRequestStatus(baseUrl, path), 400, path);
+    }
+    assert.equal(await rawRequestStatus(baseUrl, "/mcp", { host: "[" }), 400);
+    assert.equal(await rawRequestStatus(baseUrl, "/healthz"), 200);
+  });
+});
+
+test("an unexpected request failure gets a 500 and leaves the server running", async () => {
+  const previousUrl = process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
+  try {
+    await withServer(async (baseUrl) => {
+      process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL = "not a url";
+      assert.equal(await rawRequestStatus(baseUrl, "/healthz"), 500);
+      delete process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
+      assert.equal(await rawRequestStatus(baseUrl, "/healthz"), 200);
+    });
+  } finally {
+    if (previousUrl === undefined) {
+      delete process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
+    } else {
+      process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL = previousUrl;
+    }
+  }
 });
 
 test("health exposes only a validated Railway Git commit SHA", async () => {
@@ -138,18 +188,22 @@ test("MCP endpoint challenges unauthenticated callers with resource metadata", a
   });
 });
 
-test("authenticated Streamable HTTP clients can initialize and discover tools", async () => {
+async function withIntrospectedServer(
+  token: string,
+  clientId: string,
+  callback: (baseUrl: string) => Promise<void>,
+): Promise<void> {
   const introspectionServer = createNodeServer((request, response) => {
     if (
       request.url === "/api/auth/mcp/introspect" &&
-      request.headers.authorization === "Bearer test-access-token"
+      request.headers.authorization === `Bearer ${token}`
     ) {
       response.writeHead(200, { "content-type": "application/json" });
       response.end(
         JSON.stringify({
           active: true,
           userId: "00000000-0000-4000-8000-000000000001",
-          clientId: "test-client",
+          clientId,
           scopes: [
             "projects:read",
             "projects:write",
@@ -166,14 +220,25 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
   await new Promise<void>((resolve) =>
     introspectionServer.listen(0, "127.0.0.1", resolve),
   );
-  const introspectionAddress = introspectionServer.address() as AddressInfo;
-
+  const { port } = introspectionServer.address() as AddressInfo;
   const previousDashboard = process.env.APPLAUNCHFLOW_BASE_URL;
-  const previousPublicUrl = process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
-  process.env.APPLAUNCHFLOW_BASE_URL = `http://127.0.0.1:${introspectionAddress.port}`;
-
+  process.env.APPLAUNCHFLOW_BASE_URL = `http://127.0.0.1:${port}`;
   try {
-    await withServer(async (baseUrl) => {
+    await withServer(callback);
+  } finally {
+    if (previousDashboard === undefined)
+      delete process.env.APPLAUNCHFLOW_BASE_URL;
+    else process.env.APPLAUNCHFLOW_BASE_URL = previousDashboard;
+    await new Promise<void>((resolve, reject) =>
+      introspectionServer.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
+}
+
+test("authenticated Streamable HTTP clients can initialize and discover tools", async () => {
+  const previousPublicUrl = process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
+  try {
+    await withIntrospectedServer("test-access-token", "test-client", async (baseUrl) => {
       process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL = `${baseUrl}/mcp`;
       for (const method of ["GET", "DELETE"]) {
         const response = await fetch(`${baseUrl}/mcp`, {
@@ -238,92 +303,46 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       }
     });
   } finally {
-    if (previousDashboard === undefined)
-      delete process.env.APPLAUNCHFLOW_BASE_URL;
-    else process.env.APPLAUNCHFLOW_BASE_URL = previousDashboard;
     if (previousPublicUrl === undefined)
       delete process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
     else process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL = previousPublicUrl;
-    await new Promise<void>((resolve, reject) =>
-      introspectionServer.close((error) => (error ? reject(error) : resolve())),
-    );
   }
 });
 
 test("authenticated clients can pin the 2026-07-28 protocol", async () => {
-  const introspectionServer = createNodeServer((request, response) => {
-    if (
-      request.url === "/api/auth/mcp/introspect" &&
-      request.headers.authorization === "Bearer modern-access-token"
-    ) {
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(
-        JSON.stringify({
-          active: true,
-          userId: "00000000-0000-4000-8000-000000000001",
-          clientId: "modern-test-client",
-          scopes: [
-            "projects:read",
-            "projects:write",
-            "assets:write",
-            "generations:write",
-          ],
-          expiresAt: Math.floor(Date.now() / 1000) + 3600,
-        }),
-      );
-      return;
-    }
-    response.writeHead(401).end();
-  });
-  await new Promise<void>((resolve) =>
-    introspectionServer.listen(0, "127.0.0.1", resolve),
-  );
-  const address = introspectionServer.address() as AddressInfo;
-  const previousDashboard = process.env.APPLAUNCHFLOW_BASE_URL;
-  process.env.APPLAUNCHFLOW_BASE_URL = `http://127.0.0.1:${address.port}`;
-
-  try {
-    await withServer(async (baseUrl) => {
-      const observedProtocolVersions: Array<string | null> = [];
-      const transport = new StreamableHTTPClientTransport(
-        new URL(`${baseUrl}/mcp`),
-        {
-          requestInit: {
-            headers: { authorization: "Bearer modern-access-token" },
-          },
-          fetch: async (input, init) => {
-            const headers =
-              input instanceof Request
-                ? input.headers
-                : new Headers(init?.headers);
-            observedProtocolVersions.push(headers.get("mcp-protocol-version"));
-            return fetch(input, init);
-          },
+  await withIntrospectedServer("modern-access-token", "modern-test-client", async (baseUrl) => {
+    const observedProtocolVersions: Array<string | null> = [];
+    const transport = new StreamableHTTPClientTransport(
+      new URL(`${baseUrl}/mcp`),
+      {
+        requestInit: {
+          headers: { authorization: "Bearer modern-access-token" },
         },
-      );
-      const client = new Client(
-        { name: "modern-http-test", version: "1.0.0" },
-        { versionNegotiation: { mode: { pin: "2026-07-28" } } },
-      );
-      await client.connect(transport);
-      try {
-        const catalog = await client.listTools();
-        assert.equal(catalog.tools.length, 141);
-        assert.equal(catalog.ttlMs, 0);
-        assert.equal(catalog.cacheScope, "private");
-        assert.ok(observedProtocolVersions.includes("2026-07-28"));
-      } finally {
-        await client.close();
-      }
-    });
-  } finally {
-    if (previousDashboard === undefined)
-      delete process.env.APPLAUNCHFLOW_BASE_URL;
-    else process.env.APPLAUNCHFLOW_BASE_URL = previousDashboard;
-    await new Promise<void>((resolve, reject) =>
-      introspectionServer.close((error) => (error ? reject(error) : resolve())),
+        fetch: async (input, init) => {
+          const headers =
+            input instanceof Request
+              ? input.headers
+              : new Headers(init?.headers);
+          observedProtocolVersions.push(headers.get("mcp-protocol-version"));
+          return fetch(input, init);
+        },
+      },
     );
-  }
+    const client = new Client(
+      { name: "modern-http-test", version: "1.0.0" },
+      { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+    );
+    await client.connect(transport);
+    try {
+      const catalog = await client.listTools();
+      assert.equal(catalog.tools.length, 141);
+      assert.equal(catalog.ttlMs, 0);
+      assert.equal(catalog.cacheScope, "private");
+      assert.ok(observedProtocolVersions.includes("2026-07-28"));
+    } finally {
+      await client.close();
+    }
+  });
 });
 
 test("a client with a cached catalog rediscovers the current tools and old preview names return server images", async () => {

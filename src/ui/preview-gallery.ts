@@ -152,13 +152,10 @@ export function galleryResult(
           screens,
         }
       : undefined;
-  const target = items.at(-1)?.target;
   const firstVisible = sameSession && !rows.at(-1)?.image ? rows.length - 1 : 0;
   const previewGallery = {
     rows: rows.slice(firstVisible),
     saved: saved ? { ...saved, compact } : undefined,
-    language: language ?? target?.language,
-    device: device ?? target?.device,
   };
   const manifest = legacy
     ? undefined

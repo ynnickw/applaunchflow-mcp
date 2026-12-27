@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/client';
-import { createAppLaunchFlowServer, SERVER_INSTRUCTIONS } from './index.js';
+import { SERVER_INSTRUCTIONS } from './index.js';
+import { connectTestClient } from "./test-client.js";
 import { getEditorReference, getFullEditorReference, EDITOR_FEATURES } from './resources/editor-reference.js';
 
 test('references cover the current editable roots and easily missed manual settings', () => {
@@ -42,11 +42,7 @@ test('full references and symbol indexes agree without truncated declarations', 
 });
 
 test('MCP clients can retrieve editing guidance through both tools and resources without backend access', async () => {
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer({ baseUrl: 'http://127.0.0.1:1', token: 'fixture' });
-  const client = new Client({ name: 'editing-reference-test', version: '1' });
-  await server.connect(b);
-  await client.connect(a);
+  const { client, close } = await connectTestClient({ baseUrl: 'http://127.0.0.1:1', token: 'fixture' });
   try {
     const listed = await client.listResources();
     assert.ok(!listed.resources.some(resource => resource.uri === "applaunchflow://editing/mockups"));
@@ -67,7 +63,6 @@ test('MCP clients can retrieve editing guidance through both tools and resources
     const invalid = await client.callTool({ name: 'get_editing_reference', arguments: { feature: 'promoVideo', symbol: 'invented' } });
     assert.equal(invalid.isError, true);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

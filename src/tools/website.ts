@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { fail, ok } from "./utils.js";
+import { variantEditorUrl } from "./variants.js";
 
 const optionalHttpUrl = z
   .string()
@@ -99,12 +100,13 @@ export function registerWebsiteTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
-  const editorUrl = (projectId: string, variantId: string) => {
-    const url = new URL("/website", client.credentials.baseUrl);
-    url.searchParams.set("projectId", projectId);
-    url.searchParams.set("variantId", variantId);
-    return url.href;
-  };
+  const editorUrl = (projectId: string, variantId: string) =>
+    variantEditorUrl(
+      client.credentials.baseUrl,
+      "website",
+      projectId,
+      variantId,
+    );
 
   registerWebsiteStudio(server, client);
 

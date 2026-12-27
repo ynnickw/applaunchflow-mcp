@@ -18,16 +18,12 @@ import { EDITOR_FEATURES, getFullEditorReference } from "./editor-reference.js";
 
 const serializedStaticResources = new Map<string, string>();
 
+function jsonResource(uri: string, text: string) {
+  return { contents: [{ uri, mimeType: "application/json", text }] };
+}
+
 function asJsonResource(uri: string, payload: unknown) {
-  return {
-    contents: [
-      {
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(payload, null, 2),
-      },
-    ],
-  };
+  return jsonResource(uri, JSON.stringify(payload, null, 2));
 }
 
 function asCachedStaticJsonResource(
@@ -40,15 +36,7 @@ function asCachedStaticJsonResource(
     text = JSON.stringify(payloadFactory(), null, 2);
     serializedStaticResources.set(cacheKey, text);
   }
-  return {
-    contents: [
-      {
-        uri,
-        mimeType: "application/json",
-        text,
-      },
-    ],
-  };
+  return jsonResource(uri, text);
 }
 
 function asBinaryResource(uri: string, mimeType: string, blob: string) {
@@ -121,10 +109,7 @@ export function registerResources(
     async (uri) =>
       asJsonResource(
         uri.href,
-        decorateTemplatePayload(
-          await client.listTemplates(),
-          client.credentials.baseUrl,
-        ),
+        decorateTemplatePayload(await client.listTemplates()),
       ),
   );
 

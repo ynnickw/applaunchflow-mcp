@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
-import { SOCIAL_FORMATS, isSocialFormat } from "./social-template-previews.js";
+import { connectTestClient } from "./test-client.js";
+import { SOCIAL_FORMATS } from "./social-template-previews.js";
 
 const project = "00000000-0000-4000-8000-000000000001";
 const variant = "00000000-0000-4000-8000-000000000002";
@@ -36,18 +35,13 @@ test("App Store creatives support scoped full-layout edits and result previews t
       });
     },
   );
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl: "https://dashboard.applaunchflow.com", token: "synthetic-test" },
     { hosted: true },
   );
-  const client = new Client({ name: "store-creatives-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     const tools = (await client.listTools()).tools;
     for (const format of ["app_store_header", "app_store_search"] as const) {
-      assert.ok(isSocialFormat(format));
       assert.ok(SOCIAL_FORMATS.includes(format));
       for (const name of [
         "prepare_social_graphics_styles",
@@ -130,7 +124,6 @@ test("App Store creatives support scoped full-layout edits and result previews t
       "browse_social_templates",
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

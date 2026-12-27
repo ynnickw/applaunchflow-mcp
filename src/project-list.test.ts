@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { PROJECT_LIST_URI } from "./tools/projects.js";
 
 test("browse_projects exposes a read-only widget, keeps private icons out of model summaries and isolates accounts", async (t) => {
@@ -38,11 +37,7 @@ test("browse_projects exposes a read-only widget, keeps private icons out of mod
     },
   );
   for (const token of ["user-a", "user-b"]) {
-    const server = createAppLaunchFlowServer({ baseUrl: origin, token });
-    const client = new Client({ name: "project-list-test", version: "1" });
-    const [ct, st] = InMemoryTransport.createLinkedPair();
-    await server.connect(st);
-    await client.connect(ct);
+    const { client, close } = await connectTestClient({ baseUrl: origin, token });
     try {
       const tools = await client.listTools();
       const tool = tools.tools.find((tool) => tool.name === "browse_projects")!;
@@ -86,8 +81,7 @@ test("browse_projects exposes a read-only widget, keeps private icons out of mod
         /icon-[ab]|secret-owner|expired-token/,
       );
     } finally {
-      await client.close();
-      await server.close();
+      await close();
     }
   }
   assert.equal(

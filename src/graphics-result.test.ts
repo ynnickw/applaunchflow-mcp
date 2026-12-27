@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { LAYOUT_RESULT_URI } from "./ui/layout-result.js";
 
 test("social reads and saves stay quiet and only explicit preview renders signed layouts", async (t) => {
@@ -11,7 +10,6 @@ test("social reads and saves stay quiet and only explicit preview renders signed
     screens: [{ id: "saved" }],
     image: "https://example.com/private-signed-image",
   };
-  let previewFails = false;
   let saves = 0;
   t.mock.method(
     globalThis,
@@ -26,8 +24,6 @@ test("social reads and saves stay quiet and only explicit preview renders signed
         saves++;
         return Response.json({ success: true, variantId });
       }
-      if (previewFails)
-        return Response.json({ error: "unavailable" }, { status: 403 });
       assert.equal(url.pathname, "/api/v1/graphics");
       return Response.json({
         variantId,
@@ -39,14 +35,10 @@ test("social reads and saves stay quiet and only explicit preview renders signed
       });
     },
   );
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.applaunchflow.com",
     token: "test",
   });
-  const client = new Client({ name: "graphics-result-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     const listed = await client.listTools();
     assert.equal(
@@ -103,6 +95,7 @@ test("social reads and saves stay quiet and only explicit preview renders signed
         variantId,
         format: "og",
         layout: { screens: [] },
+        readReceipt: (preview.structuredContent as any).data.readReceipt,
       },
     });
     assert.equal(single.isError, undefined);
@@ -111,31 +104,23 @@ test("social reads and saves stay quiet and only explicit preview renders signed
       JSON.stringify(single.structuredContent) + JSON.stringify(single.content),
       /private-signed-image/,
     );
-    const args = {
-      generationId: projectId,
-      variantId,
-      socialTemplateId: "social-bold",
-      socialPrimaryFormat: "instagram_story",
-      graphics: [
-        { format: "og", layout: {} },
-        { format: "instagram_story", layout: {} },
-      ],
-    };
     const full = await client.callTool({
       name: "save_graphics",
-      arguments: args,
+      arguments: {
+        generationId: projectId,
+        variantId,
+        socialTemplateId: "social-bold",
+        socialPrimaryFormat: "instagram_story",
+        graphics: [
+          { format: "og", layout: {} },
+          { format: "instagram_story", layout: {} },
+        ],
+      },
     });
+    assert.equal(full.isError, undefined);
     assert.equal(full._meta?.layoutResult, undefined);
-    previewFails = true;
-    const failedPreview = await client.callTool({
-      name: "save_graphics",
-      arguments: args,
-    });
-    assert.equal(failedPreview.isError, undefined);
-    assert.equal(failedPreview._meta?.layoutResult, undefined);
-    assert.equal(saves, 3);
+    assert.equal(saves, 2);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

@@ -4,26 +4,13 @@ import type { AppLaunchFlowClient } from "../client/api.js";
 import {
   buildTemplateGalleryUrl,
   TEMPLATE_PREVIEW_DEVICE_TYPES,
-  decorateTemplatePayload,
 } from "../template-previews.js";
-import { fail, openUrl, resolveRequestedTemplateIds } from "./utils.js";
+import { fail, resolveRequestedTemplateIds } from "./utils.js";
 import {
   createScreenshotPickerResult,
   SCREENSHOT_PICKER_URI,
 } from "../ui/screenshot-picker.js";
 import { pickerToolMeta } from "../ui/picker-resource.js";
-
-type TemplateCatalogPayload = {
-  templates: Array<{
-    id: string;
-    name: string;
-    description?: string | null;
-    categories?: string[];
-    screenCount?: number;
-    previewUrls: Record<string, string>;
-    previewResourceUris: Record<string, string>;
-  }>;
-};
 
 export function registerTemplateTools(
   server: McpServer,
@@ -70,17 +57,14 @@ export function registerTemplateTools(
       }),
       _meta: pickerToolMeta(SCREENSHOT_PICKER_URI),
     },
-    async (
-      {
-        deviceType = "phone",
-        templateIds,
-        selectedTemplateId,
-        title,
-        generationId,
-        catalogKey,
-      },
-      ctx,
-    ) => {
+    async ({
+      deviceType = "phone",
+      templateIds,
+      selectedTemplateId,
+      title,
+      generationId,
+      catalogKey,
+    }) => {
       try {
         if (Boolean(generationId) !== Boolean(catalogKey)) {
           return fail(
@@ -89,10 +73,7 @@ export function registerTemplateTools(
             ),
           );
         }
-        const payload = decorateTemplatePayload(
-          await client.listTemplates(),
-          client.credentials.baseUrl,
-        ) as TemplateCatalogPayload;
+        const payload = await client.listTemplates();
         const availableIds = new Set(
           payload.templates.map((template) => template.id),
         );
@@ -134,14 +115,6 @@ export function registerTemplateTools(
                 title,
               })
             : undefined;
-        const opened = await openUrl(
-          server,
-          galleryUrl,
-          generationId && catalogKey
-            ? "Choose a personalized screenshot style. Compare v1 and v2, then create the new variant in the editor."
-            : "Browse screenshot styles in AppLaunchFlow.",
-          { signal: ctx.mcpReq.signal },
-        );
         return {
           _meta: pickerResult?._meta || {
             picker: { mode: "discovery", galleryUrl },
@@ -150,11 +123,9 @@ export function registerTemplateTools(
             {
               type: "text" as const,
               text: [
-                opened
-                  ? "Opened the template gallery in the browser."
-                  : pickerResult
-                    ? "Choose a screenshot style in the picker."
-                    : "Browse screenshot styles in the gallery.",
+                pickerResult
+                  ? "Choose a screenshot style in the picker."
+                  : "Browse screenshot styles in the gallery.",
                 `Template gallery URL: ${galleryUrl}`,
                 generationId && catalogKey
                   ? "The gallery shows the personalized v1/v2 renders. Confirming a style creates the variant and opens the editor directly."
@@ -169,9 +140,9 @@ export function registerTemplateTools(
               userFacingUrl: galleryUrl,
               deviceType,
               templateIds:
-                pickerResult?.structuredContent.data.templateIds ??
+                pickerResult?.templateIds ??
                 filteredTemplateIds,
-              browserOpened: opened,
+              browserOpened: false,
               personalized: Boolean(generationId && catalogKey),
             },
             message: "Prepared template gallery",

@@ -1,16 +1,13 @@
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import { ToolInputError } from "../telemetry.js";
+import { invalid } from "../telemetry.js";
 import { upstreamSignal } from "../request-context.js";
 
 type Result = Awaited<
   ReturnType<AppLaunchFlowClient["renderScreenshotPreview"]>
 >;
 const ready = new Map<string, { expires: number; result: Result }>();
-function invalid(message: string): never {
-  throw new ToolInputError("INVALID_TOOL_INPUT", message);
-}
 export function previewAdvice(r: Result) {
   if (r.status === "expired")
     return "Preview expired. Request a fresh preview.";

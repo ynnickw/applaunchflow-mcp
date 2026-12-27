@@ -465,8 +465,6 @@ async function handleMcp(
     return;
   }
 
-  (request as IncomingMessage & { auth?: AuthInfo }).auth = auth;
-
   const isCompact =
     new URL(request.url ?? "/mcp", "https://localhost").searchParams.get(
       "profile",
@@ -631,8 +629,18 @@ export function createHttpServer() {
       },
     },
   );
-  const server = createServer(async (request, response) => {
-    const url = new URL(request.url || "/", publicBaseUrl(request));
+  const handleRequest = async (
+    request: IncomingMessage,
+    response: ServerResponse,
+  ) => {
+    const baseUrl = publicBaseUrl(request);
+    let url: URL;
+    try {
+      url = new URL(request.url || "/", baseUrl);
+    } catch {
+      json(response, 400, { error: "Bad request" });
+      return;
+    }
 
     if (request.method === "GET" && url.pathname === "/healthz") {
       json(response, 200, {
@@ -683,6 +691,18 @@ export function createHttpServer() {
     }
 
     json(response, 404, { error: "Not found" });
+  };
+  const server = createServer((request, response) => {
+    void handleRequest(request, response).catch((error) => {
+      console.error(
+        JSON.stringify({
+          event: "mcp_request_error",
+          errorCategory: errorCategory(error),
+        }),
+      );
+      if (response.headersSent) response.destroy();
+      else json(response, 500, { error: "Internal server error" });
+    });
   });
   server.once("close", () => {
     void mcpHandler.close().catch(() => undefined);
@@ -702,8 +722,7 @@ async function main() {
     if (shuttingDown) return;
     shuttingDown = true;
     server.close(() => process.exit(0));
-    const timer = setTimeout(() => process.exit(0), 10_000);
-    if (typeof timer.unref === "function") timer.unref();
+    setTimeout(() => process.exit(0), 10_000).unref();
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);

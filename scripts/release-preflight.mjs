@@ -73,19 +73,21 @@ function preflight() {
   if (readFileSync(resolve(dashboard, releaseSchema), "utf8") !==
       readFileSync(resolve(root, "src/tools/release-contract.ts"), "utf8"))
     throw new Error("Store release schema differs from the dashboard. Sync and review the contract before releasing.");
-  const check = spawnSync(
-    process.execPath,
-    [resolve(root, "scripts/sync-editor-reference.mjs"), "--check"],
-    {
-      cwd: root,
-      stdio: "inherit",
-      env: { ...process.env, APPLAUNCHFLOW_DASHBOARD_PATH: dashboard },
-    },
-  );
-  if (check.status !== 0)
-    throw new Error(
-      `Refusing to release: the editor reference is stale for ${dashboard}. Run APPLAUNCHFLOW_DASHBOARD_PATH=${dashboard} npm run sync:editor-reference, review, then rerun this preflight.`,
+  for (const script of ["sync-editor-reference.mjs", "sync-editor-catalog.mjs"]) {
+    const check = spawnSync(
+      process.execPath,
+      [resolve(root, "scripts", script), "--check"],
+      {
+        cwd: root,
+        stdio: "inherit",
+        env: { ...process.env, APPLAUNCHFLOW_DASHBOARD_PATH: dashboard },
+      },
     );
+    if (check.status !== 0)
+      throw new Error(
+        `Refusing to release: the editor reference or catalog is stale for ${dashboard}. Run APPLAUNCHFLOW_DASHBOARD_PATH=${dashboard} npm run sync:editor-reference, review, then rerun this preflight.`,
+      );
+  }
   let dashboardCommit;
   try {
     dashboardCommit = execFileSync("git", ["-C", dashboard, "rev-parse", "HEAD"], {

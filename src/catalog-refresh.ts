@@ -1,17 +1,14 @@
 import { createHash } from "node:crypto";
-
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
+import { isRecord } from "./tools/design-review.js";
 
 export function normalizePreviewCall(body: unknown): unknown {
-  if (!record(body) || body.method !== "tools/call" || !record(body.params))
+  if (!isRecord(body) || body.method !== "tools/call" || !isRecord(body.params))
     return body;
   const { name, arguments: args } = body.params;
-  if (!record(args)) return body;
+  if (!isRecord(args)) return body;
   const saved = name === "preview_screenshots" && !("layout" in args);
   const draft =
-    name === "preview_layout" && record(args.layout) && "maxEdge" in args;
+    name === "preview_layout" && isRecord(args.layout) && "maxEdge" in args;
   if (!saved && !draft) return body;
   const { maxEdge, ...target } = args;
   if (

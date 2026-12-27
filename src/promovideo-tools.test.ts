@@ -63,7 +63,10 @@ const generationJobId = "00000000-0000-4000-8000-000000000002";
 
 test("cold generation returns a pending picker without waiting for candidates", async () => {
   const { call, calls } = setup({ generatePromoVideo: { generationJobId } });
-  const result = await call("generate_promo_video", { projectId });
+  const result = await call("generate_promo_video", {
+    projectId,
+    message: "fresh",
+  });
   assert.equal(result.isError, undefined);
   assert.equal(result.structuredContent.data.status, "preparing");
   assert.equal(result._meta.promoVideoPicker.generationJobId, generationJobId);
@@ -73,7 +76,11 @@ test("cold generation returns a pending picker without waiting for candidates", 
     1,
     "preparation must not load or apply candidates synchronously",
   );
-  assert.equal((calls[0].args[0] as Record<string, unknown>).candidateCount, 3);
+  assert.deepEqual(calls[0].args[0], {
+    projectId,
+    message: "fresh",
+    candidateCount: 3,
+  });
   assert.match(String(calls[0].args[1]), /^[a-f0-9-]{36}$/);
 });
 
@@ -218,9 +225,11 @@ test("get returns the config as `config` and receipts are scoped per language", 
   ]);
   assert.deepEqual(calls[0].args, [projectId, undefined, "de"]);
 
+  const { readReceipt } = read.structuredContent.data;
   const blocked = await call("update_promo_video", {
     projectId,
     config: { scenes: [] },
+    readReceipt,
   });
   assert.equal(blocked.isError, true);
   assert.match(blocked.content[0].text, /get_promo_video first/);
@@ -229,13 +238,41 @@ test("get returns the config as `config` and receipts are scoped per language", 
     projectId,
     language: "de",
     config: { scenes: [] },
+    readReceipt,
   });
   assert.equal(saved.isError, undefined);
   const body = calls.find((c) => c.name === "updatePromoVideo")!
     .args[0] as Record<string, unknown>;
   assert.equal(body.language, "de");
+  assert.equal("expectedRevision" in body, false);
   assert.deepEqual(saved.structuredContent.data.filledDefaults, ["version"]);
   assert.match(saved.content[0].text, /Derived: phoneId/);
+  assert.match(saved.content[0].text, /Editor URL: http/);
+  const reused = await call("update_promo_video", {
+    projectId,
+    language: "de",
+    config: { scenes: [] },
+    readReceipt,
+  });
+  assert.equal(reused.isError, true);
+  assert.equal(calls.filter((c) => c.name === "updatePromoVideo").length, 1);
+});
+
+test("a promo save sends the revision it read, never the project timestamp", async () => {
+  const project = { id: "p", updated_at: "t1", remotion_code: { scenes: [] } };
+  for (const revision of ["r1", undefined]) {
+    const { call, calls } = setup({ getPromoVideo: { project, revision } });
+    const read = await call("get_promo_video", { generationId: projectId });
+    assert.equal(read.structuredContent.data.revision, undefined);
+    await call("update_promo_video", {
+      projectId,
+      config: { scenes: [] },
+      readReceipt: read.structuredContent.data.readReceipt,
+    });
+    const body = calls.at(-1)!.args[0] as Record<string, unknown>;
+    assert.equal(body.expectedRevision, revision);
+    assert.equal("expectedRevision" in body, revision !== undefined);
+  }
 });
 
 test("update surfaces every server validation issue to the agent", async () => {
@@ -253,10 +290,11 @@ test("update surfaces every server validation issue to the agent", async () => {
       });
     },
   });
-  await call("get_promo_video", { generationId: projectId });
+  const read = await call("get_promo_video", { generationId: projectId });
   const result = await call("update_promo_video", {
     projectId,
     config: { scenes: [] },
+    readReceipt: read.structuredContent.data.readReceipt,
   });
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /scenes\.1\.content\.title/);

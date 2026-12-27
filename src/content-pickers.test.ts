@@ -3,8 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { SOCIAL_GRAPHICS_PICKER_URI } from "./ui/social-graphics-picker.js";
 import { PROMO_VIDEO_PICKER_URI } from "./ui/promo-video-picker.js";
 
@@ -141,12 +140,7 @@ test("social and promo pickers use standard MCP Apps metadata and server-owned a
 
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-  const server = createAppLaunchFlowServer({ baseUrl, token: "test-token" });
-  const client = new Client({ name: "picker-test", version: "1" });
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
+  const { client, close } = await connectTestClient({ baseUrl, token: "test-token" });
 
   try {
     const { tools } = await client.listTools();
@@ -376,8 +370,7 @@ test("social and promo pickers use standard MCP Apps metadata and server-owned a
       1,
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     await new Promise<void>((resolve) => api.close(() => resolve()));
   }
 });

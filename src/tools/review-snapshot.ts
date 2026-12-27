@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
+import { invalid } from "../telemetry.js";
 import { fail, ok } from "./utils.js";
 
 export const browserPreviewOption = z
@@ -54,6 +55,29 @@ export function layoutReview(projectId: string) {
 
 export const layoutReviewInstructions =
   "Call view_review_snapshot with the returned review object to inspect this exact client preview. If no PNG arrives, report that visual inspection is unconfirmed. Never repeat a save to retry a preview.";
+
+export async function readReviewSnapshot(
+  client: AppLaunchFlowClient,
+  target: {
+    projectId: string;
+    snapshotId: string;
+    waitForVideo?: boolean;
+    waitForPreview?: boolean;
+  },
+) {
+  const data = await client.requestJson<{ png: string; mimeType: string }>(
+    "/api/mcp/review-snapshot",
+    { method: "POST", body: { action: "read", ...target } },
+  );
+  if (
+    data.mimeType !== "image/png" ||
+    !data.png ||
+    data.png.length > 4_000_000 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(data.png)
+  )
+    invalid("Invalid snapshot.");
+  return data.png;
+}
 
 export function registerReviewSnapshotTools(
   server: McpServer,
@@ -122,29 +146,15 @@ export function registerReviewSnapshotTools(
     },
     async ({ projectId, snapshotId, waitForVideo, waitForPreview }) => {
       try {
-        const data = await client.requestJson<{
-          png: string;
-          mimeType: string;
-        }>("/api/mcp/review-snapshot", {
-          method: "POST",
-          body: {
-            action: "read",
-            projectId,
-            snapshotId,
-            waitForVideo,
-            waitForPreview,
-          },
+        const data = await readReviewSnapshot(client, {
+          projectId,
+          snapshotId,
+          waitForVideo,
+          waitForPreview,
         });
-        if (
-          data.mimeType !== "image/png" ||
-          !data.png ||
-          data.png.length > 4_000_000 ||
-          !/^[A-Za-z0-9+/]+={0,2}$/.test(data.png)
-        )
-          throw new Error("Invalid snapshot");
         return {
           content: [
-            { type: "image" as const, data: data.png, mimeType: "image/png" },
+            { type: "image" as const, data, mimeType: "image/png" },
           ],
         };
       } catch {

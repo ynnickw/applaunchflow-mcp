@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { APPLAUNCHFLOW_MCP_URL } from "./cli-core.js";
 
-async function runConnectClaude(getOutput: string, getStatus = 0) {
+async function runClaude(args: string[], getOutput = "", getStatus = 0) {
   const directory = await mkdtemp(join(tmpdir(), "applaunchflow-cli-"));
   const executable = join(directory, "claude");
   const logPath = join(directory, "claude.log");
@@ -25,7 +25,7 @@ fi
 
   try {
     const cliPath = fileURLToPath(new URL("./cli.js", import.meta.url));
-    const result = spawnSync(process.execPath, [cliPath, "connect", "claude"], {
+    const result = spawnSync(process.execPath, [cliPath, ...args], {
       encoding: "utf8",
       env: {
         ...process.env,
@@ -41,6 +41,18 @@ fi
     await rm(directory, { recursive: true, force: true });
   }
 }
+
+const runConnectClaude = (getOutput: string, getStatus?: number) =>
+  runClaude(["connect", "claude"], getOutput, getStatus);
+
+test("status and disconnect act on the named client", async () => {
+  assert.deepEqual(await runClaude(["status", "claude"]), [
+    "mcp get applaunchflow",
+  ]);
+  assert.deepEqual(await runClaude(["disconnect", "claude"]), [
+    "mcp remove applaunchflow",
+  ]);
+});
 
 test("Claude helper adds a missing connector and starts OAuth", async () => {
   assert.deepEqual(await runConnectClaude("", 1), [

@@ -36,6 +36,7 @@ const sources = [
   ['promoVideo', 'src/features/promovideo/lib/remotion/motion3d/promoMotionIds.ts'],
   ['promoVideo', 'src/features/promovideo/lib/fontFamilies.ts'],
   ['promoVideo', 'src/app/api/promovideo/create-device-only/requestSchema.ts'],
+  ['promoVideo', 'src/shared/validation/projectPath.ts', ['projectPathSchema']],
   ['promoVideo', 'src/app/api/promovideo/generate-motion/apiSchema.ts'],
   ['promoVideo', 'src/features/promovideo/lib/deviceOnlyVideo.ts', ['DEVICE_ONLY_MAX_SCREENS', 'DEFAULT_DEVICE_ONLY_MOTION', 'DEVICE_ONLY_PHONE_MODELS', 'DeviceOnlyRecording']],
 
@@ -44,6 +45,7 @@ const sources = [
   ['shared', 'packages/mcp-contracts/src/index.ts'],
   ['shared', 'src/shared/validation/schemas.ts', ['appPlatformSchema', 'languageCodeSchema']],
   ['shared', 'src/features/templates-core/utils/frame3DGeometry.ts'],
+  ['shared', 'src/features/templates-core/utils/frameProjection.ts', ['ScreenCorners3D']],
   ['shared', 'src/features/device-3d/config.ts'],
   ['shared', 'src/features/templates-core/utils/tvFrame.ts'],
   ['shared', 'src/features/templates-core/utils/handheldFrames.ts'],

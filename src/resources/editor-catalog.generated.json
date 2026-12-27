@@ -28,7 +28,7 @@
     {
       "id": "handheld-duo-all",
       "section": "handheld_devices",
-      "title": "iPhone Duo Foldable Handheld Poses (3 Poses x 3 Lightings)",
+      "title": "iPhone Duo Foldable Handheld Poses (9 Poses x 3 Lightings)",
       "path": "/catalog-sheets/handheld-duo-all.jpg"
     },
     {
@@ -100,7 +100,6 @@
       {
         "modelId": "iphone-18-pro-max",
         "label": "iPhone 18 Pro Max",
-        "editorLabel": "iPhone 18 Pro Max",
         "notes": "Use iphone-18-pro-max for both finish families.",
         "kind": "phone",
         "defaultScale": 1.6,
@@ -622,7 +621,7 @@
       "tiltDegrees": 18.3,
       "width": 1543,
       "height": 1708,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Single-hand grip leaning right.",
       "finishes": [
         "pixel-obsidian",
         "pixel-fog",
@@ -647,7 +646,7 @@
       "tiltDegrees": 18.4,
       "width": 1543,
       "height": 1707,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Single-hand grip leaning right.",
       "finishes": [
         "pixel-obsidian",
         "pixel-fog",
@@ -672,7 +671,7 @@
       "tiltDegrees": 18.3,
       "width": 1543,
       "height": 1709,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Single-hand grip leaning right.",
       "finishes": [
         "pixel-obsidian",
         "pixel-fog",
@@ -1272,7 +1271,7 @@
       "tiltDegrees": -16.6,
       "width": 2104,
       "height": 2236,
-      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1293,7 +1292,7 @@
       "tiltDegrees": -16.6,
       "width": 2104,
       "height": 2236,
-      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1314,7 +1313,7 @@
       "tiltDegrees": -16.6,
       "width": 2104,
       "height": 2236,
-      "description": "Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1335,7 +1334,7 @@
       "tiltDegrees": 0,
       "width": 1751,
       "height": 2119,
-      "description": "Upright unfolded iPhone Duo held straight-on.",
+      "description": "Folded iPhone Duo held straight-on in a single-hand grip from bottom-right with maximum UI readability.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1356,7 +1355,7 @@
       "tiltDegrees": 0,
       "width": 1751,
       "height": 2119,
-      "description": "Upright unfolded iPhone Duo held straight-on.",
+      "description": "Folded iPhone Duo held straight-on in a single-hand grip from bottom-right with maximum UI readability.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1377,7 +1376,7 @@
       "tiltDegrees": 0,
       "width": 1751,
       "height": 2119,
-      "description": "Upright unfolded iPhone Duo held straight-on.",
+      "description": "Folded iPhone Duo held straight-on in a single-hand grip from bottom-right with maximum UI readability.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1398,7 +1397,7 @@
       "tiltDegrees": -13.2,
       "width": 1595,
       "height": 1972,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-left, leaning left in perspective with the bottom edge visible.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1419,7 +1418,7 @@
       "tiltDegrees": -13.2,
       "width": 1595,
       "height": 1972,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-left, leaning left in perspective with the bottom edge visible.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1440,7 +1439,7 @@
       "tiltDegrees": -13.2,
       "width": 1595,
       "height": 1972,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-left, leaning left in perspective with the bottom edge visible.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1461,7 +1460,7 @@
       "tiltDegrees": 0.1,
       "width": 1386,
       "height": 1990,
-      "description": "Handheld pose 9.",
+      "description": "Folded iPhone Duo held upright in a single-hand grip from bottom-right, turned to show the hinge edge on the left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1482,7 +1481,7 @@
       "tiltDegrees": 0.1,
       "width": 1386,
       "height": 1990,
-      "description": "Handheld pose 9.",
+      "description": "Folded iPhone Duo held upright in a single-hand grip from bottom-right, turned to show the hinge edge on the left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1503,7 +1502,7 @@
       "tiltDegrees": 0.1,
       "width": 1386,
       "height": 1990,
-      "description": "Handheld pose 9.",
+      "description": "Folded iPhone Duo held upright in a single-hand grip from bottom-right, turned to show the hinge edge on the left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1524,7 +1523,7 @@
       "tiltDegrees": 14.4,
       "width": 1609,
       "height": 1934,
-      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning right in perspective.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1545,7 +1544,7 @@
       "tiltDegrees": 14.4,
       "width": 1609,
       "height": 1934,
-      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning right in perspective.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1566,7 +1565,7 @@
       "tiltDegrees": 14.4,
       "width": 1609,
       "height": 1934,
-      "description": "Moderate tilted grip used in lifestyle/editorial templates.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning right in perspective.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1587,7 +1586,7 @@
       "tiltDegrees": -6.3,
       "width": 1625,
       "height": 2170,
-      "description": "Handheld pose 15.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning slightly left with the hinge edge visible.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1608,7 +1607,7 @@
       "tiltDegrees": -6.3,
       "width": 1625,
       "height": 2170,
-      "description": "Handheld pose 15.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning slightly left with the hinge edge visible.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1629,7 +1628,7 @@
       "tiltDegrees": -6.3,
       "width": 1625,
       "height": 2170,
-      "description": "Handheld pose 15.",
+      "description": "Folded iPhone Duo in a single-hand grip from bottom-right, leaning slightly left with the hinge edge visible.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1650,7 +1649,7 @@
       "tiltDegrees": -1.4,
       "width": 1001,
       "height": 1484,
-      "description": "Handheld pose 16.",
+      "description": "Unfolded iPhone Duo inner display, portrait, held upright in one hand from bottom-left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1671,7 +1670,7 @@
       "tiltDegrees": -1.4,
       "width": 1001,
       "height": 1484,
-      "description": "Handheld pose 16.",
+      "description": "Unfolded iPhone Duo inner display, portrait, held upright in one hand from bottom-left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1692,7 +1691,7 @@
       "tiltDegrees": -1.4,
       "width": 1001,
       "height": 1484,
-      "description": "Handheld pose 16.",
+      "description": "Unfolded iPhone Duo inner display, portrait, held upright in one hand from bottom-left.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1713,7 +1712,7 @@
       "tiltDegrees": 2.2,
       "width": 995,
       "height": 1478,
-      "description": "Handheld pose 17.",
+      "description": "Unfolded iPhone Duo inner display, portrait, held in one hand from bottom-right with a very slight right lean.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1734,7 +1733,7 @@
       "tiltDegrees": 2.2,
       "width": 995,
       "height": 1478,
-      "description": "Handheld pose 17.",
+      "description": "Unfolded iPhone Duo inner display, portrait, held in one hand from bottom-right with a very slight right lean.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1755,7 +1754,7 @@
       "tiltDegrees": 2.2,
       "width": 995,
       "height": 1478,
-      "description": "Handheld pose 17.",
+      "description": "Unfolded iPhone Duo inner display, portrait, held in one hand from bottom-right with a very slight right lean.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1776,7 +1775,7 @@
       "tiltDegrees": -0.1,
       "width": 1295,
       "height": 1060,
-      "description": "Handheld pose 18.",
+      "description": "Unfolded iPhone Duo inner display, landscape, held level in both hands.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1797,7 +1796,7 @@
       "tiltDegrees": -0.1,
       "width": 1295,
       "height": 1060,
-      "description": "Handheld pose 18.",
+      "description": "Unfolded iPhone Duo inner display, landscape, held level in both hands.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -1818,7 +1817,7 @@
       "tiltDegrees": -0.1,
       "width": 1295,
       "height": 1060,
-      "description": "Handheld pose 18.",
+      "description": "Unfolded iPhone Duo inner display, landscape, held level in both hands.",
       "finishes": [
         "duo-night-sky",
         "duo-star-white"
@@ -2139,7 +2138,7 @@
       "tiltDegrees": 18.3,
       "width": 1543,
       "height": 1708,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Single-hand grip leaning right.",
       "finishes": [
         "silver",
         "black",
@@ -2164,7 +2163,7 @@
       "tiltDegrees": 18.4,
       "width": 1543,
       "height": 1707,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Single-hand grip leaning right.",
       "finishes": [
         "silver",
         "black",
@@ -2189,7 +2188,7 @@
       "tiltDegrees": 18.3,
       "width": 1543,
       "height": 1709,
-      "description": "Single-hand grip leaning right (or tilted open Duo for Duo family).",
+      "description": "Single-hand grip leaning right.",
       "finishes": [
         "silver",
         "black",

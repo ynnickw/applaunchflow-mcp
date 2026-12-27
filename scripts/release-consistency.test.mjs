@@ -1,17 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  MANIFEST_PATHS,
   isDeployablePath,
   validateReleaseState,
 } from "./release-consistency.mjs";
 
+const versionsAt = (version) =>
+  Object.fromEntries(MANIFEST_PATHS.map((path) => [path, version]));
+
 const alignedRelease = {
-  packageVersion: "0.3.10",
-  lockVersion: "0.3.10",
-  lockRootVersion: "0.3.10",
-  serverVersion: "0.3.10",
-  pluginVersion: "0.3.10",
-  cursorPluginVersion: "0.3.10",
+  versions: versionsAt("0.3.10"),
   previousVersion: "0.3.9",
 };
 
@@ -22,6 +21,7 @@ test("classifies production inputs separately from workflow and documentation fi
     true,
   );
   assert.equal(isDeployablePath("Dockerfile"), true);
+  assert.equal(isDeployablePath("tsconfig.build.json"), true);
   assert.equal(isDeployablePath("server.json"), true);
   assert.equal(isDeployablePath(".claude-plugin/plugin.json"), true);
   assert.equal(isDeployablePath(".cursor-plugin/plugin.json"), true);
@@ -42,28 +42,27 @@ test("accepts aligned releases with a version increase", () => {
   );
 });
 
-test("rejects mismatched release versions", () => {
-  assert.throws(
-    () =>
-      validateReleaseState({
-        ...alignedRelease,
-        serverVersion: "0.3.9",
-        changedPaths: ["server.json"],
-      }),
-    /Release versions must match/,
-  );
-});
-
-test("rejects a stale Cursor plugin version", () => {
-  assert.throws(
-    () =>
-      validateReleaseState({
-        ...alignedRelease,
-        cursorPluginVersion: "0.3.9",
-        changedPaths: [".cursor-plugin/plugin.json"],
-      }),
-    /Release versions must match/,
-  );
+test("rejects a stale version in any released manifest", () => {
+  for (const path of [
+    "package-lock.json",
+    "server.json",
+    "plugin.json",
+    "gemini-extension.json",
+    ".claude-plugin/plugin.json",
+    ".cursor-plugin/plugin.json",
+    "plugins/antigravity/plugin.json",
+  ]) {
+    assert.ok(MANIFEST_PATHS.includes(path), path);
+    assert.throws(
+      () =>
+        validateReleaseState({
+          ...alignedRelease,
+          versions: { ...alignedRelease.versions, [path]: "0.3.9" },
+          changedPaths: [path],
+        }),
+      /Release versions must match/,
+    );
+  }
 });
 
 test("rejects deployable changes without a version increase", () => {
@@ -71,12 +70,7 @@ test("rejects deployable changes without a version increase", () => {
     () =>
       validateReleaseState({
         ...alignedRelease,
-        packageVersion: "0.3.9",
-        lockVersion: "0.3.9",
-        lockRootVersion: "0.3.9",
-        serverVersion: "0.3.9",
-        pluginVersion: "0.3.9",
-        cursorPluginVersion: "0.3.9",
+        versions: versionsAt("0.3.9"),
         changedPaths: ["src/http.ts"],
       }),
     /Deployable changes require a version increase/,
@@ -86,12 +80,7 @@ test("rejects deployable changes without a version increase", () => {
 test("allows workflow-only changes without a version increase", () => {
   const result = validateReleaseState({
     ...alignedRelease,
-    packageVersion: "0.3.9",
-    lockVersion: "0.3.9",
-    lockRootVersion: "0.3.9",
-    serverVersion: "0.3.9",
-    pluginVersion: "0.3.9",
-    cursorPluginVersion: "0.3.9",
+    versions: versionsAt("0.3.9"),
     changedPaths: [".github/workflows/ci.yml"],
   });
   assert.deepEqual(result.deployableChanges, []);

@@ -8,6 +8,7 @@ import {
   compactLayout,
   expandComposition,
 } from "./screenshot-composition.js";
+import { invalid } from "../telemetry.js";
 import { fail, ok } from "./utils.js";
 import {
   operation,
@@ -15,7 +16,6 @@ import {
   titleGroup,
   copy,
   nodes,
-  invalid,
   type Doc,
 } from "./design-operations.js";
 import {
@@ -204,15 +204,24 @@ async function save(client: AppLaunchFlowClient, ref: Revision, s: Snapshot) {
   if (s.base !== fresh.base)
     invalid("The saved design changed. Reopen it before applying these edits.");
   const args = { generationId: projectId, variantId, language };
+  const revision = fresh.row.revision
+    ? { expectedRevision: fresh.row.revision }
+    : {};
   if (kind === "video")
     await client.updatePromoVideo({
       projectId,
       variantId,
       language,
       config: s.doc,
+      ...revision,
     });
   else if (kind === "graphics")
-    await client.saveGraphicsFormat({ ...args, format, layout: s.doc });
+    await client.saveGraphicsFormat({
+      ...args,
+      format,
+      layout: s.doc,
+      ...revision,
+    });
   else {
     const row = fresh.row;
     const body: Doc = {
@@ -299,25 +308,13 @@ async function present(
       ],
     };
   } catch (error) {
-    const result = ok({
+    return ok({
       ...ref,
       ...data,
       revisionPreserved: !data.dryRun,
       preview: { status: "unavailable" },
       next: "Retry only the preview. " + fail(error).content[0].text,
     });
-    return {
-      ...result,
-      content: [
-        ...result.content,
-        {
-          type: "text" as const,
-          text:
-            "Revision available. Preview unavailable. Retry preview only. " +
-            fail(error).content[0].text,
-        },
-      ],
-    };
   }
 }
 export function registerDesignSessions(
@@ -456,14 +453,8 @@ export function registerDesignSessions(
                 next,
                 fork ? undefined : ref,
               );
-        if (preview === "none" || next.target.kind === "video")
-          return ok({
-            ...out,
-            ...info,
-            ...(next.target.kind === "video"
-              ? { preview: "Video stills require a saved config." }
-              : {}),
-          });
+        if (preview === "none" && next.target.kind !== "video")
+          return ok({ ...out, ...info });
         return await present(client, out, next, info, selected);
       } catch (e) {
         return fail(e);

@@ -9,9 +9,10 @@ import {
   expandComposition,
 } from "./screenshot-composition.js";
 import { transformOperationSchema } from "./layout-schema.js";
+import { readReviewSnapshot } from "./review-snapshot.js";
 import { appendRevision, readRevision } from "./revisions.js";
 import { ok, fail, hostedMcpEnabled } from "./utils.js";
-import { ToolInputError } from "../telemetry.js";
+import { invalid } from "../telemetry.js";
 
 type Layout = z.infer<typeof draftSchema>;
 const cache = new Map<string, { expires: number; layout: Layout }>();
@@ -21,9 +22,6 @@ const ref = z.strictObject({
   revision: z.number().int().positive(),
 });
 type Ref = z.infer<typeof ref>;
-function invalid(reason: string): never {
-  throw new ToolInputError("INVALID_TOOL_INPUT", reason);
-}
 function key(client: AppLaunchFlowClient, project: string, r: Ref) {
   return createHash("sha256")
     .update(
@@ -268,18 +266,21 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
       const words = a.text.split(/\s+/);
       let lines = [a.text],
         size = 0;
-      for (let i = 1; i <= words.length; i++) {
-        const parts = [
-          words.slice(0, i).join(" "),
-          words.slice(i).join(" "),
-        ].filter(Boolean);
+      const chars = (value: string) => Array.from(value).length;
+      const longestWord = Math.max(...words.map(chars));
+      for (let limit = chars(a.text); limit >= longestWord; limit--) {
+        const parts = [words[0]];
+        for (const word of words.slice(1)) {
+          const joined = `${parts.at(-1)} ${word}`;
+          if (chars(joined) <= limit) parts[parts.length - 1] = joined;
+          else parts.push(word);
+        }
         const s = Math.min(
           a.maxSize,
           a.height / (parts.length * 1.04),
-          a.width /
-            (a.em * Math.max(...parts.map((p) => Array.from(p).length))),
+          a.width / (a.em * Math.max(...parts.map(chars))),
         );
-        if (s > size) {
+        if (s > size || (s === size && parts.length === lines.length)) {
           size = s;
           lines = parts;
         }
@@ -425,21 +426,13 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
           if (new Set(a.snapshotIds).size !== a.snapshotIds!.length)
             invalid("Each snapshot can be consumed only once.");
           for (const snapshotId of a.snapshotIds!) {
-            const r = await client.requestJson<{
-              png: string;
-              mimeType: string;
-            }>("/api/mcp/review-snapshot", {
-              method: "POST",
-              body: {
+            rows.push([
+              await readReviewSnapshot(client, {
                 projectId: a.projectId,
                 snapshotId,
-                action: "read",
                 waitForPreview: true,
-              },
-            });
-            if (r.mimeType !== "image/png" || !r.png || r.png.length > 4000000)
-              invalid("Invalid snapshot.");
-            rows.push([r.png]);
+              }),
+            ]);
           }
         }
         const jpeg = await designSheet(rows, height);

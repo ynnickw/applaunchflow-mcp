@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { AppLaunchFlowClient } from "../client/api.js";
+import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
 import { ToolInputError } from "../telemetry.js";
 import { fail, ok, startProgressHeartbeat } from "./utils.js";
 import { variantEditorUrl } from "./variants.js";
@@ -279,26 +279,60 @@ export function registerStoreListingTools(
             "Provide fields and/or translations to change.",
           );
         }
-        const current = await client.getAsoCopy(projectId, variantId);
-        if (!current?.asoCopy) {
-          throw new ToolInputError(
-            "INVALID_TOOL_INPUT",
-            "This project has no store listing text yet. Call generate_store_listing first.",
-          );
-        }
-        const { asoCopy, confirmedWhatsNewLanguages } = mergeStoreListing(
-          current.asoCopy,
-          fields,
-          translations,
+        const hasLongSubtitle = [fields, ...Object.values(translations ?? {})].some(
+          (patch) =>
+            [...(patch?.shortDescription ?? "")].length >
+            LIMITS.shortDescriptionIos,
         );
-        await client.updateAsoCopy({
-          generationId: projectId,
-          ...(variantId ? { variantId } : {}),
-          asoCopy,
-          ...(confirmedWhatsNewLanguages.length
-            ? { confirmedWhatsNewLanguages }
-            : {}),
-        });
+        const platform = hasLongSubtitle
+          ? (await client.getProject(projectId))?.project?.platform
+          : undefined;
+        for (let attempt = 1; ; attempt++) {
+          const current = await client.getAsoCopy(projectId, variantId);
+          if (!current?.asoCopy) {
+            throw new ToolInputError(
+              "INVALID_TOOL_INPUT",
+              "This project has no store listing text yet. Call generate_store_listing first.",
+            );
+          }
+          const store =
+            current.asoCopy.targetStore ??
+            (platform === "ios"
+              ? (current.asoCopy.competitorStoreProvider ?? "app_store")
+              : "google_play");
+          if (hasLongSubtitle && store === "app_store") {
+            throw new ToolInputError(
+              "INVALID_TOOL_INPUT",
+              `The App Store subtitle (shortDescription) allows ${LIMITS.shortDescriptionIos} characters. Shorten it; nothing was saved.`,
+            );
+          }
+          const { asoCopy, confirmedWhatsNewLanguages } = mergeStoreListing(
+            current.asoCopy,
+            fields,
+            translations,
+          );
+          try {
+            await client.updateAsoCopy({
+              generationId: projectId,
+              ...(variantId ? { variantId } : {}),
+              asoCopy,
+              ...(current.updatedAt
+                ? { expectedUpdatedAt: current.updatedAt }
+                : {}),
+              ...(confirmedWhatsNewLanguages.length
+                ? { confirmedWhatsNewLanguages }
+                : {}),
+            });
+            break;
+          } catch (error) {
+            if (
+              attempt === 3 ||
+              !(error instanceof AppLaunchFlowApiError) ||
+              error.status !== 409
+            )
+              throw error;
+          }
+        }
         const saved = await client.getAsoCopy(projectId, variantId);
         return ok(
           {
@@ -336,7 +370,8 @@ export function registerStoreListingTools(
       try {
         if (new Set(targetLanguages).size !== targetLanguages.length)
           throw new Error("Choose each language once.");
-        const results: unknown[] = [];
+        const results: { language: string; success: boolean; error?: string }[] =
+          [];
         let result;
         for (let i = 0; i < targetLanguages.length; i += 5) {
           try {
@@ -353,21 +388,31 @@ export function registerStoreListingTools(
             results.push(...result.results);
           } catch (error) {
             if (!i) throw error;
+            const failure = fail(error);
             return ok(
               {
                 partial: true,
                 results,
                 unconfirmed: targetLanguages.slice(i),
+                error: failure.structuredContent.error,
                 editorUrl: editorUrl(projectId, variantId),
               },
-              "Translation interrupted. Check saved translations before retrying unconfirmed languages.",
+              `Translation interrupted: ${failure.content[0].text}\nCheck saved translations before retrying unconfirmed languages.`,
             );
           }
         }
+        const failed = results.filter((entry) => entry.success === false);
+        const reasons = failed
+          .map((entry) => `${entry.language} (${entry.error})`)
+          .join(", ");
+        if (failed.length && failed.length === results.length)
+          throw new Error(`Store listing translation failed: ${reasons}`);
         result = { ...result, results };
         return ok(
           { ...result, editorUrl: editorUrl(projectId, variantId) },
-          "Translated store listing",
+          failed.length
+            ? `Translated store listing, except: ${reasons}`
+            : "Translated store listing",
         );
       } catch (error) {
         return fail(error);

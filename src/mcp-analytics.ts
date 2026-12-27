@@ -6,9 +6,6 @@ const MAX_IN_FLIGHT = 32;
 const FAILURE_LOG_COOLDOWN_MS = 5 * 60_000;
 let inFlight = 0;
 let lastFailureLogAt = 0;
-let cachedConfig:
-  | { rawKey: string; rawHost: string; apiKey: string; origin: URL; endpoint: URL }
-  | null = null;
 
 export type McpClientName = "Cursor" | "Claude" | "Codex" | "ChatGPT" | "Other";
 
@@ -47,21 +44,8 @@ export function mcpClientName(userAgent: string | undefined): McpClientName {
 }
 
 export function requireMcpAnalyticsConfig() {
-  const rawKey = process.env.APPLAUNCHFLOW_MCP_POSTHOG_KEY ?? "";
-  const rawHost = process.env.APPLAUNCHFLOW_MCP_POSTHOG_HOST ?? "";
-  if (
-    cachedConfig &&
-    cachedConfig.rawKey === rawKey &&
-    cachedConfig.rawHost === rawHost
-  ) {
-    return {
-      apiKey: cachedConfig.apiKey,
-      origin: cachedConfig.origin,
-      endpoint: cachedConfig.endpoint,
-    };
-  }
-  const apiKey = rawKey.trim();
-  const host = rawHost.trim();
+  const apiKey = process.env.APPLAUNCHFLOW_MCP_POSTHOG_KEY?.trim();
+  const host = process.env.APPLAUNCHFLOW_MCP_POSTHOG_HOST?.trim();
   if (!apiKey || !host) {
     throw new Error(
       "Hosted MCP requires APPLAUNCHFLOW_MCP_POSTHOG_KEY and APPLAUNCHFLOW_MCP_POSTHOG_HOST",
@@ -83,9 +67,7 @@ export function requireMcpAnalyticsConfig() {
   ) {
     throw new Error("Invalid MCP PostHog host");
   }
-  const endpoint = new URL("/i/v0/e/", origin);
-  cachedConfig = { rawKey, rawHost, apiKey, origin, endpoint };
-  return { apiKey, origin, endpoint };
+  return { apiKey, origin, endpoint: new URL("/i/v0/e/", origin) };
 }
 
 export async function captureMcpTool(args: {

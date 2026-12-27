@@ -24,7 +24,7 @@ export function clearCatalogCache(): void {
   catalogCache.clear();
 }
 
-function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
+export function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
   if (signal.aborted) return Promise.reject(signal.reason);
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -37,6 +37,17 @@ function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
     };
     signal.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+export interface ApiUsage {
+  periodExports?: number;
+  pro: boolean;
+  unlimited: boolean;
+  limit: number;
+  used: number;
+  remaining: number | null;
+  periodStart: string;
+  resetsAt: string;
 }
 
 export interface RequestOptions {
@@ -663,7 +674,6 @@ export class AppLaunchFlowClient {
   lookupAppStore(id: string, country = "us") {
     return this.requestJson<any>("/api/itunes/lookup", {
       query: { id, country },
-      headers: {},
     });
   }
 
@@ -1208,16 +1218,7 @@ export class AppLaunchFlowClient {
   }
 
   getApiUsage() {
-    return this.requestJson<{
-      periodExports?: number;
-      pro: boolean;
-      unlimited: boolean;
-      limit: number;
-      used: number;
-      remaining: number | null;
-      periodStart: string;
-      resetsAt: string;
-    }>("/api/v1/account/usage");
+    return this.requestJson<ApiUsage>("/api/v1/account/usage");
   }
 
   async listProjectAssetFolder(projectId: string, folder: string) {

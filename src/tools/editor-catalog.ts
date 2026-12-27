@@ -2,73 +2,17 @@ import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import editorCatalogJson from "../resources/editor-catalog.generated.json" with { type: "json" };
+import catalog from "../resources/editor-catalog.generated.json" with { type: "json" };
 import { upstreamSignal } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
 import { fail, ok } from "./utils.js";
-
-interface CatalogSheet {
-  id: string;
-  section: string;
-  title: string;
-  path: string;
-}
-
-interface HandheldCatalogEntry {
-  id: string;
-  variant3D: string;
-  mirroredVariant3D: string;
-  phoneId: string;
-  family: string;
-  poseNumber: number;
-  appearance: string;
-  appearanceRank: number;
-  orientation: string;
-  tiltDegrees: number;
-  width: number;
-  height: number;
-  description: string;
-  finishes: string[];
-  thumbnailPath: string;
-  mirroredThumbnailPath: string;
-}
-
-interface DesignElementEntry {
-  id: string;
-  label: string;
-  category: string;
-  tags: string[];
-  path: string;
-}
-
-interface CuratedElementEntry {
-  id: string;
-  label: string;
-  category: string;
-  keywords: string;
-  path: string;
-}
-
-interface EditorCatalogData {
-  formatVersion: number;
-  sheets: CatalogSheet[];
-  devices3d: Record<string, unknown>;
-  handheldFrames: HandheldCatalogEntry[];
-  designElements: DesignElementEntry[];
-  curatedElements: CuratedElementEntry[];
-  socialProof: Record<string, unknown>;
-  spotlightsAndEffects: Record<string, unknown>;
-  settingsAndBackgrounds: Record<string, unknown>;
-}
-
-const catalog = editorCatalogJson as unknown as EditorCatalogData;
 
 const SHEET_IDS = catalog.sheets.map((s) => s.id) as [string, ...string[]];
 const sheetById = new Map(catalog.sheets.map((s) => [s.id, s]));
 
 const handheldByVariant = new Map<
   string,
-  { entry: HandheldCatalogEntry; mirrored: boolean }
+  { entry: (typeof catalog.handheldFrames)[number]; mirrored: boolean }
 >();
 for (const entry of catalog.handheldFrames) {
   handheldByVariant.set(entry.variant3D, { entry, mirrored: false });
@@ -114,7 +58,7 @@ export function queryEditorCatalog(params: {
       section,
       deviceFrames: DEVICE_FRAME_GUIDANCE,
       summary: {
-        devices3dModels: editorCatalogJson.devices3d.models.length,
+        devices3dModels: catalog.devices3d.models.length,
         handheldCalibratedPoses: catalog.handheldFrames.length,
         handheldOrientedVariants: catalog.handheldFrames.length * 2,
         vectorDesignElements: catalog.designElements.length,
@@ -136,14 +80,16 @@ export function queryEditorCatalog(params: {
     };
   }
 
+  const visualSheets = catalog.sheets
+    .filter((s) => s.section === section)
+    .map(({ id, title }) => ({ id, title }));
+
   if (section === "3d_devices") {
     return {
       section,
       deviceFrames: DEVICE_FRAME_GUIDANCE,
       ...catalog.devices3d,
-      visualSheets: catalog.sheets
-        .filter((s) => s.section === "3d_devices")
-        .map(({ id, title }) => ({ id, title })),
+      visualSheets,
     };
   }
 
@@ -166,9 +112,7 @@ export function queryEditorCatalog(params: {
         'Apply via transform_layout update_node on nodeType "screenshot" with { variant3D: "handheld-<id>" (or "-mirrored" to flip left/right hand while keeping screen text readable), handheldFinish?: "<finish>" }. Setting a calibrated handheld-* variant automatically clears model3D and rescales the device.',
       ...page(filtered.length),
       items: filtered.slice(offset, offset + limit).map(({ thumbnailPath: _t, mirroredThumbnailPath: _m, ...rest }) => rest),
-      visualSheets: catalog.sheets
-        .filter((s) => s.section === "handheld_devices")
-        .map(({ id, title }) => ({ id, title })),
+      visualSheets,
       previewTip:
         'Call preview_editor_catalog(sheet: "handheld-iphone-normal") to view all 12 poses at once, or preview_editor_catalog(handheldVariant: "handheld-ymsc3k-mirrored") to inspect one exact oriented pose.',
     };
@@ -190,9 +134,7 @@ export function queryEditorCatalog(params: {
       categories: ["arrows", "shapes", "highlights", "organic", "waves", "accents", "patterns"],
       ...page(filtered.length),
       items: filtered.slice(offset, offset + limit),
-      visualSheets: catalog.sheets
-        .filter((s) => s.section === "design_elements")
-        .map(({ id, title }) => ({ id, title })),
+      visualSheets,
     };
   }
 
@@ -220,9 +162,7 @@ export function queryEditorCatalog(params: {
       ],
       ...page(filtered.length),
       items: filtered.slice(offset, offset + limit),
-      visualSheets: catalog.sheets
-        .filter((s) => s.section === "curated_elements")
-        .map(({ id, title }) => ({ id, title })),
+      visualSheets,
     };
   }
 
@@ -230,9 +170,7 @@ export function queryEditorCatalog(params: {
     return {
       section,
       ...catalog.socialProof,
-      visualSheets: catalog.sheets
-        .filter((s) => s.section === "social_proof")
-        .map(({ id, title }) => ({ id, title })),
+      visualSheets,
     };
   }
 
@@ -339,13 +277,7 @@ export function registerEditorCatalogTools(
         let fallbackMime: string;
 
         if (sheet) {
-          const info = sheetById.get(sheet);
-          if (!info) {
-            throw new ToolInputError(
-              "INVALID_TOOL_INPUT",
-              `Unknown catalog sheet "${sheet}". Valid sheets: ${SHEET_IDS.join(", ")}.`,
-            );
-          }
+          const info = sheetById.get(sheet)!;
           assetPath = info.path;
           caption = `${info.title} (${info.id})`;
           fallbackMime = "image/jpeg";

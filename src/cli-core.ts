@@ -11,16 +11,16 @@ export function codexAddArgs(): string[] {
   ];
 }
 
-export function codexLoginArgs(): string[] {
+export function mcpLoginArgs(): string[] {
   return ["mcp", "login", APPLAUNCHFLOW_MCP_NAME];
 }
 
-export function codexStatusArgs(): string[] {
+export function mcpStatusArgs(): string[] {
   return ["mcp", "get", APPLAUNCHFLOW_MCP_NAME];
 }
 
 export function codexInspectArgs(): string[] {
-  return [...codexStatusArgs(), "--json"];
+  return [...mcpStatusArgs(), "--json"];
 }
 
 export function isHostedCodexConfig(value: unknown): boolean {
@@ -33,7 +33,7 @@ export function isHostedCodexConfig(value: unknown): boolean {
   return type === "streamable_http" && url === APPLAUNCHFLOW_MCP_URL;
 }
 
-export function codexDisconnectArgs(): string[] {
+export function mcpDisconnectArgs(): string[] {
   return ["mcp", "remove", APPLAUNCHFLOW_MCP_NAME];
 }
 
@@ -46,18 +46,6 @@ export function claudeAddArgs(): string[] {
     APPLAUNCHFLOW_MCP_NAME,
     APPLAUNCHFLOW_MCP_URL,
   ];
-}
-
-export function claudeLoginArgs(): string[] {
-  return ["mcp", "login", APPLAUNCHFLOW_MCP_NAME];
-}
-
-export function claudeStatusArgs(): string[] {
-  return ["mcp", "get", APPLAUNCHFLOW_MCP_NAME];
-}
-
-export function claudeDisconnectArgs(): string[] {
-  return ["mcp", "remove", APPLAUNCHFLOW_MCP_NAME];
 }
 
 export function isHostedClaudeConfig(output: string): boolean {
