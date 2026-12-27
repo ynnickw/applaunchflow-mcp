@@ -1,7 +1,5 @@
 # projects tools
 
-Required fields appear in parentheses. See the live tool for options and conditional inputs.
-
 ## get_editing_reference
 
 Get Editor Configuration Reference (feature)

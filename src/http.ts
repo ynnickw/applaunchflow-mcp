@@ -79,6 +79,40 @@ const REQUIRED_SCOPES = [
   "assets:write",
   "generations:write",
 ] as const;
+const OPTIONAL_SCOPES = ["stores:read", "stores:write"];
+const SCOPE_CACHE_MS = 10 * 60_000;
+let optionalScopes: { base: string; expires: number; scopes: string[] } | null =
+  null;
+
+async function supportedScopes(): Promise<string[]> {
+  const base = dashboardBaseUrl();
+  if (optionalScopes?.base !== base || optionalScopes.expires < Date.now()) {
+    const known = await fetch(
+      `${base}/.well-known/oauth-authorization-server`,
+      { signal: AbortSignal.timeout(3_000) },
+    )
+      .then(async (response) =>
+        response.ok
+          ? ((await response.json()) as { scopes_supported?: unknown })
+              .scopes_supported
+          : null,
+      )
+      .catch(() => null);
+    if (!Array.isArray(known))
+      return [
+        ...REQUIRED_SCOPES,
+        ...(optionalScopes?.base === base
+          ? optionalScopes.scopes
+          : ["stores:read", "stores:write"]),
+      ];
+    optionalScopes = {
+      base,
+      expires: Date.now() + SCOPE_CACHE_MS,
+      scopes: OPTIONAL_SCOPES.filter((scope) => known.includes(scope)),
+    };
+  }
+  return [...REQUIRED_SCOPES, ...optionalScopes.scopes];
+}
 const SUPPORTED_HTTP_PROTOCOL_VERSIONS = new Set([
   ...SUPPORTED_PROTOCOL_VERSIONS,
   "2026-07-28",
@@ -636,7 +670,7 @@ export function createHttpServer() {
       json(response, 200, {
         resource: resourceIdentifier(request),
         authorization_servers: [dashboardBaseUrl()],
-        scopes_supported: [...REQUIRED_SCOPES, "stores:read", "stores:write"],
+        scopes_supported: await supportedScopes(),
         bearer_methods_supported: ["header"],
         resource_documentation: `${dashboardBaseUrl()}/docs/mcp`,
       });

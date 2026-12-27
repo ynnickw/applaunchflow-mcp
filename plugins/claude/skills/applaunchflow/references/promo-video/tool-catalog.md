@@ -1,7 +1,5 @@
 # promo-video tools
 
-Required fields appear in parentheses. See the live tool for options and conditional inputs.
-
 ## create_device_video
 
 Create Device-Only Video (projectId)

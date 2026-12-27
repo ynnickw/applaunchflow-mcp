@@ -88,6 +88,41 @@ export function mergeStoreListing(
   return { asoCopy, confirmedWhatsNewLanguages };
 }
 
+function compactListing(result: Copy | null, languages: string[]) {
+  if (!result?.asoCopy) return result;
+  const {
+    insights: _insights,
+    translationSourceHashes: _hashes,
+    translationFieldSourceHashes: _fieldHashes,
+    translations,
+    ...copy
+  } = result.asoCopy as Copy;
+  const available = Object.keys(translations ?? {});
+  const missing = languages.filter((language) => !available.includes(language));
+  if (missing.length)
+    throw new ToolInputError(
+      "INVALID_TOOL_INPUT",
+      `No translation for ${missing.join(", ")}. Available: ${available.join(", ") || "none"}.`,
+    );
+  return {
+    ...result,
+    asoCopy: {
+      ...copy,
+      ...(languages.length
+        ? {
+            translations: Object.fromEntries(
+              languages.map((language) => {
+                const { insights: _omitted, ...text } = translations[language];
+                return [language, text];
+              }),
+            ),
+          }
+        : {}),
+    },
+    translatedLanguages: available,
+  };
+}
+
 export function registerStoreListingTools(
   server: McpServer,
   client: AppLaunchFlowClient,
@@ -110,17 +145,34 @@ export function registerStoreListingTools(
     {
       title: "Get Store Listing Text",
       description:
-        "Returns saved App Store/Google Play listing copy, insights and translations for the active or specified listing variant. Returns asoCopy:null if none exists. Does not publish or modify store listings.",
+        "Returns saved App Store/Google Play listing copy for the active or specified listing variant, with the languages it is translated into. Pass languages to read those translations. Returns asoCopy:null if none exists. Does not publish or modify store listings.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
+        languages: z
+          .array(z.string().min(2).max(35))
+          .min(1)
+          .max(20)
+          .optional()
+          .describe("Translations to read, using keys from translatedLanguages."),
+        detail: z
+          .enum(["compact", "full"])
+          .default("compact")
+          .describe(
+            "Full returns every translation and the writing insights. It can be very large.",
+          ),
       }),
     },
-    async ({ projectId, variantId }) => {
+    async ({ projectId, variantId, languages, detail }) => {
       try {
         const result = await client.getAsoCopy(projectId, variantId);
         return ok(
-          { ...result, editorUrl: editorUrl(projectId, variantId) },
+          {
+            ...(detail === "full"
+              ? result
+              : compactListing(result, languages ?? [])),
+            editorUrl: editorUrl(projectId, variantId),
+          },
           result?.asoCopy ? "Fetched store listing" : "No store listing yet",
         );
       } catch (error) {
@@ -250,7 +302,7 @@ export function registerStoreListingTools(
         const saved = await client.getAsoCopy(projectId, variantId);
         return ok(
           {
-            asoCopy: saved?.asoCopy,
+            ...compactListing(saved, Object.keys(translations ?? {})),
             editorUrl: editorUrl(projectId, variantId),
           },
           "Updated store listing",

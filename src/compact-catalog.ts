@@ -44,9 +44,21 @@ export const groups: Record<string, string[]> = {
   ],
   keyword_research: [
     "list_keywords",
-    "list_keyword_competitors",
-    "suggest_keyword_competitors",
     "get_keyword_history",
+    "get_keyword_shortlist",
+    "get_competitors",
+    "research_apps",
+    "inspect_store_listing",
+    "get_aso_impact",
+    "get_aso_overview",
+    "get_keyword_alerts",
+  ],
+  edit_keywords: [
+    "update_keywords",
+    "update_keyword_shortlist",
+    "update_competitors",
+    "update_keyword_alerts",
+    "update_aso_group",
   ],
   find_inspiration: [
     "search_screenshot_inspiration",
@@ -55,6 +67,7 @@ export const groups: Record<string, string[]> = {
   ],
   manage_asset_folder: [
     "rename_asset_folder",
+    "delete_asset_folder",
     "move_assets",
     "set_asset_folder_locale",
   ],
@@ -76,8 +89,9 @@ export const groups: Record<string, string[]> = {
     "generate_store_listing",
     "translate_store_listing",
   ],
-  edit_website: ["save_website_pages", "save_website_custom_page"],
-  start_variant: ["create_variant", "duplicate_variant"],
+  edit_website: ["save_website_pages", "save_website_custom_page", "update_website", "translate_website"],
+  manage_website: ["manage_website_preview", "publish_website", "manage_website_campaigns","manage_website_visibility","manage_website_domain"],
+  start_variant: ["create_variant", "duplicate_variant", "generate_website"],
   edit_layout_direct: ["save_layout", "transform_layout"],
 };
 const route = new Map(
@@ -104,7 +118,7 @@ export function compactCatalog(
   register: McpServer["registerTool"],
   tools: Set<string>,
   members: Map<string, Member>,
-  meta: Record<string, unknown>,
+  metadataFor: (action: string) => Record<string, unknown>,
 ) {
   for (const [name, actions] of Object.entries(groups)) {
     const first = members.get(actions[0])!;
@@ -118,6 +132,7 @@ export function compactCatalog(
       )
     )
       throw new Error("Incompatible compact group " + name);
+    const meta = metadataFor(actions[0]);
     const title = name.replaceAll("_", " ");
     const schema = z.strictObject({
       action: z.enum(actions),

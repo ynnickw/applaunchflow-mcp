@@ -132,6 +132,7 @@ test("compact profile preserves action validation, discoverability, read-only bo
           group.annotations?.destructiveHint,
           original.annotations?.destructiveHint,
         );
+        assert.deepEqual(group._meta?.securitySchemes, original._meta?.securitySchemes, action);
         const described = await b.call(name, { action, describe: true });
         assert.equal(described.structuredContent?.success, true, action);
       }

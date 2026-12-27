@@ -1,7 +1,5 @@
 # store-copy tools
 
-Required fields appear in parentheses. See the live tool for options and conditional inputs.
-
 ## get_store_listing
 
 Get Store Listing Text (projectId)

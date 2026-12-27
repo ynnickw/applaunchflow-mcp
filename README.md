@@ -351,8 +351,8 @@ For Apple, inspect `experiments` for test IDs and treatments. Draft edits, submi
 ## Scope, plans and limits
 
 `get_capabilities` lists, per area, the tools this server exposes and the
-editor URL, plus dashboard-only steps (store authorization, app linking, icon artwork, website design
-and publishing, dashboard export history, collaborators, API keys, billing) with a deep link for
+editor URL, plus dashboard-only steps (store authorization, app linking, icon artwork,
+dashboard export history, collaborators, API keys, billing) with a deep link for
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
 Check `apiExports.eligible` before exporting. Accounts without API export
@@ -365,8 +365,17 @@ with the requested variant when supplied.
 missing deliverables, variant status, website publication state and device
 counts such as `assets.screenshotCountsByPlatform.mobile.android`. Each editor
 has its own variants. Use `rename_variant` to relabel one without switching it.
-For an existing website draft, pass the inspected `updatedAt` as
-`expectedUpdatedAt` when saving pages. Review and publish in Website Studio.
+### Website Studio
+
+Use `get_website` with `view: "options"` for supported designs or `view: "assets"` for project images. Generate a new unpublished variant with `generate_website`. For an existing variant, pass its `updatedAt` as `expectedUpdatedAt` to `update_website` or `translate_website`. Review partial translation failures. The two page-saving tools remain available.
+
+Use `view: "preflight"` with the proposed slug before `publish_website`. Confirm the exact revision, address and any site being replaced. `manage_website_preview` creates or revokes short-lived private links. `manage_website_domain` handles domains and Google verification metadata. Apply DNS records at the registrar.
+
+Use `manage_website_campaigns` for branded smart links and redirect counts, and `manage_website_visibility` for SEO suggestions, Search Console data and sitemap submission. Connect Google in Website Studio.
+
+Use `view: "analytics"` for 30-day site activity or `view: "waitlist_count"` for project totals. Limit `list_website_signups` and `remove_website_signup` to explicit requests for individual contacts.
+
+**Rollout order** — Apply the website launch, draft creation and campaign visibility migrations, then deploy the Website Studio API before this server. Website reads and draft changes use the existing content permissions. Preview links, publication, domains, smart links, search visibility and individual contacts require the project owner's OAuth connection with editing access. No extra permission or reconnect is needed.
 
 Recover screenshot API jobs with `list_release_renders`. Use `get_release_render`
 for the selected job's validation and download. Only `cancel_release_render`
@@ -420,7 +429,7 @@ It never launches an export or returns rendered image URLs.
 Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
 `keyword_limit`, `competitor_limit`, translation gating, `api_export_quota_exhausted`,
 `api_pro_required`) return `error.recovery` with `retryable: false`, guidance
-and an `upgradeUrl`. Only HTTP 429 is marked retryable. Paid variant caps
+and an `upgradeUrl`. HTTP 429 and temporary ASO outages are retryable. Check the saved state before repeating a write. Paid variant caps
 (`VARIANT_CAP_REACHED`) return non-retryable guidance without an upgrade URL.
 
 Other tools in this area:
@@ -428,9 +437,16 @@ Other tools in this area:
 - Store listing text: `get_store_listing`, `generate_store_listing`,
   `update_store_listing` (merges only the fields passed, enforces store
   character limits), `translate_store_listing`.
-- Keywords: `add_keywords` resolves the store and app from the project's linked
-  app; `remove_keywords`, `suggest_keywords`, `add_keyword_competitors`,
-  `remove_keyword_competitors`, `suggest_keyword_competitors`.
+- ASO: `get_aso_overview`, `list_keywords` and `research_keywords` read tracked ranks,
+  ideas and scores. Before tracking a batch, use `get_aso_overview` with
+  `view: "coverage"` to check countries by store, remaining keyword slots and
+  competitor limits. Each distinct keyword, country and language combination
+  counts once across the owner's projects and stores. `update_keywords` makes
+  scoped changes. These tools return data only.
+  `show_aso_view` draws one small card for the result: the picked keywords, one keyword, a
+  listing draft next to the published text, or the effect of a release.
+  [ASO workflows](plugins/claude/skills/applaunchflow/references/keywords.md) cover
+  app research, competitor sets, listing plans, alerts and release comparisons.
 - Variants: `create_variant` makes an empty variant. The first variant of a
   content type becomes active automatically. Later variants start inactive.
   The saved variant limit per project and content type is 2 on Free and 30
@@ -461,6 +477,33 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**ASO migration (unreleased)** requires the dashboard Intelligence gateway and
+`/mcp-assets/intelligence-view.html` first. Verify `get_aso_overview` with
+`view: "access"` for the intended rollout accounts. A disabled project cannot use
+the new keyword tools. Keep the existing connector available until those projects
+have access. Refresh host tool lists after the switch and update saved workflows.
+
+OAuth metadata offers `stores:*` only when the connected
+dashboard lists them, so an older dashboard never blocks sign-in.
+
+| Previous operation | Replacement |
+| --- | --- |
+| `add_keywords`, `remove_keywords` | `update_keywords` with `addKeywords` or `removeKeywordIds` |
+| `suggest_keywords` | `research_keywords` with `mode: "suggest"` |
+| `list_keyword_competitors`, `suggest_keyword_competitors` | `get_competitors` for the selected store |
+| `add_keyword_competitors`, `remove_keyword_competitors` | `update_competitors` with `action: "add"` or `"remove"` |
+
+`get_keyword_history` now requires both `projectId` and `trackedKeywordId`.
+Use `list_keywords` for the tracked IDs. Check each affected store after writes.
+Existing tracking and alert settings use the same underlying tables. Avoid
+re-adding tracked terms as part of the connector rollout.
+
+Before switching a host, compare a known tracked term and its history in the
+dashboard and the connector. Check the same store, country and language. Open
+the term from the keyword card, return to the list, then follow the dashboard
+link. In a text-only client, check that a missing rank stays unknown. Store
+linking, report setup and imports, and CSV downloads stay in the dashboard.
 
 **0.25.0** supports a standalone `projects:read` OAuth grant for saved designs and previews. Omit the scope to retain the authoring default. Use dashboard commit `8624aa5c5` or later. [Revision workflows](STUDIO.md) cover grouped titles and partial comparisons. Ready revision previews can be reused on the same MCP worker for 30 seconds after access is checked. The private dashboard preview cache still applies across workers.
 

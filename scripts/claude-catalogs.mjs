@@ -77,7 +77,7 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
           return `## ${name}\n\n${catalogProse(tool.description || tool.title)}\n\nInput schema:\n\n\`\`\`json\n${JSON.stringify(documentedSchema(tool.inputSchema), null, 2)}\n\`\`\`\n`;
         });
         const header = plugin === "claude"
-          ? "# " + entry.name + " tools\n\nRequired fields appear in parentheses. See the live tool for options and conditional inputs."
+          ? "# " + entry.name + " tools"
           : source
           .slice(0, source.indexOf("\n## "))
           .trimEnd()

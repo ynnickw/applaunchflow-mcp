@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## get_store_listing
 
-Returns saved App Store/Google Play listing copy, insights and translations for the active or specified listing variant. Returns asoCopy:null if none exists. Does not publish or modify store listings.
+Returns saved App Store/Google Play listing copy for the active or specified listing variant, with the languages it is translated into. Provide languages to read those translations. Returns asoCopy:null if none exists. Does not publish or modify store listings.
 
 Input schema:
 
@@ -21,6 +21,26 @@ Input schema:
     "variantId": {
       "type": "string",
       "format": "uuid"
+    },
+    "languages": {
+      "description": "Translations to read, using keys from translatedLanguages.",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 35
+      }
+    },
+    "detail": {
+      "default": "compact",
+      "description": "Full returns every translation and the writing insights. It can be very large.",
+      "type": "string",
+      "enum": [
+        "compact",
+        "full"
+      ]
     }
   },
   "required": [

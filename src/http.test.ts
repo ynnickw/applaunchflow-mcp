@@ -220,12 +220,12 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 121);
+        assert.equal(tools.length, 141);
         const compact = new Client({name:"compact",version:"1"});
         await compact.connect(new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp?profile=compact`),{requestInit:{headers:{authorization:"Bearer test-access-token"}}}));
         try{
           const list=await compact.listTools();
-          assert.equal(list.tools.length,75);
+          assert.equal(list.tools.length,78);
           assert.ok(list.tools.some(t=>t.name==="asset_catalog"));
           assert.ok(!list.tools.some(t=>t.name==="list_assets"));
         }finally{await compact.close()}
@@ -308,7 +308,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
       await client.connect(transport);
       try {
         const catalog = await client.listTools();
-        assert.equal(catalog.tools.length, 121);
+        assert.equal(catalog.tools.length, 141);
         assert.equal(catalog.ttlMs, 0);
         assert.equal(catalog.cacheScope, "private");
         assert.ok(observedProtocolVersions.includes("2026-07-28"));
@@ -359,6 +359,8 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         const listed=(await reader.listTools()).tools;
         assert.ok(listed.some(t=>t.name==="preview_screenshot_set"));
         assert.ok(listed.some(t=>t.name==="get_layout"));
+        assert.ok(listed.some(t=>t.name==="get_website"));
+        assert.ok(!listed.some(t=>["list_website_signups","publish_website","update_website"].includes(t.name)));
         assert.ok(!listed.some(t=>["save_design","open_design","edit_design","render_screenshots","save_layout"].includes(t.name)));
         assert.ok(listed.every(t=>JSON.stringify(t._meta?.securitySchemes)===JSON.stringify([{type:"oauth2",scopes:["projects:read"]}])));
       }finally{await reader.close()}
@@ -387,7 +389,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.ok(!events.includes("preview_screenshots"));
         const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
         assert.ok(!caps.isError);
-        assert.equal(events.length, 121);
+        assert.equal(events.length, 141);
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);
