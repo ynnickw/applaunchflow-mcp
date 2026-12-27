@@ -818,7 +818,7 @@ export class AppLaunchFlowClient {
     return this.writeLayout("/api/graphics/format", body);
   }
 
-  getWebsite(generationId: string, variantId: string) {
+  getWebsite(generationId: string, variantId?: string) {
     return this.requestJson<any>("/api/website", {
       query: { generationId, variantId },
     });
@@ -887,61 +887,175 @@ export class AppLaunchFlowClient {
 
   listKeywords(query: {
     projectId: string;
+    detail?: "compact" | "full" | "identities";
+    country?: string;
+    lang?: string;
+    q?: string;
     storeProvider?: "app_store" | "google_play";
   }) {
-    return this.requestJson<any>("/api/keywords", { query });
+    return this.requestJson<any>("/api/v1/intelligence/keywords", { query });
+  }
+
+  applyKeywordChanges(body: {
+    projectId: string;
+    keywords?: string[];
+    countries?: Array<{ country: string; lang: string }>;
+    targets?: Array<{
+      storeProvider: "app_store" | "google_play";
+      appId?: string | null;
+    }>;
+    removeIds?: string[];
+    mirrors?: Array<{
+      from: "app_store" | "google_play";
+      to: "app_store" | "google_play";
+    }>;
+  }) {
+    return this.requestJson<{ ok: true; trackedCount: number }>(
+      "/api/v1/intelligence/keywords/changes",
+      { method: "POST", body },
+    );
+  }
+
+  getKeywordHistory(query: {
+    projectId: string;
+    trackedKeywordId: string;
+    storeProvider?: "app_store" | "google_play";
+    appId?: string;
+    view?: "positions" | "turnover";
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/keywords/history", {
+      query,
+    });
+  }
+
+  inspectKeyword(query: {
+    projectId: string;
+    keyword: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+    appDetails?: "deferred";
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/inspect", { query });
+  }
+
+  discoverKeywords(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+    limit?: number;
+    focus?: string;
+    auto?: "0" | "1";
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/discover", { query });
+  }
+
+  suggestKeywords(body: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+    excludeKeywords?: string[];
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/keywords/suggest", {
+      method: "POST",
+      body,
+      timeoutMs: LONG_RUNNING_API_TIMEOUT_MS,
+    });
+  }
+
+  getKeywordGap(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/gap", { query });
+  }
+
+  getRankedKeywords(query: {
+    sort?: string; dir?:string;
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    appId?: string;
+    country?: string;
+    lang?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/ranked", { query });
+  }
+
+  scoreKeywords(query: {
+    projectId: string;
+    keyword: string[];
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/keywords/scores", {
+      query,
+    });
+  }
+
+  getKeywordTypeahead(query: {
+    lang?:string;
+    projectId: string;
+    q: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/typeahead", { query });
+  }
+
+  getIntelligenceMarkets(query: { projectId: string }) {
+    return this.requestJson<any>("/api/v1/intelligence/markets", { query });
+  }
+
+  getMarketOverview(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/market-overview", {
+      query,
+    });
+  }
+
+  translateKeywords(body: {
+    projectId: string;
+    storeProvider: "app_store" | "google_play";
+    keywords: string[];
+    fromLang: string;
+    country: string;
+    lang: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/keywords/translate", {
+      method: "POST",
+      body,
+      timeoutMs: LONG_RUNNING_API_TIMEOUT_MS,
+    });
+  }
+
+  getKeywordShortlist(query: { projectId: string }) {
+    return this.requestJson<any>("/api/v1/intelligence/shortlist", { query });
+  }
+
+  updateKeywordShortlist(body: Record<string, unknown>) {
+    return this.requestJson<any>("/api/v1/intelligence/shortlist", {
+      method: "POST",
+      body,
+    });
   }
 
   listKeywordCompetitors(query: {
     projectId: string;
     storeProvider?: "app_store" | "google_play";
   }) {
-    return this.requestJson<any>("/api/keywords/competitors", { query });
-  }
-
-  getKeywordHistory(query: { trackedKeywordId: string; appId?: string }) {
-    return this.requestJson<any>("/api/keywords/history", { query });
-  }
-
-  addKeywords(body: {
-    projectId: string;
-    appId: string;
-    keywords: string[];
-    country?: string;
-    lang?: string;
-    source?: "type" | "suggest" | "competitor" | "auto_detect";
-    storeProvider?: "app_store" | "google_play";
-  }) {
-    return this.requestJson<{
-      ok: true;
-      added: number;
-      staleCount: number;
-    }>("/api/keywords", { method: "POST", body });
-  }
-
-  addKeywordsForProject(body: {
-    projectId: string;
-    keywords: string[];
-    appId?: string;
-    country?: string;
-    lang?: string;
-    countries?: Array<{ country: string; lang: string }>;
-    storeProvider?: "app_store" | "google_play";
-  }) {
-    return this.requestJson<{
-      ok: true;
-      added: number;
-      staleCount: number;
-      storeProvider?: "app_store" | "google_play";
-      appId?: string | null;
-    }>("/api/keywords", { method: "POST", body });
-  }
-
-  removeKeywords(ids: string[]) {
-    return this.requestJson<{ ok: true; removed?: number }>("/api/keywords", {
-      method: "DELETE",
-      body: ids.length === 1 ? { id: ids[0] } : { ids },
-    });
+    return this.requestJson<any>("/api/v1/intelligence/competitors", { query });
   }
 
   replaceKeywordCompetitors(body: {
@@ -949,28 +1063,147 @@ export class AppLaunchFlowClient {
     appIds: string[];
     storeProvider: "app_store" | "google_play";
   }) {
-    return this.requestJson<any>("/api/keywords/competitors", {
+    return this.requestJson<any>("/api/v1/intelligence/competitors", {
       method: "PUT",
       body,
     });
-  }
-
-  suggestKeywords(body: {
-    projectId: string;
-    storeProvider?: "app_store" | "google_play";
-  }) {
-    return this.requestJson<{ candidates: Array<{ keyword: string }> }>(
-      "/api/keywords/suggest",
-      { method: "POST", body, timeoutMs: LONG_RUNNING_API_TIMEOUT_MS },
-    );
   }
 
   suggestKeywordCompetitors(query: {
     projectId: string;
     storeProvider?: "app_store" | "google_play";
   }) {
-    return this.requestJson<any>("/api/keywords/competitors/suggested", {
+    return this.requestJson<any>("/api/v1/intelligence/competitors/suggested", {
       query,
+    });
+  }
+
+  getCompetitorRatings(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    days?: number;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/ratings", { query });
+  }
+
+  researchApps(query: {
+    projectId: string;
+    view: "catalog" | "niche" | "momentum" | "developer" | "chart" | "signals";
+    apps?: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+    q?: string;
+    phrases?: string;
+    preferred?: string;
+    metric?: string;
+    days?: "7" | "30";
+    chart?: "top_free" | "top_paid" | "top_grossing";
+    genre?: string;
+    appId?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/app-research", { query });
+  }
+
+  getStoreCharts(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    chart?: "top_free" | "top_paid" | "top_grossing";
+    genre?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/charts", { query });
+  }
+
+  getListingCoverage(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    lang?: string;
+    comparison?: "0" | "1";
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/listing-coverage", {
+      query,
+    });
+  }
+
+  getListingHistory(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    appId?: string;
+    country?: string;
+    lang?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/listings", { query });
+  }
+
+  previewListingRevision(body: {
+    projectId: string;
+    variantId: string;
+    storeProvider: "app_store" | "google_play";
+    country: string;
+    language: string;
+    keywords?: string[];
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/listing-revision", {
+      method: "POST",
+      body,
+      timeoutMs: LONG_RUNNING_API_TIMEOUT_MS,
+    });
+  }
+
+  saveListingRevision(body: { projectId: string; token: string; keywords?: string }) {
+    return this.requestJson<any>("/api/v1/intelligence/listing-revision", {
+      method: "PUT",
+      body,
+    });
+  }
+
+  getReleaseImpact(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    version?: string;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/release-impact", {
+      query,
+    });
+  }
+
+  getStorePerformance(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    country?: string;
+    source?: string;
+    end?: string;
+    length?: number;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/store-performance", {
+      query,
+    });
+  }
+
+  getKeywordAlerts(query: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/alerts", { query });
+  }
+
+  updateKeywordAlerts(body: {
+    projectId: string;
+    storeProvider?: "app_store" | "google_play";
+    enabled: boolean;
+    threshold?: number;
+    notifyTop10?: boolean;
+    rankWindow?: number | null;
+    competitorAlerts?: boolean;
+    weeklyDigest?: boolean;
+  }) {
+    return this.requestJson<any>("/api/v1/intelligence/alerts", {
+      method: "PUT",
+      body,
     });
   }
 

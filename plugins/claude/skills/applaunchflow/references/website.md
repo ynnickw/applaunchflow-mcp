@@ -1,10 +1,7 @@
-# Website drafts
+# Website Studio
 
-Use the project’s `website` variant ID and read `get_website`. An existing draft is required. For a new site, design changes, domains or publication, use the Website Studio link from `get_capabilities`.
+Inspect `get_website` options and assets. Use `generate_website` for a new draft. For edits read the variant, pass updatedAt as expectedUpdatedAt and reconcile conflicts. Use `update_website` for design, stage, FAQ and device changes. Arrays replace in full. Check `translate_website` failures.
 
-- Edit Privacy Policy, Terms, Support, links and SEO with `save_website_pages`. Only supply requested changes. Empty strings clear fields.
-- Create or replace one Markdown page by slug with `save_website_custom_page`. Preserve existing content outside the requested change.
-- Pass the inspected `updatedAt` as `expectedUpdatedAt`. On conflict, re-read and reconcile the requested changes with the latest draft.
-- Check the saved draft with `get_website` and share its editor link. Check both `isPublished` and `hasUnpublishedChanges`. Never claim that a draft edit is live.
+Drafts stay private until published. Review preflight and confirm slug, revision and replacement before `publish_website`. Previews, domains, smart links, search visibility, publication and contacts are owner-only and need approval. Use analytics or waitlist_count for totals. DNS changes are external.
 
 [Website tool inputs](website/tool-catalog.md)

@@ -1,6 +1,6 @@
 ---
 name: applaunchflow
-description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy, website drafts and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
+description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy, websites and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
 ---
 
 # AppLaunchFlow
@@ -9,6 +9,8 @@ Turn the user's real app screenshots and recordings into launch assets, or make
 scoped changes to their saved AppLaunchFlow work. Reuse existing sources and
 branding; distinguish a new design from an edit before spending generation
 capacity. Do not invent app features, reviews, awards, metrics or testimonials.
+
+Tool catalogs put required fields in parentheses. Check live schemas for options.
 
 ## Connect and discover
 
@@ -44,8 +46,8 @@ Each guide links to a tool index. Check the connected tool for its full input sc
 | Animated phone, Duo, tablet or laptop with project screenshots or recordings | [Device-only videos](references/promo-video.md) |
 | Upload, find, bind, organize, replace or remove screenshots, illustrations, fonts, backgrounds and audio | [Assets](references/assets.md) |
 | Draft, correct or translate stored App Store / Google Play listing text | [Store copy](references/store-copy.md) |
-| Discover or track keywords, competitors and rank history | [Keywords](references/keywords.md) |
-| Edit a saved website’s legal pages, support, links, SEO or Markdown pages | [Website drafts](references/website.md) |
+| Research or track keywords, competitors, store listings and ASO impact | [ASO](references/keywords.md) |
+| Design, translate, preview or publish a site, manage domains or check signups | [Website Studio](references/website.md) |
 | Project/variant setup, mixed requests or account recovery | [Projects and variants](references/projects.md) |
 
 An App Store header is a graphics format. Use the Videos workflow for AI concepts, device-only demos, and migrated mockups.

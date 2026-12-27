@@ -7,7 +7,7 @@ import { AppLaunchFlowApiError } from "./client/api.js";
 import { createAppLaunchFlowServer } from "./index.js";
 import { mediaDurationSeconds } from "./media-duration.js";
 import { buildCapabilities } from "./tools/capabilities.js";
-import { selectTrackedKeywordIds } from "./tools/keywords.js";
+import { selectTrackedKeywordIds } from "./tools/intelligence.js";
 import { limitRecovery } from "./tools/limit-recovery.js";
 import {
   dashboardUrl,
@@ -28,6 +28,18 @@ function apiError(status: number, body: unknown) {
   error.baseUrl = BASE;
   return error;
 }
+
+test("ASO access failures distinguish disabled projects from temporary outages", () => {
+  for (const [code, status, retryable] of [
+    ["intelligence_disabled", 403, false],
+    ["intelligence_unavailable", 503, true],
+  ] as const) {
+    const recovery = limitRecovery(apiError(status, { error: { code } }));
+    assert.equal(recovery?.kind, "aso_access");
+    assert.equal(recovery?.retryable, retryable);
+    assert.equal(recovery?.upgradeUrl, undefined);
+  }
+});
 
 test("plan and quota rejections carry non-retryable recovery with an upgrade URL", () => {
   const cases: Array<[number, unknown, string]> = [
@@ -90,7 +102,7 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
   const error = (result.structuredContent as { error: Record<string, any> }).error;
   assert.equal(error.recovery.kind, "keyword_limit");
   assert.match(result.content[0].text, /Retrying the same call will fail again/);
-  assert.match(result.content[0].text, /remove_keywords/);
+  assert.match(result.content[0].text, /update_keywords/);
 });
 
 test("project state exposes linked store ids and absolute dashboard URLs", () => {
@@ -145,6 +157,15 @@ test("keyword removal resolves text to tracked rows and reports unknown input", 
     { id: "d", storeProvider: "app_store", keyword: "collage", country: "us", lang: "en-US" },
   ] as const;
   const rows = tracked.map((row) => ({ ...row }));
+  const bilingual = [...rows, { ...rows[0], lang: "es-US", id: "es" }];
+  assert.deepEqual(
+    selectTrackedKeywordIds(bilingual, { keywords: ["photo editor"], trackedKeywordIds: ["a"], lang: "es-us" }),
+    { ids: ["es"], missing: ["a"] },
+  );
+  assert.deepEqual(
+    selectTrackedKeywordIds(bilingual, { keywords: ["photo editor"], markets: [{ country: "US", lang: "es-US" }] }).ids,
+    ["es"],
+  );
   assert.deepEqual(
     selectTrackedKeywordIds(rows, { keywords: [" Photo  Editor "] }).ids.sort(),
     ["a", "b", "c"],
@@ -206,6 +227,8 @@ test("capabilities only list registered tools and give per-project dashboard lin
   const promo = caps.areas.find((area) => area.id === "promoVideo")!;
   assert.ok(promo.tools.includes("update_promo_video"));
   assert.equal(promo.editorUrl, `${BASE}/promovideo?projectId=${PROJECT}`);
+  assert.ok(caps.areas.find(a=>a.id==="websitePages")?.tools.includes("publish_website"));
+  assert.ok(!caps.notAvailableViaMcp.some(entry=>entry.feature==="Website builder"));
   const byFeature = Object.fromEntries(
     caps.notAvailableViaMcp.map((entry) => [entry.feature, entry.dashboardUrl]),
   );
@@ -214,7 +237,7 @@ test("capabilities only list registered tools and give per-project dashboard lin
   assert.equal(byFeature["Billing and plans"], `${BASE}/`);
   for (const feature of [
     "App icon (Icon Composer)",
-    "Website builder",
+
     "Export history",
     "Collaborators",
   ])
@@ -431,12 +454,21 @@ test("variant tools: empty creation, guarded activation, confirmed deletion, dup
   );
 });
 
-test("keyword tools let the server resolve the linked app and remove by keyword text", async () => {
+test("ASO keyword and competitor tools update atomically and remove by keyword text", async () => {
   await withDashboard(
     ({ method, path }) => {
-      if (method === "POST" && path === "/api/v1/keywords")
-        return { body: { ok: true, added: 2, staleCount: 2, storeProvider: "google_play", appId: null } };
-      if (method === "GET" && path === "/api/v1/keywords")
+      if (method === "GET" && path === `/api/v1/projects/${PROJECT}`)
+        return {
+          body: {
+            project: {
+              id: PROJECT,
+              metadata: { primaryStoreProvider: "app_store", appleAppId: "12345" },
+            },
+          },
+        };
+      if (method === "POST" && path === "/api/v1/intelligence/keywords/changes")
+        return { body: { ok: true, trackedCount: 2 } };
+      if (method === "GET" && path === "/api/v1/intelligence/keywords")
         return {
           body: {
             rows: [],
@@ -448,46 +480,47 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
             ],
           },
         };
-      if (method === "DELETE" && path === "/api/v1/keywords") return { body: { ok: true, removed: 2 } };
-      if (method === "GET" && path === "/api/v1/keywords/competitors")
+      if (method === "GET" && path === "/api/v1/intelligence/competitors")
         return { body: { competitors: [{ appId: "111" }, { appId: "222" }], limit: 5, storeProvider: "app_store" } };
-      if (method === "PUT" && path === "/api/v1/keywords/competitors")
+      if (method === "PUT" && path === "/api/v1/intelligence/competitors")
         return { body: { competitors: [], limit: 5, storeProvider: "app_store" } };
       return undefined;
     },
     async (client, calls) => {
       const added = await client.callTool({
-        name: "add_keywords",
-        arguments: { projectId: PROJECT, keywords: ["sleep", "rain"] },
+        name: "update_keywords",
+        arguments: { projectId: PROJECT, addKeywords: ["sleep", "rain"] },
       });
       assert.equal(added.isError, undefined);
+      assert.equal(data(added).requestedTrackingCount, 2);
+      assert.equal(data(added).addedCount, undefined);
       const post = calls.find((call) => call.method === "POST")!;
-      assert.equal(post.body.appId, undefined, "no client-side app resolution");
-      assert.equal(post.body.storeProvider, undefined);
-      assert.equal(post.body.country, "us");
-      assert.match(data(added).note, /no linked store app/);
-      assert.ok(!calls.some((call) => call.path.startsWith("/api/v1/projects/")));
+      assert.equal(post.path, "/api/v1/intelligence/keywords/changes");
+      assert.deepEqual(post.body.keywords, ["sleep", "rain"]);
+      assert.deepEqual(post.body.targets, [{ storeProvider: "app_store" }]);
+      assert.deepEqual(post.body.countries, [{ country: "us", lang: "en-US" }]);
 
       const removed = await client.callTool({
-        name: "remove_keywords",
-        arguments: { projectId: PROJECT, keywords: ["Sleep"] },
+        name: "update_keywords",
+        arguments: { projectId: PROJECT, removeKeywords: ["Sleep"] },
       });
       assert.equal(removed.isError, undefined);
-      assert.deepEqual(calls.at(-1)!.body, {
-        ids: ["00000000-0000-4000-8000-00000000000b", "00000000-0000-4000-8000-00000000000c"],
-      });
+      assert.deepEqual(calls.at(-1)!.body.removeIds, [
+        "00000000-0000-4000-8000-00000000000b",
+        "00000000-0000-4000-8000-00000000000c",
+      ]);
 
       const before = calls.length;
       const unknown = await client.callTool({
-        name: "remove_keywords",
-        arguments: { projectId: PROJECT, keywords: ["sleep", "nope"] },
+        name: "update_keywords",
+        arguments: { projectId: PROJECT, removeKeywords: ["sleep", "nope"] },
       });
       assert.equal(unknown.isError, true);
-      assert.ok(!calls.slice(before).some((call) => call.method === "DELETE"));
+      assert.ok(!calls.slice(before).some((call) => call.method === "POST"));
 
       await client.callTool({
-        name: "add_keyword_competitors",
-        arguments: { projectId: PROJECT, appIds: ["333", "111"] },
+        name: "update_competitors",
+        arguments: { projectId: PROJECT, action: "add", appIds: ["333", "111"] },
       });
       assert.deepEqual(calls.at(-1)!.body, {
         projectId: PROJECT,
@@ -495,8 +528,8 @@ test("keyword tools let the server resolve the linked app and remove by keyword 
         storeProvider: "app_store",
       });
       await client.callTool({
-        name: "remove_keyword_competitors",
-        arguments: { projectId: PROJECT, appIds: ["111"] },
+        name: "update_competitors",
+        arguments: { projectId: PROJECT, action: "remove", appIds: ["111"] },
       });
       assert.deepEqual(calls.at(-1)!.body.appIds, ["222"]);
     },

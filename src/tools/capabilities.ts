@@ -200,36 +200,22 @@ const AREAS: Area[] = [
   },
   {
     id: "websitePages",
-    label: "Website pages, links and SEO",
-    tools: ["get_website", "save_website_pages", "save_website_custom_page"],
+    label: "Website Studio, publishing and audience",
+    tools: ["get_website", "save_website_pages", "save_website_custom_page", "generate_website", "update_website", "translate_website", "manage_website_preview", "publish_website", "manage_website_campaigns","manage_website_visibility","manage_website_domain", "list_website_signups", "remove_website_signup"],
     notes: [
-      "The variant type is website. Read get_website before edits. Carry updatedAt into expectedUpdatedAt and re-read the saved draft after changes. Empty strings clear fields.",
-      "Works on a website already created in the dashboard and never publishes. Tell the user to reload the studio if it is open.",
+      "Read get_website with view options or assets before generating a new website. For existing sites inspect the website variant draft and pass updatedAt as expectedUpdatedAt. Draft changes stay private until published.",
+      "Before publishing use view preflight with the slug. Confirm the address and exact site to replace. Only the project owner can use previews, publication, domains, search verification, smart links, Search Console and individual waitlist entries. Use manage_website_campaigns for redirect counts. Use manage_website_visibility for indexed pages, queries, sitemap submission or SEO suggestions. Connect Google in Website Studio. Check analytics and waitlist_count separately.",
     ],
+    dashboardOnly:["DNS record changes at the domain registrar and ownership verification in Search Console happen outside AppLaunchFlow."],
     editor: "/website?projectId={project}",
   },
   {
     id: "keywords",
-    label: "Keyword tracking",
-    tools: [
-      "list_keywords",
-      "add_keywords",
-      "remove_keywords",
-      "suggest_keywords",
-      "get_keyword_history",
-      "list_keyword_competitors",
-      "suggest_keyword_competitors",
-      "add_keyword_competitors",
-      "remove_keyword_competitors",
-    ],
-    notes: [
-      "Resolve the linked store app with get_project. Read list_keywords and list_keyword_competitors. Suggestions do not enable tracking. Confirm changes by country and tracked ID. Ranking history does not edit listing copy.",
-    ],
-    editor: "/app/{project}?section=keywords",
-    dashboardOnly: [
-      "Linking or changing the project's store app",
-      "Keyword alerts, competitor gap analysis, CSV export",
-    ],
+    label: "ASO: keywords, competitors and store impact",
+    tools: ["get_aso_overview","analyze_app_fit","show_aso_view","list_keywords","update_keywords","get_keyword_history","research_keywords","get_keyword_shortlist","update_keyword_shortlist","get_competitors","update_competitors","research_apps","inspect_store_listing","revise_store_listing","get_aso_impact","get_keyword_alerts","update_keyword_alerts","update_aso_group"],
+    notes: ["Read get_aso_overview first for the cached app analysis, access, setup or groups. Use list_keywords for tracked movers and research_keywords for quick wins, protected ranks, gaps, relevance and market comparison. Inspect store listings before proposing a revision. New analysis consumes quota. Ask before starting it or changing saved data.", "These tools return data without a widget. show_aso_view draws one card: the keywords you picked, one keyword, a listing draft or the effect of a release. Use it once, for the result the user should see."],
+    editor: "/intelligence?projectId={project}",
+    dashboardOnly: ["Store linking, credential setup, performance imports and CSV download"],
   },
   {
     id: "account",
@@ -254,11 +240,6 @@ const NOT_AVAILABLE: Array<{ feature: string; what: string; route: string }> = [
     feature: "App icon (Icon Composer)",
     what: "Generating and editing icon artwork. Variant management is available through MCP.",
     route: "/icon-composer?projectId={project}",
-  },
-  {
-    feature: "Website builder",
-    what: "The app's landing website design, domains and publishing. Legal pages, links, SEO and custom Markdown pages are available through MCP.",
-    route: "/website?projectId={project}",
   },
   {
     feature: "Export history",

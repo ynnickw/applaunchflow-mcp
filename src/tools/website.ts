@@ -1,3 +1,4 @@
+import { registerWebsiteStudio } from "./website-studio.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -48,7 +49,10 @@ const websitePagesSchema = z
 type WebsitePagesInput = z.infer<typeof websitePagesSchema>;
 
 const websiteCustomPageSchema = z.strictObject({
-  slug: z.string().max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  slug: z
+    .string()
+    .max(60)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   title: z.string().trim().min(1).max(120),
   markdown: z.string().trim().min(1).max(20_000),
 });
@@ -85,7 +89,7 @@ export function mergeWebsitePages(
 function websiteDocumentOrThrow(result: any): Record<string, any> {
   if (!result?.project?.document) {
     throw new Error(
-      "No saved website exists for this variant. Create the website in the dashboard first.",
+      "No saved website exists for this variant. Generate a website or choose an existing website variant first.",
     );
   }
   return result.project.document;
@@ -102,43 +106,14 @@ export function registerWebsiteTools(
     return url.href;
   };
 
-  server.registerTool(
-    "get_website",
-    {
-      title: "Get Website",
-      description:
-        "Read a website draft, its custom Markdown pages, publication status, pending changes and updatedAt revision. Website design, domains and publishing stay in the dashboard.",
-      inputSchema: z.object({
-        projectId: z.string().uuid(),
-        variantId: z.string().uuid(),
-      }),
-    },
-    async ({ projectId, variantId }) => {
-      try {
-        const result = await client.getWebsite(projectId, variantId);
-        return ok(
-          {
-            document: websiteDocumentOrThrow(result),
-            updatedAt: result.project.updated_at,
-            isPublished: result.project.is_published,
-            publishedAt: result.project.published_at,
-            hasUnpublishedChanges: result.project.has_unpublished_changes,
-            editorUrl: editorUrl(projectId, variantId),
-          },
-          "Fetched website",
-        );
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
+  registerWebsiteStudio(server, client);
 
   server.registerTool(
     "save_website_pages",
     {
       title: "Save Website Pages",
       description:
-        "Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Supply the inspected draft revision as expectedUpdatedAt to reject intervening changes. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Review and publish in Website Studio.",
+        "Save the Privacy Policy, Terms, Support page, links and SEO fields of a saved website draft. Supply the inspected draft revision as expectedUpdatedAt to reject intervening changes. Reads the website first and merges the supplied fields if the draft has not changed. Empty strings clear a page or link. Changes remain in the draft.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid(),
@@ -157,9 +132,9 @@ export function registerWebsiteTools(
           generationId: projectId,
           variantId,
           document,
-          expectedUpdatedAt: expectedUpdatedAt ?? websiteRevisionSchema.parse(
-            current.project.updated_at,
-          ),
+          expectedUpdatedAt:
+            expectedUpdatedAt ??
+            websiteRevisionSchema.parse(current.project.updated_at),
         });
         return ok(
           {
@@ -167,7 +142,7 @@ export function registerWebsiteTools(
             updatedAt: result.project?.updated_at,
             editorUrl: editorUrl(projectId, variantId),
           },
-          "Saved the website pages to the draft. Review and publish in Website Studio.",
+          "Saved the website pages to the draft. Changes remain in the draft.",
         );
       } catch (error) {
         return fail(error);
@@ -180,7 +155,7 @@ export function registerWebsiteTools(
     {
       title: "Save Custom Website Page",
       description:
-        "Create or replace one Markdown page by URL slug on a saved website draft. Pass the saved website draft revision as expectedUpdatedAt. Review the draft in Website Studio and publish there.",
+        "Create or replace one Markdown page by URL slug on a saved website draft. Pass the saved website draft revision as expectedUpdatedAt. Saving does not publish.",
       inputSchema: z.strictObject({
         projectId: z.string().uuid(),
         variantId: z.string().uuid(),

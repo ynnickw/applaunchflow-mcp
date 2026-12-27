@@ -1,7 +1,5 @@
 # screenshots tools
 
-Required fields appear in parentheses. See the live tool for options and conditional inputs.
-
 ## browse_editor_catalog
 
 Browse Editor Design Catalog

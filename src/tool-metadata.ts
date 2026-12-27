@@ -138,16 +138,36 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   duplicate_variant: createOrAppend,
   set_active_variant: { ...createOrAppend, idempotentHint: true },
   delete_variant: overwriteOrDelete,
+  get_aso_overview: readOnly,
+  analyze_app_fit: createOrAppend,
+  update_aso_group: overwriteOrDelete,
   list_keywords: readOnly,
-  list_keyword_competitors: readOnly,
-  add_keywords: createOrAppend,
-  remove_keywords: overwriteOrDelete,
-  suggest_keywords: { ...readOnly, idempotentHint: false },
-  suggest_keyword_competitors: readOnly,
-  add_keyword_competitors: { ...createOrAppend, idempotentHint: true },
-  remove_keyword_competitors: overwriteOrDelete,
+  update_keywords: overwriteOrDelete,
   get_keyword_history: readOnly,
+  research_keywords: { ...readOnly, idempotentHint: false },
+  get_keyword_shortlist: readOnly,
+  update_keyword_shortlist: overwriteOrDelete,
+  get_competitors: readOnly,
+  update_competitors: overwriteOrDelete,
+  research_apps: readOnly,
+  inspect_store_listing: readOnly,
+  revise_store_listing: createOrAppend,
+  get_aso_impact: readOnly,
+  get_keyword_alerts: readOnly,
+  update_keyword_alerts: overwriteOrDelete,
+  show_aso_view: readOnly,
+  load_aso_view: { ...readOnly, idempotentHint: false },
   get_website: readOnly,
+  generate_website: createOrAppend,
+  update_website: overwriteOrDelete,
+  translate_website: overwriteOrDelete,
+  manage_website_preview: {...overwriteOrDelete,openWorldHint:true},
+  publish_website: {...overwriteOrDelete,openWorldHint:true},
+  manage_website_domain: {...overwriteOrDelete,openWorldHint:true},
+  manage_website_campaigns: {...overwriteOrDelete,openWorldHint:true},
+  manage_website_visibility: {...overwriteOrDelete,openWorldHint:true},
+  list_website_signups: readOnly,
+  remove_website_signup: overwriteOrDelete,
   save_website_pages: overwriteOrDelete,
   save_website_custom_page: overwriteOrDelete,
   get_store_listing: readOnly,
@@ -235,7 +255,7 @@ const OAUTH_SECURITY_SCHEME = {
 };
 
 
-const readerTools = new Set(["get_capabilities","list_projects","get_project","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
+const readerTools = new Set(["get_capabilities","list_projects","get_project","get_website","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
 function securitySchemeFor(name: string) {
   if (!["inspect_store", "prepare_store_change", "apply_store_change"].includes(name))
     return OAUTH_SECURITY_SCHEME;
@@ -483,7 +503,7 @@ export function installToolMetadataPolicy(
           registerTool,
           agentTools,
           members,
-          options.hosted ? { securitySchemes: [OAUTH_SECURITY_SCHEME] } : {},
+          (action) => options.hosted ? { securitySchemes: [securitySchemeFor(action)] } : {},
         );
       const handlers = (
         server.server as unknown as {

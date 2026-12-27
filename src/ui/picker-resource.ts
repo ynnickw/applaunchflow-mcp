@@ -217,7 +217,7 @@ export function registerPickerResource(
       /^(ui:\/\/applaunchflow\/(?:project-list|asset-list)-)[a-f0-9]{64}\.html$/,
     );
     const numbered = previousUri.match(
-      /^(ui:\/\/applaunchflow\/(?:screenshot-picker|social-graphics-picker|promo-video-picker|layout-result)-v)\d+\.html$/,
+      /^(ui:\/\/applaunchflow\/(?:screenshot-picker|social-graphics-picker|promo-video-picker|layout-result|intelligence-view)-v)\d+\.html$/,
     );
     const prefix = bundled?.[1] || numbered?.[1];
     if (prefix)

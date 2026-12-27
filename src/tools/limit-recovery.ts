@@ -4,6 +4,7 @@ export interface LimitRecovery {
   kind:
     | "variant_limit"
     | "project_limit"
+    | "aso_access"
     | "keyword_limit"
     | "competitor_limit"
     | "translation_limit"
@@ -70,7 +71,7 @@ export function exportHandoff(
   const dashboardUrl = url?.href ?? home;
   const why =
     reason === "plan"
-      ? "API exports require the Unlimited plan."
+      ? "API exports require Pro or Growth."
       : "Your monthly API export allowance is used up.";
   return {
     dashboardUrl,
@@ -112,6 +113,16 @@ export function limitRecovery(
     ...(upgradeUrl ? { upgradeUrl } : {}),
   });
 
+  if (code === "intelligence_disabled" || code === "intelligence_unavailable") {
+    const unavailable = code === "intelligence_unavailable";
+    return {
+      kind: "aso_access",
+      retryable: unavailable,
+      guidance: unavailable
+        ? "Check get_aso_overview with view access later. Do not infer zero rankings."
+        : "ASO is disabled for this project or account. Check the project and owner in AppLaunchFlow. Do not infer zero rankings or suggest a plan upgrade.",
+    };
+  }
   if (code === "variant_cap_reached")
     return {
       kind: "variant_limit",
@@ -132,12 +143,12 @@ export function limitRecovery(
   if (code === "keyword_limit")
     return planLimit(
       "keyword_limit",
-      "The plan's tracked-keyword limit (keyword × country) would be exceeded; nothing was added. Add fewer keywords or countries, or, with the user's approval, stop tracking some with remove_keywords.",
+      "The plan's tracked-keyword limit (keyword × country) would be exceeded; nothing was added. Add fewer keywords or countries, or, with the user's approval, stop tracking some through update_keywords (removeKeywordIds).",
     );
   if (code === "competitor_limit")
     return planLimit(
       "competitor_limit",
-      "The plan's competitor limit would be exceeded; the list was not changed. Keep fewer competitors (remove_keyword_competitors).",
+      "The plan's competitor limit would be exceeded; the list was not changed. Keep fewer competitors (update_competitors with action remove).",
     );
   if (code === "api_export_quota_exhausted" || code === "api_pro_required") {
     const quota = code === "api_export_quota_exhausted";

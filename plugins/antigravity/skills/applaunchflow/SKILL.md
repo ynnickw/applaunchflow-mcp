@@ -1,6 +1,6 @@
 ---
 name: applaunchflow
-description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy, website drafts and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
+description: Create and edit custom, illustrated and template-based AppLaunchFlow app-store screenshots, social graphics, App Store headers and search creatives, AI and device-only videos, assets, localized listing copy, websites and keyword tracking through its connected MCP server. Use for AppLaunchFlow launch-asset workflows, not for implementing the app itself.
 ---
 
 # AppLaunchFlow
@@ -47,8 +47,8 @@ Each includes supported editing instructions and a complete tool-input catalog.
 | Animated phone, Duo, tablet or laptop with project screenshots or recordings | [Device-only videos](references/promo-video.md#start-a-device-only-video) |
 | Upload, find, bind, organize, replace or remove screenshots, illustrations, fonts, backgrounds and audio | [Assets](references/assets.md) |
 | Draft, correct or translate stored App Store / Google Play listing text | [Store copy](references/store-copy.md) |
-| Discover or track keywords, competitors and rank history | [Keywords](references/keywords.md) |
-| Edit a saved website’s legal pages, support, links, SEO or Markdown pages | [Website drafts](references/website.md) |
+| Research or track keywords, competitors, store listings and ASO impact | [ASO](references/keywords.md) |
+| Design, translate, preview or publish a site, manage domains or check signups | [Website Studio](references/website.md) |
 | Project/variant setup, mixed requests or account recovery | [Projects and variants](references/projects.md) |
 
 An App Store header is a graphics format. Use the Videos workflow for AI concepts, device-only demos, and migrated mockups.

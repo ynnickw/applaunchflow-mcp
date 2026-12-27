@@ -7,6 +7,8 @@ const WIDGET_KEYS = [
   "socialGraphicsPicker",
   "promoVideoPicker",
   "layoutResult",
+  "intelligenceView",
+  "intelligenceResponse",
 ] as const;
 
 // EXTERNAL(cursor): Cursor drops tool _meta; mirror only known widget payloads into structuredContent.

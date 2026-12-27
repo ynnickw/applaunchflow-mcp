@@ -43,12 +43,13 @@ const BASE_FIELDS = {
   colorRefs: "Links color fields to theme roles, e.g. {backgroundColor: \"primary\"}. Linked fields follow role changes.",
 };
 
+const EDGE_FADE = "Fade one edge to reveal the background. Set direction (top, bottom, left or right), length and strength (both 0..100), e.g. {direction: 'bottom', length: 30, strength: 100}. Set enabled to false to keep the settings without applying them.";
 const SIGNED_URL = "Server-signed URL, regenerated on read. Never write it.";
 
 export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
   screenshot: {
     summary: "A device (2D frame, 3D model or handheld) showing one project capture. Rendering precedence: model3D > tvId > desktopId > watchId > tabletId > phoneId.",
-    symbols: ["ScreenshotNode", "Model3DConfig", "ScreenshotContentTransform", "screenBorderSchema"],
+    symbols: ["ScreenshotNode", "Model3DConfig", "ScreenshotContentTransform", "screenBorderSchema", "EdgeFade"],
     fields: {
       ...BASE_FIELDS,
       path: "Project-relative capture path for both platforms (from list_source_screenshots).",
@@ -66,6 +67,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       showCamera: "Show the camera cutout on the frame.",
       handheldFinish: "Phone finish inside a handheld pose.",
       handheldFinishes: "Per-family handheld finish {iphone, android, duo}.",
+      fade: EDGE_FADE,
       cleanStatusBar: "true (clean 9:41 bar), \"hidden\" or false.",
       removeCameraPill: "Hide the Dynamic Island pill drawn by the frame.",
       screenBorder: "{enabled, color, width, opacity, radius} outline around the screen area.",
@@ -197,6 +199,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       cornerRadius: "0..200.",
       borderWidth: "0..50.",
       borderColor: "Border color; link with colorRefs.borderColor.",
+      paletteBorderWidth: "Follow the palette’s border width. Set false with a custom borderWidth to keep it across palette changes.",
       shadowEnabled: "Draws the drop shadow. Default false. shadow only renders when this is true.",
       presentation: "\"perspective\" (default when omitted: follows the device's 3D/handheld angle) or \"flat\" (floating card).",
       spotlightWidth: "Width of the card in canvas units.",
@@ -222,7 +225,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
   },
   illustration: {
     summary: "Artwork: 182 vector annotations (annotationId), 31 curated elements (curatedElementId), shared library or project images.",
-    symbols: ["IllustrationNode", "ImageArtworkEffects", "CropRegion"],
+    symbols: ["IllustrationNode", "ImageArtworkEffects", "CropRegion", "EdgeFade"],
     fields: {
       ...BASE_FIELDS,
       type: "\"illustration\".",
@@ -237,6 +240,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       cornerRadius: "Rounds image artwork.",
       anchor: "{x, y} 0..1 pivot.",
       cropRegion: "{x, y, width, height} crop of the image.",
+      fade: EDGE_FADE,
       artworkEffects: "{mask: none|circle|rounded, outlineWidth, outlineColor, frame, fadeBottom, blur, removeSolidBackground, backgroundTolerance}.",
       flipX: "Mirror horizontally.",
       flipY: "Mirror vertically.",
@@ -301,6 +305,8 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       ...BASE_FIELDS,
       presentation: "stars | score | laurel-rating | laurel-award | testimonial | milestone.",
       accentColor: "Accent color.",
+      cardColor: "Background fill for the social proof card.",
+      fontFamily: "Text typeface. Pick an available family from list_fonts.",
       type: "\"rating\".",
       rating: "Rating value.",
       label: "Caption.",

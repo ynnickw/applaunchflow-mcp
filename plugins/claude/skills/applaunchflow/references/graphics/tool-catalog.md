@@ -1,7 +1,5 @@
 # graphics tools
 
-Required fields appear in parentheses. See the live tool for options and conditional inputs.
-
 ## prepare_social_graphics_styles
 
 Prepare Personalized Social Graphics Styles (selectedScreenshotPaths)

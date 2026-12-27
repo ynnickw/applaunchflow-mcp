@@ -1,39 +1,73 @@
 # keywords tools
 
-Required fields appear in parentheses. See the live tool for options and conditional inputs.
+## get_aso_overview
+
+Read ASO Overview (projectId)
+
+## analyze_app_fit
+
+Analyze App Fit (projectId, country)
+
+## update_aso_group
+
+Update Saved Groups (projectId, scope, action)
 
 ## list_keywords
 
 List Tracked Keywords (projectId)
 
-## add_keywords
+## update_keywords
 
-Add Tracked Keywords (projectId, keywords)
-
-## remove_keywords
-
-Remove Tracked Keywords (projectId)
-
-## suggest_keywords
-
-Suggest Keywords (projectId)
+Update Tracked Keywords (projectId)
 
 ## get_keyword_history
 
-Get Keyword History (trackedKeywordId)
+Get Keyword History & SERP (projectId, trackedKeywordId)
 
-## list_keyword_competitors
+## research_keywords
 
-List Keyword Competitors (projectId)
+Research Keywords (projectId, mode)
 
-## suggest_keyword_competitors
+## get_keyword_shortlist
 
-Suggest Keyword Competitors (projectId)
+Get Keyword Shortlist (Listing Plan) (projectId)
 
-## add_keyword_competitors
+## update_keyword_shortlist
 
-Add Keyword Competitors (projectId, appIds)
+Update Keyword Shortlist (projectId, action, country, keyword)
 
-## remove_keyword_competitors
+## get_competitors
 
-Remove Keyword Competitors (projectId, appIds)
+Get Competitors & Ratings Velocity (projectId)
+
+## update_competitors
+
+Update Tracked Competitors (projectId, action, appIds)
+
+## research_apps
+
+Research Apps, Charts & Publishers (projectId, view)
+
+## inspect_store_listing
+
+Inspect Live Store Listing & History (projectId)
+
+## revise_store_listing
+
+Revise Store Listing (Two-Step) (projectId, action)
+
+## get_aso_impact
+
+Get ASO Impact & Store Performance (projectId)
+
+## get_keyword_alerts
+
+Get Keyword Alert Settings (projectId)
+
+## update_keyword_alerts
+
+Update Keyword Alert Settings (projectId, enabled)
+
+## show_aso_view
+
+Show ASO View (projectId, view)

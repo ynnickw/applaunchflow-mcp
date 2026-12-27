@@ -280,7 +280,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "get_release_render",
       ],
       notes:
-        "render_screenshots exports the saved screenshots for chosen store formats and languages (Unlimited plan; monthly API allowance, see get_plan_usage). When API export access or allowance is insufficient, link the saved design and ask the user to choose Export in the dashboard. Reuse the idempotencyKey on retries and poll get_release_render. Exports for other content types are listed in get_capabilities when available; otherwise export from the editor.",
+        "render_screenshots exports the saved screenshots for chosen store formats and languages (Pro or Growth, see get_plan_usage for your API allowance). When API export access or allowance is insufficient, link the saved design and ask the user to choose Export in the dashboard. Reuse the idempotencyKey on retries and poll get_release_render. Exports for other content types are listed in get_capabilities when available; otherwise export from the editor.",
     },
     {
       name: "Recover screenshot API exports",
@@ -304,21 +304,14 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "Use generate_store_listing only for a requested new draft. update_store_listing merges the supplied fields. Verify store-specific character limits. Inspect locales, prepare_store_change, confirm with the user and apply_store_change.",
     },
     {
-      name: "Website draft",
-      preferredSteps: ["get_website", "save_website_pages", "get_website"],
-      notes: "Use the website variant and pass its updatedAt as expectedUpdatedAt. For one Markdown page use save_website_custom_page instead. Re-read on conflict. Review and publish in Website Studio.",
+      name: "Website Studio",
+      preferredSteps: ["get_website", "update_website", "get_website"],
+      notes: "Use the website variant and pass its updatedAt as expectedUpdatedAt. For one Markdown page use save_website_custom_page instead. Re-read on conflict. For new sites use generate_website. Review the preflight slug and any replacement before asking for explicit publish approval. Prefer waitlist_count for totals.",
     },
     {
-      name: "Keywords",
-      preferredSteps: [
-        "get_project",
-        "list_keywords",
-        "suggest_keywords",
-        "add_keywords",
-        "get_keyword_history",
-      ],
-      notes:
-        "Store and app resolve from the project's linked app. Competitors: suggest_keyword_competitors, add_keyword_competitors, remove_keyword_competitors. remove_keywords only on explicit request.",
+      name: "ASO",
+      preferredSteps: ["get_project","get_aso_overview","list_keywords","research_keywords","inspect_store_listing","show_aso_view"],
+      notes: "Read stored insights before starting analysis. Match storefront and language. Verify intent on uncertain terms. Inspect listing changes with get_aso_impact. Tracking, saved groups and the listing plan are separate. Research with the data tools, then call show_aso_view once with the picked keywords, the listing draft or the release.",
     },
     {
       name: "Variants",
@@ -337,6 +330,6 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     "Do not regenerate styles or promo candidates just to reopen a picker; reuse the previous galleryUrl/pickerUrl.",
     "Do not invent fresh positions or styling for new screens when the user wants to keep the current design; copy values from neighbouring screens.",
     "Do not report success for composition edits without re-reading the result.",
-    "Use inspect_store, prepare_store_change and apply_store_change for supported store work. Do not attempt icon artwork, website design and publishing or billing through other tools; send the dashboard link from get_capabilities.",
+    "Use inspect_store, prepare_store_change and apply_store_change for supported store work. Do not attempt icon artwork or billing through other tools; send the dashboard link from get_capabilities.",
   ],
 };
