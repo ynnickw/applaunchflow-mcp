@@ -6,9 +6,8 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { McpServer } from "@modelcontextprotocol/server";
 import { createHttpServer } from "./http.js";
-import { openUrl, fail } from "./tools/utils.js";
+import { fail } from "./tools/utils.js";
 import {
   abortedRequestCompletion,
   errorCategory,
@@ -28,39 +27,6 @@ async function close(server: Server): Promise<void> {
     server.close((error) => (error ? reject(error) : resolve())),
   );
 }
-
-test("URL opening skips stateless hosted elicitation but preserves local behavior", async (t) => {
-  const previous = process.env.APPLAUNCHFLOW_MCP_REMOTE;
-  const server = new McpServer({ name: "url-test", version: "1.0.0" });
-  const request = t.mock.method(server.server, "request", async () => ({
-    action: "accept",
-  }));
-  try {
-    process.env.APPLAUNCHFLOW_MCP_REMOTE = "1";
-    assert.equal(
-      await openUrl(server, "https://example.com/editor", "Open editor"),
-      false,
-    );
-    assert.equal(request.mock.callCount(), 0);
-    delete process.env.APPLAUNCHFLOW_MCP_REMOTE;
-    assert.equal(
-      await openUrl(server, "https://example.com/editor", "Open editor"),
-      true,
-    );
-    assert.equal(request.mock.callCount(), 1);
-    request.mock.mockImplementation(async () => {
-      throw new Error("unsupported");
-    });
-    assert.equal(
-      await openUrl(server, "https://example.com/editor", "Open editor"),
-      false,
-    );
-  } finally {
-    if (previous === undefined) delete process.env.APPLAUNCHFLOW_MCP_REMOTE;
-    else process.env.APPLAUNCHFLOW_MCP_REMOTE = previous;
-    await server.close();
-  }
-});
 
 test("diagnostic categories never echo arbitrary errors or method names", () => {
   const secret = "secret-body-or-token";
@@ -121,6 +87,10 @@ test("diagnostic categories never echo arbitrary errors or method names", () => 
 
 test("hosted reliability regressions over real HTTP", async (t) => {
   const entries: Array<Record<string, unknown>> = [];
+  const logEntries = (event: string, requestId: string) =>
+    entries.filter(
+      (entry) => entry.event === event && entry.requestId === requestId,
+    );
   const rawLogs: string[] = [];
   let onAborted: (() => void) | undefined;
   let onSubscriptionClosed: (() => void) | undefined;
@@ -232,6 +202,15 @@ test("hosted reliability regressions over real HTTP", async (t) => {
       },
       requestId,
     );
+  const decode = async (response: Response) => {
+    const body = await response.text();
+    return JSON.parse(
+      body
+        .split("\n")
+        .find((line) => line.startsWith("data: "))!
+        .slice(6),
+    ).result;
+  };
   try {
     await t.test(
       "auth outages return retryable 503 without a credential challenge",
@@ -250,11 +229,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
             unavailable ? "5" : null,
           );
           await response.text();
-          const entry = entries.find(
-            (entry) =>
-              entry.event === "mcp_http_request" &&
-              entry.requestId === `auth-${status}`,
-          )!;
+          const entry = logEntries("mcp_http_request", `auth-${status}`)[0];
           assert.equal(entry.auth, unavailable ? "unavailable" : "invalid");
           assert.equal(entry.authUpstreamStatus, status);
           assert.equal(typeof entry.authDurationMs, "number");
@@ -339,27 +314,15 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         assert.equal(invalid.status, 400);
         await invalid.text();
         assert.equal(
-          entries.find(
-            (entry) =>
-              entry.event === "mcp_http_request" &&
-              entry.requestId === "bad-version",
-          )?.errorCategory,
+          logEntries("mcp_http_request", "bad-version")[0]?.errorCategory,
           "unsupported_protocol_version",
         );
         assert.equal(
-          entries.find(
-            (entry) =>
-              entry.event === "mcp_http_request" &&
-              entry.requestId === "bad-version",
-          )?.protocolVersion,
+          logEntries("mcp_http_request", "bad-version")[0]?.protocolVersion,
           "2099-01-01",
         );
         assert.equal(
-          entries.find(
-            (entry) =>
-              entry.event === "mcp_http_request" &&
-              entry.requestId === "bad-jsonrpc",
-          )?.errorCategory,
+          logEntries("mcp_http_request", "bad-jsonrpc")[0]?.errorCategory,
           "invalid_jsonrpc",
         );
       },
@@ -386,11 +349,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         assert.equal(transformResponse.status, 200);
         assert.match(await transformResponse.text(), /"isError":true/);
         assert.equal(
-          entries.find(
-            (entry) =>
-              entry.event === "mcp_tool" &&
-              entry.requestId === "guard-transform_layout",
-          )?.errorCategory,
+          logEntries("mcp_tool", "guard-transform_layout")[0]?.errorCategory,
           "read_before_edit_required",
         );
 
@@ -407,12 +366,8 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         assert.equal(pathResponse.status, 200);
         assert.match(await pathResponse.text(), /url or base64/i);
         assert.equal(
-          entries.some(
-            (entry) =>
-              entry.event === "mcp_tool" &&
-              entry.requestId === "guard-upload_screenshots",
-          ),
-          false,
+          logEntries("mcp_tool", "guard-upload_screenshots").length,
+          0,
         );
       },
     );
@@ -420,15 +375,6 @@ test("hosted reliability regressions over real HTTP", async (t) => {
     await t.test(
       "stateless HTTP text-only reads authorize only matching layout edits",
       async () => {
-        const decode = async (response: Response) => {
-          const body = await response.text();
-          return JSON.parse(
-            body
-              .split("\n")
-              .find((line) => line.startsWith("data: "))!
-              .slice(6),
-          ).result;
-        };
         const target = {
           generationId: "00000000-0000-4000-8000-000000000001",
           language: "en",
@@ -568,13 +514,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
             "widget-fallback",
             { "user-agent": userAgent },
           );
-          const text = await response.text();
-          const result = JSON.parse(
-            text
-              .split("\n")
-              .find((line) => line.startsWith("data: "))!
-              .slice(6),
-          ).result;
+          const result = await decode(response);
           assert.equal(result.isError, undefined);
           if (userAgent.startsWith("Cursor/")) {
             assert.deepEqual(
@@ -604,28 +544,17 @@ test("hosted reliability regressions over real HTTP", async (t) => {
           ["correlation-success", "list_projects", "success", "log"],
           ["correlation-error", "get_project", "error", "warn"],
         ]) {
-          const matching = entries.filter(
-            (entry) =>
-              entry.event === "mcp_tool" && entry.requestId === requestId,
-          );
+          const matching = logEntries("mcp_tool", requestId);
           assert.equal(matching.length, 1);
           assert.equal(matching[0].tool, tool);
           assert.equal(matching[0].outcome, outcome);
           assert.equal(matching[0].level, level);
-          const http = entries.filter(
-            (entry) =>
-              entry.event === "mcp_http_request" &&
-              entry.requestId === requestId,
-          );
+          const http = logEntries("mcp_http_request", requestId);
           assert.equal(http.length, 1);
           assert.equal(http[0].rpcMethod, "tools/call");
         }
         assert.equal(
-          entries.find(
-            (entry) =>
-              entry.event === "mcp_tool" &&
-              entry.requestId === "correlation-error",
-          )?.errorCategory,
+          logEntries("mcp_tool", "correlation-error")[0]?.errorCategory,
           "upstream_error",
         );
       },
@@ -673,11 +602,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         controller.abort();
         await logged;
         onSubscriptionClosed = undefined;
-        const matching = entries.filter(
-          (entry) =>
-            entry.event === "mcp_http_request" &&
-            entry.requestId === "subscription-disconnected",
-        );
+        const matching = logEntries("mcp_http_request", "subscription-disconnected");
         assert.equal(matching.length, 1);
         assert.equal(matching[0].status, 499);
         assert.equal(matching[0].rpcMethod, "subscriptions/listen");
@@ -717,11 +642,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         await logged;
         onProjectRequest = undefined;
         onAborted = undefined;
-        const matching = entries.filter(
-          (entry) =>
-            entry.event === "mcp_http_request" &&
-            entry.requestId === "aborted-request",
-        );
+        const matching = logEntries("mcp_http_request", "aborted-request");
         assert.equal(matching.length, 1);
         assert.equal(matching[0].status, 499);
       },

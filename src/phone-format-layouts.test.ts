@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 
 const project = "00000000-0000-4000-8000-000000000001";
 test("format editing, reset and full-map saves survive real MCP schema validation and receipt checks", async (t) => {
@@ -12,11 +11,7 @@ test("format editing, reset and full-map saves survive real MCP schema validatio
     writes.push(body);
     return Response.json({success: true});
   });
-  const server = createAppLaunchFlowServer({baseUrl: "https://dashboard.applaunchflow.com", token: "synthetic-local-test"}, {hosted: true});
-  const client = new Client({name: "phone-format-test", version: "1"});
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
+  const { client, close } = await connectTestClient({baseUrl: "https://dashboard.applaunchflow.com", token: "synthetic-local-test"}, {hosted: true});
   try {
     const tools = (await client.listTools()).tools;
     assert.match(JSON.stringify(tools.find(x=>x.name === "transform_layout")?.inputSchema), /formatId/);
@@ -40,7 +35,7 @@ test("format editing, reset and full-map saves survive real MCP schema validatio
     assert.deepEqual(writes.at(-1)?.formatLayouts, {});
     const bad = await client.callTool({name: "transform_layout", arguments: {...target, formatId: "arbitrary-column", operations: []}});
     assert.equal(bad.isError, true);
-  } finally {await client.close(); await server.close();}
+  } finally {await close();}
 });
 
 test("focused widget previews preserve complete edit data and reject malformed selectors before writes", async (t) => {
@@ -54,22 +49,18 @@ test("focused widget previews preserve complete edit data and reject malformed s
     }
     return Response.json({mobile_layout: full, tablet_layout: full});
   });
-  const server = createAppLaunchFlowServer({baseUrl:"https://dashboard.applaunchflow.com",token:"test-token"});
-  const client = new Client({name:"review", version:"1"});
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
+  const { client, close } = await connectTestClient({baseUrl:"https://dashboard.applaunchflow.com",token:"test-token"});
   const target = {generationId:project, language:"en"};
   try {
     const read = await client.callTool({name:"get_layout", arguments:{...target,previewLayout:"tablet",previewScreens:[8,7]}});
     assert.equal(read._meta?.layoutResult,undefined);
     assert.deepEqual((read.structuredContent as any).data.previewTarget.previewScreens,[7,8]);
     assert.equal((read.structuredContent as any).data.layout.mobile_layout.screens.length,10);
-    const edit = (selector: string) => client.callTool({name:"transform_layout",arguments:{...target, layouts:["tablet"],operations:[{type:"update_node",target:{nodeType:"screen",selector},changes:{backgroundColor:"#FFFFFF"}}]}});
+    const edit = (selector: string) => client.callTool({name:"transform_layout",arguments:{...target, readReceipt:(read.structuredContent as any).data.readReceipt, layouts:["tablet"],operations:[{type:"update_node",target:{nodeType:"screen",selector},changes:{backgroundColor:"#FFFFFF"}}]}});
     assert.equal((await edit("#slide-8")).isError,true);
     const op = {type:"delete_node",target:{nodeType:"text"},changes:{}};
     for (const input of [{operations:[{...op,screens:[8]}]}, {screens:[8],operations:[op]}]) {
-      const invalid = await client.callTool({name:"transform_layout", arguments:{...target,...input}});
+      const invalid = await client.callTool({name:"transform_layout", arguments:{...target,readReceipt:(read.structuredContent as any).data.readReceipt,...input}});
       assert.equal(invalid.isError,true);
     }
     assert.equal(writes.length,0);
@@ -78,5 +69,5 @@ test("focused widget previews preserve complete edit data and reject malformed s
     assert.match((updated.structuredContent as any).data.editorUrl,/device=tablet/);
     assert.equal(writes.length,1);
     assert.equal((await client.callTool({name:"get_layout",arguments:{...target,previewScreens:[12]}})).isError,true);
-  } finally {await client.close();await server.close();}
+  } finally {await close();}
 });

@@ -15,9 +15,8 @@ const POSE_DESCRIPTIONS = {
   1: 'Classic single-hand grip entering from bottom-right with screen leaning left.',
   3: 'Dead-straight upright single-hand grip with maximum UI readability.',
   4: 'Two-handed interactive pose: left hand holds phone leaning left while right index finger taps the lower screen.',
-  5: 'Upright unfolded iPhone Duo held straight-on.',
   7: 'Two-handed centered upright pose: left hand holds phone straight while right index finger taps the screen.',
-  8: 'Single-hand grip leaning right (or tilted open Duo for Duo family).',
+  8: 'Single-hand grip leaning right.',
   11: 'Moderate tilted grip used in lifestyle/editorial templates.',
   12: 'Expressive palm hero grip leaning left (featured in Palm and Shout templates).',
   20: 'Subtle casual right lean.',
@@ -26,6 +25,24 @@ const POSE_DESCRIPTIONS = {
   30: 'Clean angled grip (mirrored silhouette replaces legacy handheld).',
   34: 'Unique top-reaching/hanging grip: hand enters from TOP edge with screen positioned lower (ideal for top-anchored device + bottom headline).',
 };
+
+const DUO_POSE_DESCRIPTIONS = {
+  4: 'Folded iPhone Duo in a single-hand grip from bottom-right, leaning left.',
+  5: 'Folded iPhone Duo held straight-on in a single-hand grip from bottom-right with maximum UI readability.',
+  8: 'Folded iPhone Duo in a single-hand grip from bottom-left, leaning left in perspective with the bottom edge visible.',
+  9: 'Folded iPhone Duo held upright in a single-hand grip from bottom-right, turned to show the hinge edge on the left.',
+  11: 'Folded iPhone Duo in a single-hand grip from bottom-right, leaning right in perspective.',
+  15: 'Folded iPhone Duo in a single-hand grip from bottom-right, leaning slightly left with the hinge edge visible.',
+  16: 'Unfolded iPhone Duo inner display, portrait, held upright in one hand from bottom-left.',
+  17: 'Unfolded iPhone Duo inner display, portrait, held in one hand from bottom-right with a very slight right lean.',
+  18: 'Unfolded iPhone Duo inner display, landscape, held level in both hands.',
+};
+
+function poseDescription({ family, poseNumber }) {
+  const description = (family === 'duo' ? DUO_POSE_DESCRIPTIONS : POSE_DESCRIPTIONS)[poseNumber];
+  if (!description) throw new Error(`Describe ${family} handheld pose ${poseNumber} in sync-editor-catalog.mjs.`);
+  return description;
+}
 
 function computeTilt(frame) {
   const { topLeft, bottomLeft } = frame.screenCorners3D;
@@ -58,7 +75,7 @@ const handheldFrames = rawHandhelds
       tiltDegrees,
       width: frame.width,
       height: frame.height,
-      description: POSE_DESCRIPTIONS[frame.poseNumber] ?? `Handheld pose ${frame.poseNumber}.`,
+      description: poseDescription(frame),
       finishes: HANDHELD_FINISHES_BY_FAMILY[frame.family] ?? [],
       thumbnailPath: `/components/thumbnails/handheld/${frame.assetName}.webp`,
       mirroredThumbnailPath: `/components/thumbnails/handheld/mirrored/${frame.assetName}.webp`,
@@ -134,7 +151,7 @@ const catalog = {
     {
       id: 'handheld-duo-all',
       section: 'handheld_devices',
-      title: 'iPhone Duo Foldable Handheld Poses (3 Poses x 3 Lightings)',
+      title: 'iPhone Duo Foldable Handheld Poses (9 Poses x 3 Lightings)',
       path: '/catalog-sheets/handheld-duo-all.jpg',
     },
     {
@@ -206,7 +223,6 @@ const catalog = {
       {
         modelId: 'iphone-18-pro-max',
         label: 'iPhone 18 Pro Max',
-        editorLabel: 'iPhone 18 Pro Max',
         notes: 'Use iphone-18-pro-max for both finish families.',
         kind: 'phone',
         defaultScale: 1.6,

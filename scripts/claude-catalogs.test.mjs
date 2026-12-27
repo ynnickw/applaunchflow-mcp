@@ -33,7 +33,7 @@ test("Claude directory guides stay compact and omit developer commands", async (
     bytes += Buffer.byteLength(content);
     assert.doesNotMatch(content, /\b(?:npm|pnpm|npx|yarn)\b|\.mcp\.json|\$[A-Z_]+\b/i, path);
     if (path.startsWith("skills/") && path.endsWith(".md")) {
-      assert.doesNotMatch(content, /^s*(?:```|~~~)|\]\([^)]*#|`data\.review`/m, path);
+      assert.doesNotMatch(content, /^\s*(?:```|~~~)|\]\([^)]*#|`data\.review`/m, path);
     }
     if (path.endsWith("tool-catalog.md")) assert.doesNotMatch(content, /"\$schema"|Input schema:/);
   }

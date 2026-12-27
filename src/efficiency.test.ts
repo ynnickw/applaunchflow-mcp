@@ -2,12 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-  Client,
-  InMemoryTransport,
-  StreamableHTTPClientTransport,
-} from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { connectTestClient } from "./test-client.js";
 import { clearIntrospectionCache, createHttpServer } from "./http.js";
 import { AppLaunchFlowClient, clearCatalogCache } from "./client/api.js";
 import { clearListedToolsCache, compactJsonSchema } from "./tool-metadata.js";
@@ -16,15 +12,10 @@ import { SCREENSHOT_PICKER_URI } from "./ui/screenshot-picker.js";
 
 test("tools/list strips Zod UUID regexes and $schema URIs while keeping strict runtime UUID validation", async () => {
   clearListedToolsCache();
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl: "https://dashboard.applaunchflow.com", token: "test-token" },
     { hosted: true },
   );
-  const client = new Client({ name: "efficiency-schema-test", version: "1" });
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
     const raw = JSON.stringify(tools);
@@ -81,8 +72,7 @@ test("tools/list strips Zod UUID regexes and $schema URIs while keeping strict r
     assert.ok(JSON.stringify(preview.inputSchema).length < 3000);
     assert.ok(JSON.stringify(draft.inputSchema).length < 2500);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
@@ -135,14 +125,10 @@ test("get_layout filters device layouts when devices is provided and get_release
   });
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   const port = (api.address() as AddressInfo).port;
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: `http://127.0.0.1:${port}`,
     token: "tok",
   });
-  const client = new Client({ name: "workflow-efficiency-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     const filtered = (await client.callTool({
       name: "get_layout",
@@ -175,8 +161,7 @@ test("get_layout filters device layouts when devices is provided and get_release
       url: "https://dl.test/pkg.zip",
     });
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     await new Promise<void>((resolve) => api.close(() => resolve()));
   }
 });
@@ -293,14 +278,10 @@ test("remote picker resources cache hashed JS/CSS assets and composed HTML acros
     return new Response("not found", { status: 404 });
   });
 
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: origin,
     token: "test-token",
   });
-  const client = new Client({ name: "picker-cache-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     const first = await client.readResource({ uri: SCREENSHOT_PICKER_URI });
     const second = await client.readResource({ uri: SCREENSHOT_PICKER_URI });
@@ -311,8 +292,7 @@ test("remote picker resources cache hashed JS/CSS assets and composed HTML acros
       (second.contents[0] as { text: string }).text,
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     clearPickerResourceCache();
   }
 });

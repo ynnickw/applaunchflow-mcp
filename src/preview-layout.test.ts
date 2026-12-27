@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 const projectId = "00000000-0000-4000-8000-000000000001";
 const layout = {
   template: "draft",
@@ -46,13 +45,10 @@ test("draft previews and review aliases return only server JPEGs without a clien
       });
     },
   );
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.test",
     token: "synthetic",
   });
-  const client = new Client({ name: "local-draft", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
   try {
     const preview = (screens: number[]) =>
       client.callTool({
@@ -71,8 +67,7 @@ test("draft previews and review aliases return only server JPEGs without a clien
       assert.doesNotMatch(JSON.stringify(r), /dawn.jpg|readReceipt/);
     }
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
@@ -110,13 +105,10 @@ test("one widget tool handles saved variants and rejects obsolete render options
       });
     },
   );
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl: "https://dashboard.test", token: "synthetic" },
     { hosted: true },
   );
-  const client = new Client({ name: "widget", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
   try {
     const tools = (await client.listTools()).tools;
     const tool = tools.find((t) => t.name === "preview_layout")!;
@@ -158,8 +150,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal((await preview({ variantId })).isError, true);
     assert.equal(calls.length, 3);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
@@ -185,13 +176,10 @@ test("widgetless preview uses only a one-use link on the configured dashboard", 
       });
     },
   );
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.test",
     token: "synthetic",
   });
-  const client = new Client({ name: "local-browser", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
   try {
     const call = (review = false) =>
       client.callTool({
@@ -212,8 +200,7 @@ test("widgetless preview uses only a one-use link on the configured dashboard", 
     );
     assert.equal((await call()).isError, true);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
@@ -242,13 +229,10 @@ test("visual review returns a server image and text checks skip rendering", asyn
       });
     },
   );
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl: "https://dashboard.test", token: "synthetic" },
     { hosted: true },
   );
-  const client = new Client({ name: "visual-review", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
   try {
     const run = (visual = true) =>
       client.callTool({
@@ -274,8 +258,7 @@ test("visual review returns a server image and text checks skip rendering", asyn
     );
     assert.equal(missing._meta?.layoutResult, undefined);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
@@ -300,13 +283,10 @@ test("server inspection returns JPEG content and a gallery and resumes without c
       });
     },
   );
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.test",
     token: "fixture",
   });
-  const client = new Client({ name: "inspect", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
   const name = "preview_screenshot_set";
   try {
     const tool = (await client.listTools()).tools.find((x) => x.name === name)!;
@@ -340,8 +320,7 @@ test("server inspection returns JPEG content and a gallery and resumes without c
       { projectId, previewId, clientPreview: true, serverPreview: true },
     ]);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });
 
@@ -365,13 +344,10 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
     clock += 20000;
     return Response.json(replies.shift());
   });
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: "https://dashboard.test",
     token: "fixture",
   });
-  const client = new Client({ name: "inspect", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
   const name = "preview_screenshot_set";
   try {
     const result = await client.callTool({
@@ -395,7 +371,6 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
     }
     assert.equal(replies.length, 0);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

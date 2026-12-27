@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { ASSET_LIST_URI } from "./tools/assets.js";
 import { toolErrorCategory } from "./telemetry.js";
 
@@ -104,23 +106,8 @@ test("folder uploads validate scope first and report uploaded paths when assignm
     await close();
   }
 });
-async function connect(token = "user-a", hosted = false) {
-  const server = createAppLaunchFlowServer(
-    { baseUrl: origin, token },
-    { hosted },
-  );
-  const client = new Client({ name: "assets-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
-  return {
-    client,
-    close: async () => {
-      await client.close();
-      await server.close();
-    },
-  };
-}
+const connect = (token = "user-a", hosted = false) =>
+  connectTestClient({ baseUrl: origin, token }, { hosted });
 
 test("hosted upload schemas omit local paths while local schemas retain them", async () => {
   for (const hosted of [false, true]) {
@@ -300,6 +287,49 @@ test("upload_asset supports image/media/font categories and rejects wrong media 
     assert.equal(requests.at(-2)?.body?.deviceType, "tablet");
   } finally {
     await close();
+  }
+});
+
+test("folder sources that cannot upload as asked are rejected before any write", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("unexpected request");
+  });
+  const folder = await mkdtemp(join(tmpdir(), "applaunchflow-assets-"));
+  const { client, close } = await connect();
+  const uploadScreenshots = (args: Record<string, unknown>) =>
+    client.callTool({
+      name: "upload_screenshots",
+      arguments: { projectId, deviceType: "mobile", platform: "ios", ...args },
+    });
+  const uploadAsset = () =>
+    client.callTool({
+      name: "upload_asset",
+      arguments: { projectId, fileType: "illustration", source: { path: folder } },
+    });
+  try {
+    await writeFile(join(folder, "photo.heic"), "x");
+    for (const result of [
+      await uploadScreenshots({ sources: [{ path: folder }] }),
+      await uploadAsset(),
+    ]) {
+      assert.equal(result.isError, true);
+      assert.match(JSON.stringify(result.content), /contains no PNG/);
+    }
+    await writeFile(join(folder, "a.png"), "a");
+    await writeFile(join(folder, "b.png"), "b");
+    const collapsed = await uploadScreenshots({
+      overwrite: true,
+      sources: [{ path: folder, filename: "home.png" }],
+    });
+    assert.equal(collapsed.isError, true);
+    assert.match(JSON.stringify(collapsed.content), /filename would overwrite/);
+    const many = await uploadAsset();
+    assert.equal(many.isError, true);
+    assert.match(JSON.stringify(many.content), /contains 2 images/);
+    assert.equal(fetchMock.mock.callCount(), 0);
+  } finally {
+    await close();
+    await rm(folder, { recursive: true, force: true });
   }
 });
 

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 
 test("store tools guide setup, scope external changes and retry the same approval", async (t) => {
   const projectId = crypto.randomUUID();
@@ -28,18 +27,11 @@ test("store tools guide setup, scope external changes and retry the same approva
     assert.deepEqual(body, { approvalId, token: "sealed", confirmed: true });
     return envelope({ state: "rendering" });
   });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl, token: "fixture" },
     { hosted: true },
   );
-  const client = new Client({ name: "store-test", version: "1" });
-  await server.connect(b);
-  await client.connect(a);
-  t.after(async () => {
-    await client.close();
-    await server.close();
-  });
+  t.after(close);
   const { tools } = await client.listTools();
   const scopes = (name: string) =>
     (

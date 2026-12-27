@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { listPublicTemplateIds } from "../catalog.js";
 import { buildTemplateGalleryUrl } from "../template-previews.js";
-import { openUrl, fail, ok, startProgressHeartbeat } from "./utils.js";
+import { fail, ok, startProgressHeartbeat } from "./utils.js";
 import { upstreamSignal } from "../request-context.js";
 import { registerScreenshotComposition } from "./screenshot-composition.js";
 import { registerScreenshotExtraTools } from "./screenshot-extras.js";
@@ -128,17 +128,14 @@ export function registerScreenshotTools(
           ),
       }),
     },
-    async (
-      {
-        generationId,
-        catalogKey,
-        templateId,
-        deviceType = "phone",
-        formatId,
-        paletteMode = "v1",
-      },
-      ctx,
-    ) => {
+    async ({
+      generationId,
+      catalogKey,
+      templateId,
+      deviceType = "phone",
+      formatId,
+      paletteMode = "v1",
+    }) => {
       try {
         if (formatId) {
           if (deviceType !== "phone")
@@ -163,12 +160,6 @@ export function registerScreenshotTools(
           editorParams.set("language", result.detectedLanguage);
         }
         const editorUrl = `${client.credentials.baseUrl}/editor?${editorParams.toString()}`;
-        await openUrl(
-          server,
-          editorUrl,
-          "Opening the selected personalized screenshot style in the editor.",
-          { signal: ctx.mcpReq.signal },
-        );
         return {
           content: [
             {

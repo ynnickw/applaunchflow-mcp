@@ -80,11 +80,7 @@ export async function syncClaudeCatalogs({ check = false } = {}) {
           ? "# " + entry.name + " tools"
           : source
           .slice(0, source.indexOf("\n## "))
-          .trimEnd()
-          .replace(
-            /npm run sync:plugin-skills/g,
-            "npm run sync:claude-catalogs",
-          );
+          .trimEnd();
         const expected = `${header}\n\n${sections.join("\n")}`;
         if (check)
           assert.equal(

@@ -12,36 +12,37 @@ const DEPLOYABLE_PATHS = [
   /^package(?:-lock)?\.json$/,
   /^railway\.json$/,
   /^server\.json$/,
-  /^tsconfig\.json$/,
+  /^tsconfig(?:\.build)?\.json$/,
 ];
 
 export function isDeployablePath(path) {
   return DEPLOYABLE_PATHS.some((pattern) => pattern.test(path));
 }
 
+export const MANIFEST_PATHS = [
+  "package.json",
+  "package-lock.json",
+  "server.json",
+  "plugin.json",
+  "gemini-extension.json",
+  ".claude-plugin/plugin.json",
+  ".cursor-plugin/plugin.json",
+  "plugins/antigravity/plugin.json",
+];
+
 export function validateReleaseState({
-  packageVersion,
-  lockVersion,
-  lockRootVersion,
-  serverVersion,
-  pluginVersion,
-  cursorPluginVersion,
+  versions,
   previousVersion,
   changedPaths,
 }) {
-  const versions = new Set([
-    packageVersion,
-    lockVersion,
-    lockRootVersion,
-    serverVersion,
-    pluginVersion,
-    cursorPluginVersion,
-  ]);
-  if (versions.size !== 1) {
+  if (new Set(Object.values(versions)).size !== 1) {
     throw new Error(
-      `Release versions must match: package=${packageVersion}, lock=${lockVersion}, lock-root=${lockRootVersion}, server=${serverVersion}, claude-plugin=${pluginVersion}, cursor-plugin=${cursorPluginVersion}`,
+      `Release versions must match: ${Object.entries(versions)
+        .map(([path, version]) => `${path}=${version}`)
+        .join(", ")}`,
     );
   }
+  const packageVersion = versions["package.json"];
 
   const deployableChanges = changedPaths.filter(isDeployablePath);
   if (
@@ -76,11 +77,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(2);
   }
 
-  const packageJson = readJson("package.json");
-  const packageLock = readJson("package-lock.json");
-  const serverJson = readJson("server.json");
-  const pluginJson = readJson(".claude-plugin/plugin.json");
-  const cursorPluginJson = readJson(".cursor-plugin/plugin.json");
   const previousPackage = JSON.parse(git("show", `${base}:package.json`));
   const changedPaths = git("diff", "--name-only", base, head)
     .split("\n")
@@ -88,12 +84,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 
   try {
     const result = validateReleaseState({
-      packageVersion: packageJson.version,
-      lockVersion: packageLock.version,
-      lockRootVersion: packageLock.packages?.[""]?.version,
-      serverVersion: serverJson.version,
-      pluginVersion: pluginJson.version,
-      cursorPluginVersion: cursorPluginJson.version,
+      versions: {
+        ...Object.fromEntries(
+          MANIFEST_PATHS.map((path) => [path, readJson(path).version]),
+        ),
+        "package-lock.json root":
+          readJson("package-lock.json").packages?.[""]?.version,
+      },
       previousVersion: previousPackage.version,
       changedPaths,
     });

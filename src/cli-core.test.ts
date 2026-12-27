@@ -3,17 +3,13 @@ import test from "node:test";
 import {
   APPLAUNCHFLOW_MCP_NAME,
   APPLAUNCHFLOW_MCP_URL,
-  claudeAddArgs,
-  claudeDisconnectArgs,
-  claudeLoginArgs,
-  claudeStatusArgs,
   codexAddArgs,
-  codexDisconnectArgs,
   codexInspectArgs,
-  codexLoginArgs,
-  codexStatusArgs,
   isHostedClaudeConfig,
   isHostedCodexConfig,
+  mcpDisconnectArgs,
+  mcpLoginArgs,
+  mcpStatusArgs,
 } from "./cli-core.js";
 
 test("Codex convenience commands use the hosted OAuth connector", () => {
@@ -24,33 +20,15 @@ test("Codex convenience commands use the hosted OAuth connector", () => {
     "--url",
     APPLAUNCHFLOW_MCP_URL,
   ]);
-  assert.deepEqual(codexLoginArgs(), ["mcp", "login", "applaunchflow"]);
-  assert.deepEqual(codexStatusArgs(), ["mcp", "get", "applaunchflow"]);
+  assert.deepEqual(mcpLoginArgs(), ["mcp", "login", "applaunchflow"]);
+  assert.deepEqual(mcpStatusArgs(), ["mcp", "get", "applaunchflow"]);
   assert.deepEqual(codexInspectArgs(), [
     "mcp",
     "get",
     "applaunchflow",
     "--json",
   ]);
-  assert.deepEqual(codexDisconnectArgs(), [
-    "mcp",
-    "remove",
-    "applaunchflow",
-  ]);
-});
-
-test("Claude Code convenience commands use the hosted OAuth connector", () => {
-  assert.deepEqual(claudeAddArgs(), [
-    "mcp",
-    "add",
-    "--transport",
-    "http",
-    APPLAUNCHFLOW_MCP_NAME,
-    APPLAUNCHFLOW_MCP_URL,
-  ]);
-  assert.deepEqual(claudeLoginArgs(), ["mcp", "login", "applaunchflow"]);
-  assert.deepEqual(claudeStatusArgs(), ["mcp", "get", "applaunchflow"]);
-  assert.deepEqual(claudeDisconnectArgs(), [
+  assert.deepEqual(mcpDisconnectArgs(), [
     "mcp",
     "remove",
     "applaunchflow",

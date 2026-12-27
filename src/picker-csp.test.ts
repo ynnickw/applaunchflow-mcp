@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { SCREENSHOT_PICKER_URI } from "./ui/screenshot-picker.js";
 import { SOCIAL_GRAPHICS_PICKER_URI } from "./ui/social-graphics-picker.js";
 import { PROMO_VIDEO_PICKER_URI } from "./ui/promo-video-picker.js";
@@ -24,14 +23,10 @@ test("all picker CSPs allow production Storage in ChatGPT and MCP Apps", async (
       },
     );
   });
-  const server = createAppLaunchFlowServer({
+  const { client, close } = await connectTestClient({
     baseUrl: origin,
     token: "test-token",
   });
-  const client = new Client({ name: "picker-csp-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     for (const uri of [
       SCREENSHOT_PICKER_URI,
@@ -67,7 +62,6 @@ test("all picker CSPs allow production Storage in ChatGPT and MCP Apps", async (
       assert.deepEqual(meta["openai/widgetCSP"].connect_domains, expected, uri);
     }
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

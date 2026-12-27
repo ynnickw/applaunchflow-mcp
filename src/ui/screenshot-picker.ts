@@ -57,17 +57,7 @@ export async function createScreenshotPickerResult(
     applySelection: true,
   });
   return {
-    content: [
-      {
-        type: "text" as const,
-        text: `Choose a style in the inline picker. If it is not displayed, open: ${galleryUrl}`,
-      },
-    ],
-    structuredContent: {
-      success: true,
-      data: { generationId, catalogKey, deviceType, templateIds, galleryUrl },
-      message: "Screenshot picker ready",
-    },
+    templateIds,
     _meta: {
       picker: packCatalogPayload({
         generationId,

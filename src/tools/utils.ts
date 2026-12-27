@@ -1,67 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/server";
-import type {
-  RequestOptions,
-  ServerContext,
-} from "@modelcontextprotocol/server";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import type { ServerContext } from "@modelcontextprotocol/server";
 import { AppLaunchFlowApiError } from "../client/api.js";
 import { requestErrorCategory } from "../request-context.js";
 import { ToolInputError } from "../telemetry.js";
 import { limitRecovery, type ExportTarget } from "./limit-recovery.js";
-
-// EXTERNAL(mcp-sdk): Bypass the SDK elicitation.url capability gate via protocol request() so clients that support URL elicitations at the protocol level still receive them.
-type ProtocolRequester = {
-  request(
-    payload: {
-      method: "elicitation/create";
-      params: {
-        mode: "url";
-        elicitationId: string;
-        message: string;
-        url: string;
-      };
-    },
-    options?: RequestOptions,
-  ): ReturnType<McpServer["server"]["elicitInput"]>;
-};
-
-export async function elicitUrl(
-  server: McpServer,
-  params: {
-    mode: "url";
-    elicitationId: string;
-    message: string;
-    url: string;
-  },
-  options?: RequestOptions,
-) {
-  const proto = server.server as unknown as ProtocolRequester;
-  return proto.request({ method: "elicitation/create", params }, options);
-}
-
-export async function openUrl(
-  server: McpServer,
-  url: string,
-  message: string,
-  options?: RequestOptions,
-): Promise<boolean> {
-  if (hostedMcpEnabled()) return false;
-  try {
-    const result = await elicitUrl(
-      server,
-      {
-        mode: "url",
-        elicitationId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        message,
-        url,
-      },
-      options,
-    );
-    return result.action === "accept";
-  } catch {
-    return false;
-  }
-}
 
 const ignoreKeepaliveError = () => {};
 
@@ -87,34 +29,9 @@ export function startProgressHeartbeat(
 
   send();
   const interval = setInterval(send, intervalMs);
-  if (typeof interval.unref === "function") {
-    interval.unref();
-  }
+  interval.unref();
 
   return () => clearInterval(interval);
-}
-
-export interface ReadReceiptStore {
-  record(args: { generationId: string; variantId?: string }): void;
-  has(args: { generationId: string; variantId?: string }): boolean;
-  consume(args: { generationId: string; variantId?: string }): void;
-}
-
-export function createReadReceiptStore(): ReadReceiptStore {
-  const receipts = new Set<string>();
-  const keyFor = (args: { generationId: string; variantId?: string }) =>
-    [args.generationId, args.variantId || "active"].join("::");
-  return {
-    record(args) {
-      receipts.add(keyFor(args));
-    },
-    has(args) {
-      return receipts.has(keyFor(args));
-    },
-    consume(args) {
-      receipts.delete(keyFor(args));
-    },
-  };
 }
 
 export type TemplateIdFilterResult =
@@ -166,14 +83,25 @@ export function resolveRequestedTemplateIds(params: {
 }
 
 const READ_RECEIPT_TTL_MS = 10 * 60 * 1000;
+const consumedReadReceipts = new Map<string, number>();
+
+export function consumeHostedReadReceipt(
+  receipt: string | undefined,
+  now = Date.now(),
+): void {
+  for (const [used, expiresAt] of consumedReadReceipts)
+    if (expiresAt < now) consumedReadReceipts.delete(used);
+  if (receipt) consumedReadReceipts.set(receipt, now + READ_RECEIPT_TTL_MS);
+}
 
 export function createHostedReadReceipt(
   target: string,
   bearerToken: string,
   now = Date.now(),
+  revision?: string | null,
 ): string {
   const payload = Buffer.from(
-    JSON.stringify({ target, issuedAt: now }),
+    JSON.stringify({ target, issuedAt: now, nonce: randomUUID(), revision }),
   ).toString("base64url");
   const signature = createHmac("sha256", bearerToken)
     .update(payload)
@@ -181,13 +109,22 @@ export function createHostedReadReceipt(
   return `${payload}.${signature}`;
 }
 
+export function hostedReadReceiptRevision(
+  receipt: string,
+): { expectedRevision?: string } {
+  const { revision } = JSON.parse(
+    Buffer.from(receipt.split(".")[0], "base64url").toString("utf8"),
+  ) as { revision?: string | null };
+  return revision ? { expectedRevision: revision } : {};
+}
+
 export function verifyHostedReadReceipt(
   receipt: string | undefined,
   target: string,
   bearerToken: string,
   now = Date.now(),
-): boolean {
-  if (!receipt) return false;
+): receipt is string {
+  if (!receipt || consumedReadReceipts.has(receipt)) return false;
   const [payload, signature, extra] = receipt.split(".");
   if (!payload || !signature || extra) return false;
 

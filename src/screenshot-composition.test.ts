@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { compositionSchema } from "./tools/screenshot-composition.js";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
@@ -10,17 +9,11 @@ const variantId = "00000000-0000-4000-8000-000000000002";
 const name = "compose_screenshot_layout";
 
 async function connect(t: test.TestContext, hosted = true) {
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl: "https://dashboard.test", token: "synthetic" },
     { hosted },
   );
-  const client = new Client({ name: "composition", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([client.connect(a), server.connect(b)]);
-  t.after(async () => {
-    await client.close();
-    await server.close();
-  });
+  t.after(close);
   const call = (tool: string, args: Record<string, unknown>) =>
     client.callTool({ name: tool, arguments: args });
   const data = async (tool: string, args: Record<string, unknown>) => {

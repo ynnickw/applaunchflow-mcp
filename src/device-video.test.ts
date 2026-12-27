@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 
 const baseUrl = "https://dashboard.example";
 const projectId = "3c22fb9b-979f-4e9c-941a-78fe5324c424";
@@ -124,13 +123,10 @@ test("hosted MCP drives device-only creation, preview and transparent export thr
     }
   });
 
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl, token: "test-token" },
     { hosted: true },
   );
-  const client = new Client({ name: "device-video-test", version: "1" });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  await Promise.all([server.connect(a), client.connect(b)]);
   try {
     const names = (await client.listTools()).tools.map(({ name }) => name);
     assert.ok(!names.some((name) => name.includes("mockup")));
@@ -206,7 +202,6 @@ test("hosted MCP drives device-only creation, preview and transparent export thr
     }
     assert.equal(requests.length, before);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

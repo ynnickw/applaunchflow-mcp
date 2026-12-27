@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 
 test("review snapshots expose an app-only upload and return image content to the model", async (t) => {
   const projectId = "00000000-0000-4000-8000-000000000001";
@@ -30,14 +29,10 @@ test("review snapshots expose an app-only upload and return image content to the
       return Response.json({ png: "iVBORw0KGgo=", mimeType: "image/png" });
     },
   );
-  const server = createAppLaunchFlowServer(
+  const { client, close } = await connectTestClient(
     { baseUrl: "https://dashboard.applaunchflow.com", token: "snapshot-user" },
     { hosted: true },
   );
-  const client = new Client({ name: "snapshot-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
   try {
     const { tools } = await client.listTools();
     const upload = tools.find((tool) => tool.name === "store_review_snapshot")!;
@@ -114,7 +109,6 @@ test("review snapshots expose an app-only upload and return image content to the
     assert.equal(failed.isError, true);
     assert.doesNotMatch(JSON.stringify(failed), /private diagnostic/);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 });

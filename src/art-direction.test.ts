@@ -167,6 +167,20 @@ test("creative guidance distinguishes background roles and offers optional measu
   }
 });
 
+test("an inline headline size with a px suffix counts as the headline size", () => {
+  const headline = text("Track biomarkers", 48, 200);
+  const small = () =>
+    reviewLayout(
+      { canvasWidth: 1290, canvasHeight: 2796, screens: [screen(0, { texts: [headline] })] },
+      { brand: [], status: [] },
+    ).findings.some((f) => f.code === "small-headline");
+  assert.equal(small(), true);
+  Object.assign(headline.richContent.content[0].content[0], {
+    marks: [{ type: "textStyle", attrs: { fontSize: "120px" } }],
+  });
+  assert.equal(small(), false);
+});
+
 test("full-width artwork behind the UI gets one optional suggestion, never an automatic change", () => {
   const art = { width: 1320, position: { x: 660, y: 1434 }, zIndex: 1 };
   const layout = {

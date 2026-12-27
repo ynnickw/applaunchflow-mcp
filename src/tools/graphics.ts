@@ -14,16 +14,15 @@ import type { AppLaunchFlowClient } from "../client/api.js";
 import { listPublicTemplateIds } from "../catalog.js";
 import {
   buildSocialTemplateGalleryUrl,
-  decorateSocialTemplatePayload,
   SOCIAL_FORMATS,
   type SocialFormat,
 } from "../social-template-previews.js";
 import {
+  consumeHostedReadReceipt,
   createHostedReadReceipt,
+  hostedReadReceiptRevision,
   fail,
-  hostedMcpEnabled,
   ok,
-  openUrl,
   resolveRequestedTemplateIds,
   startProgressHeartbeat,
   verifyHostedReadReceipt,
@@ -60,8 +59,6 @@ type SocialTemplateCatalogPayload = {
     id: string;
     name: string;
     description?: string | null;
-    previewUrls: Record<SocialFormat, string>;
-    previewResourceUris: Record<SocialFormat, string>;
     formats?: Array<{
       id: SocialFormat;
       label: string;
@@ -218,16 +215,13 @@ export function registerGraphicsTools(
           ),
       }),
     },
-    async (
-      {
-        generationId,
-        catalogKey,
-        templateId,
-        primaryFormat = "og",
-        paletteMode = "v1",
-      },
-      ctx,
-    ) => {
+    async ({
+      generationId,
+      catalogKey,
+      templateId,
+      primaryFormat = "og",
+      paletteMode = "v1",
+    }) => {
       try {
         const result = await client.applyGraphicsTemplate({
           generationId,
@@ -241,12 +235,6 @@ export function registerGraphicsTools(
           variantId: result.variantId,
           format: primaryFormat,
         });
-        await openUrl(
-          server,
-          editorUrl,
-          "Opening the selected personalized social graphics style in the editor.",
-          { signal: ctx.mcpReq.signal },
-        );
         return {
           content: [
             {
@@ -320,17 +308,14 @@ export function registerGraphicsTools(
       }),
       _meta: pickerToolMeta(SOCIAL_GRAPHICS_PICKER_URI),
     },
-    async (
-      {
-        format = "og",
-        templateIds,
-        selectedTemplateId,
-        title,
-        generationId,
-        catalogKey,
-      },
-      ctx,
-    ) => {
+    async ({
+      format = "og",
+      templateIds,
+      selectedTemplateId,
+      title,
+      generationId,
+      catalogKey,
+    }) => {
       try {
         if (Boolean(generationId) !== Boolean(catalogKey)) {
           return fail(
@@ -339,10 +324,8 @@ export function registerGraphicsTools(
             ),
           );
         }
-        const payload = decorateSocialTemplatePayload(
-          await client.listSocialTemplates(),
-          client.credentials.baseUrl,
-        ) as SocialTemplateCatalogPayload;
+        const payload: SocialTemplateCatalogPayload =
+          await client.listSocialTemplates();
         const availableIds = new Set(payload.templates.map((t) => t.id));
         const resolved = resolveRequestedTemplateIds({
           requestedIds: templateIds,
@@ -414,14 +397,6 @@ export function registerGraphicsTools(
                 title,
               })
             : undefined;
-        const opened = await openUrl(
-          server,
-          galleryUrl,
-          generationId && catalogKey
-            ? "Choose a personalized social-graphics style, then create the new variant in the editor."
-            : "Browse social-graphics styles in AppLaunchFlow.",
-          { signal: ctx.mcpReq.signal },
-        );
         return {
           _meta: pickerResult?._meta || {
             socialGraphicsPicker: { mode: "discovery", galleryUrl },
@@ -430,11 +405,9 @@ export function registerGraphicsTools(
             {
               type: "text" as const,
               text: [
-                opened
-                  ? "Opened the social template gallery in the browser."
-                  : pickerResult
-                    ? "Choose a social graphics style in the picker."
-                    : "Browse social graphics styles in the gallery.",
+                pickerResult
+                  ? "Choose a social graphics style in the picker."
+                  : "Browse social graphics styles in the gallery.",
                 `Social template gallery URL: ${galleryUrl}`,
                 generationId && catalogKey
                   ? "The gallery shows the personalized renders. Confirming a style creates the variant across all supported formats and opens the graphics editor directly."
@@ -456,11 +429,11 @@ export function registerGraphicsTools(
               userFacingUrl: galleryUrl,
               format,
               templateIds:
-                pickerResult?.structuredContent.data.templateIds ??
+                pickerResult?.templateIds ??
                 filteredTemplateIds,
               templates: templateSummaries,
               formats,
-              browserOpened: opened,
+              browserOpened: false,
               personalized: Boolean(generationId && catalogKey),
             },
             message: "Prepared social template gallery",
@@ -472,7 +445,6 @@ export function registerGraphicsTools(
     },
   );
 
-  const graphicsReadReceipts = new Set<string>();
   const graphicsReceiptKey = (args: {
     generationId: string;
     variantId?: string;
@@ -519,9 +491,7 @@ export function registerGraphicsTools(
                 "Fetched social graphics.",
                 `Editor URL: ${editorUrl}`,
                 "Use get_graphics_format before a direct one-format edit.",
-              ]
-                .filter(Boolean)
-                .join("\n"),
+              ].join("\n"),
             },
           ],
           structuredContent: {
@@ -565,7 +535,7 @@ export function registerGraphicsTools(
         const review = "review" in args && args.review;
         const browserPreview = "browserPreview" in args && args.browserPreview;
         try {
-          const { browserPreview: link, ...result } =
+          const { browserPreview: link, revision, ...result } =
             await client.getGraphicsFormat(
               generationId,
               format,
@@ -591,10 +561,12 @@ export function registerGraphicsTools(
             language,
             format,
           });
-          graphicsReadReceipts.add(receiptKey);
-          const readReceipt = hostedMcpEnabled()
-            ? createHostedReadReceipt(receiptKey, client.credentials.token)
-            : undefined;
+          const readReceipt = createHostedReadReceipt(
+            receiptKey,
+            client.credentials.token,
+            undefined,
+            revision,
+          );
           const metadata =
             visual &&
             graphicsResultMetadata(
@@ -602,7 +574,6 @@ export function registerGraphicsTools(
               generationId,
               [format],
               editorUrl,
-              "current",
             );
 
           if (visual && !metadata)
@@ -730,14 +701,13 @@ export function registerGraphicsTools(
           format: args.format,
         });
 
-        const hasReceipt = hostedMcpEnabled()
-          ? verifyHostedReadReceipt(
-              args.readReceipt,
-              receiptKey,
-              client.credentials.token,
-            )
-          : graphicsReadReceipts.has(receiptKey);
-        if (!hasReceipt) {
+        if (
+          !verifyHostedReadReceipt(
+            args.readReceipt,
+            receiptKey,
+            client.credentials.token,
+          )
+        ) {
           return fail(
             new ToolInputError(
               "READ_BEFORE_EDIT_REQUIRED",
@@ -746,9 +716,12 @@ export function registerGraphicsTools(
           );
         }
 
-        const { readReceipt: _readReceipt, ...saveArgs } = args;
-        const result = await client.saveGraphicsFormat(saveArgs);
-        graphicsReadReceipts.delete(receiptKey);
+        const { readReceipt, ...saveArgs } = args;
+        const result = await client.saveGraphicsFormat({
+          ...saveArgs,
+          ...hostedReadReceiptRevision(readReceipt),
+        });
+        consumeHostedReadReceipt(readReceipt);
 
         const editorUrl = buildGraphicsEditorUrl(client, {
           generationId: args.generationId,
@@ -915,13 +888,11 @@ export function registerGraphicsTools(
           language: args.language,
         });
         const { graphics: _graphics, ...summary } = result;
-        return {
-          ...ok(
-            { ...summary, editorUrl },
-            `Updated ${updatedFormats.length} social format(s): ${updatedFormats.join(", ")}. ` +
-              "Use preview_graphics for the final design.",
-          ),
-        };
+        return ok(
+          { ...summary, editorUrl },
+          `Updated ${updatedFormats.length} social format(s): ${updatedFormats.join(", ")}. ` +
+            "Use preview_graphics for the final design.",
+        );
       } catch (error) {
         return fail(error);
       }
@@ -1001,6 +972,7 @@ export function registerGraphicsTools(
         const rendered: Array<any> = result.graphics ?? [];
         const images: Array<{ type: "image"; data: string; mimeType: string }> =
           [];
+        const missing: string[] = [];
         for (const graphic of rendered.slice(0, MAX_INLINE_PREVIEWS)) {
           try {
             const bytes = await client.fetchArtifactBytes(graphic.preview.url);
@@ -1010,7 +982,7 @@ export function registerGraphicsTools(
               mimeType: "image/jpeg",
             });
           } catch {
-            continue;
+            missing.push(graphic.preview.url);
           }
         }
         const lines = [
@@ -1030,6 +1002,11 @@ export function registerGraphicsTools(
           ...(rendered.length > MAX_INLINE_PREVIEWS
             ? [
                 `Only the first ${MAX_INLINE_PREVIEWS} previews are inline; open the other preview URLs if needed.`,
+              ]
+            : []),
+          ...(missing.length
+            ? [
+                `${missing.length} preview image(s) could not be attached. Open these preview URLs before describing them: ${missing.join(" ")}`,
               ]
             : []),
         ];

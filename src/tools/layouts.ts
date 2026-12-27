@@ -15,7 +15,6 @@ import {
 import {
   createHostedReadReceipt,
   fail,
-  hostedMcpEnabled,
   ok,
   verifyHostedReadReceipt,
 } from "./utils.js";
@@ -39,7 +38,6 @@ export function registerLayoutTools(
     assetPrefix: "layout-result",
     description: "Client-rendered saved screenshot or social graphics edit",
   });
-  const layoutReadReceipts = new Map<string, number>();
 
   function buildReadReceiptKey(args: {
     generationId: string;
@@ -130,7 +128,7 @@ export function registerLayoutTools(
           ),
       }),
     },
-    async ({ generationId, language, variantId, sign, widget, previewLayout, previewScreens, devices }, ctx) => {
+    async ({ generationId, language, variantId, sign, previewLayout, previewScreens, devices }) => {
       try {
         const focus = previewLayout ?? (previewScreens ? "mobile" : undefined);
         if (focus && !language) throw new ToolInputError("INVALID_TOOL_INPUT", "Provide a language for a focused preview.");
@@ -178,13 +176,10 @@ export function registerLayoutTools(
             language,
             variantId,
           });
-          layoutReadReceipts.set(receiptKey, Date.now());
-          if (hostedMcpEnabled()) {
-            readReceipt = createHostedReadReceipt(
-              receiptKey,
-              client.credentials.token,
-            );
-          }
+          readReceipt = createHostedReadReceipt(
+            receiptKey,
+            client.credentials.token,
+          );
         }
 
         const data = {
@@ -267,7 +262,7 @@ export function registerLayoutTools(
           ),
       }),
     },
-    async (args, ctx) => {
+    async (args) => {
       try {
         const expand = async (value: Record<string, any>, device?: "phone" | "tablet" | "desktop", formatId?: typeof phoneFormatIds[number]) => {
           if (!("composition" in value)) return value;
@@ -288,7 +283,6 @@ export function registerLayoutTools(
           if (value) args.formatLayouts![id] = await expand(value, undefined, id);
         }
         const saved = await client.saveLayout(args);
-        layoutReadReceipts.delete(buildReadReceiptKey(args));
         const resolvedVariantId =
           saved?.translation?.variant_id ?? args.variantId;
         const editorUrl = buildEditorUrl({
@@ -357,7 +351,7 @@ export function registerLayoutTools(
           ),
       }),
     },
-    async (args, ctx) => {
+    async (args) => {
       try {
         const receiptKey = buildReadReceiptKey({
           generationId: args.generationId,
@@ -365,14 +359,13 @@ export function registerLayoutTools(
           variantId: args.variantId,
         });
 
-        const hasReceipt = hostedMcpEnabled()
-          ? verifyHostedReadReceipt(
-              args.readReceipt,
-              receiptKey,
-              client.credentials.token,
-            )
-          : layoutReadReceipts.has(receiptKey);
-        if (!hasReceipt) {
+        if (
+          !verifyHostedReadReceipt(
+            args.readReceipt,
+            receiptKey,
+            client.credentials.token,
+          )
+        ) {
           return fail(
             new ToolInputError(
               "READ_BEFORE_EDIT_REQUIRED",
@@ -396,26 +389,19 @@ export function registerLayoutTools(
               "INVALID_TOOL_INPUT",
               "Bulk reset requires a single formatId, variantId, distinct languages, atomic false and no operations.",
             );
-          const keys = args.resetAlso.map((row) => {
-            const key = buildReadReceiptKey({
-              ...args,
-              language: row.language,
-            });
+          for (const row of args.resetAlso) {
             if (
-              !(hostedMcpEnabled()
-                ? verifyHostedReadReceipt(
-                    row.readReceipt,
-                    key,
-                    client.credentials.token,
-                  )
-                : layoutReadReceipts.has(key))
+              !verifyHostedReadReceipt(
+                row.readReceipt,
+                buildReadReceiptKey({ ...args, language: row.language }),
+                client.credentials.token,
+              )
             )
               throw new ToolInputError(
                 "READ_BEFORE_EDIT_REQUIRED",
                 "Read " + row.language + " with get_layout before resetting.",
               );
-            return key;
-          });
+          }
           const response = await client.transformLayout({
             generationId: args.generationId,
             language: args.language,
@@ -426,8 +412,6 @@ export function registerLayoutTools(
             operations: [],
             resetAlso: languages,
           });
-          for (const key of [receiptKey, ...keys])
-            layoutReadReceipts.delete(key);
           return ok(
             response,
             response.success
@@ -446,7 +430,6 @@ export function registerLayoutTools(
           includeResultPreview: false,
         });
         const { layoutResult: _discardedPreview, ...transformed } = response;
-        layoutReadReceipts.delete(receiptKey);
 
         const editorUrl = buildEditorUrl({
           generationId: args.generationId,

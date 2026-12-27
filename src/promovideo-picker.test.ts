@@ -1,16 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  buildPromoVideoCandidateRequest,
-  buildPromoVideoDashboardUrl,
-} from "./tools/promovideo.js";
-
-test("generate_promo_video requests three transient candidates", () => {
-  assert.deepEqual(
-    buildPromoVideoCandidateRequest({ projectId: "project", message: "fresh" }),
-    { projectId: "project", message: "fresh", candidateCount: 3 },
-  );
-});
+import { buildPromoVideoDashboardUrl } from "./promo-video-urls.js";
 
 test("the MCP opens the dashboard candidate picker instead of a saved variant", () => {
   const url = new URL(

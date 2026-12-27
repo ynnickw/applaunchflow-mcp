@@ -7,11 +7,13 @@ import { pipeline } from "node:stream/promises";
 import {
   AppLaunchFlowClient,
   AppLaunchFlowApiError,
+  sleepWithSignal,
   type McpCredentials,
   type RequestOptions,
 } from "./api.js";
 export {
   AppLaunchFlowApiError,
+  type ApiUsage,
   type RequestOptions,
   type McpCredentials,
 } from "./api.js";
@@ -29,15 +31,6 @@ export type FormatId =
   | "android.phone"
   | "android.tablet7"
   | "android.tablet10";
-export interface ApiUsage {
-  pro: boolean;
-  unlimited: boolean;
-  limit: number;
-  used: number;
-  remaining: number | null;
-  periodStart: string;
-  resetsAt: string;
-}
 export interface RenderInput {
   projectId: string;
   variantId?: string;
@@ -120,23 +113,9 @@ export class AppLaunchFlow extends AppLaunchFlowClient {
           60000,
           Math.max(1000, (error.retryAfter ?? 5) * 1000),
         );
-        await new Promise<void>((resolve, reject) => {
-          signal.throwIfAborted();
-          const abort = () => {
-            clearTimeout(timer);
-            reject(signal.reason);
-          };
-          const timer = setTimeout(() => {
-            signal.removeEventListener("abort", abort);
-            resolve();
-          }, delay);
-          signal.addEventListener("abort", abort, { once: true });
-        });
+        await sleepWithSignal(delay, signal);
       }
     }
-  }
-  getApiUsage() {
-    return this.requestJson<ApiUsage>("/api/v1/account/usage");
   }
   formats() {
     return this.requestJson<{
@@ -221,17 +200,7 @@ export class AppLaunchFlow extends AppLaunchFlowClient {
         throw new Error(
           `Render ${id} ended ${render.status}: ${render.errorCode ?? ""}`,
         );
-      await new Promise<void>((resolve, reject) => {
-        const abort = () => {
-          clearTimeout(timer);
-          reject(combined.reason);
-        };
-        const timer = setTimeout(() => {
-          combined.removeEventListener("abort", abort);
-          resolve();
-        }, intervalMs);
-        combined.addEventListener("abort", abort, { once: true });
-      });
+      await sleepWithSignal(intervalMs, combined);
     }
   }
   async downloadPackage(id: string, path: string) {

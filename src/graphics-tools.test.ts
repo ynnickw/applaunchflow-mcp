@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import type { Client } from "@modelcontextprotocol/client";
+import { connectTestClient } from "./test-client.js";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
 const variantId = "00000000-0000-4000-8000-000000000002";
@@ -26,16 +26,11 @@ async function withServer(
     calls.push(call);
     return respond(call);
   });
-  const server = createAppLaunchFlowServer({ baseUrl: "https://dashboard.applaunchflow.com", token: "test" });
-  const client = new Client({ name: "graphics-tools-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
+  const { client, close } = await connectTestClient({ baseUrl: "https://dashboard.applaunchflow.com", token: "test" });
   try {
     await run(client, calls);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
   }
 }
 
@@ -52,7 +47,7 @@ test("graphics reads are language-scoped, flag derived formats and bind the rece
         arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", review: true },
       });
       assert.equal(read.isError, undefined);
-      const review = (read.structuredContent as any).data.review;
+      const { review, readReceipt } = (read.structuredContent as any).data;
       assert.equal(review.projectId, projectId);
       assert.equal(review.waitForPreview, true);
       assert.equal((read._meta?.layoutResult as any).previewReview.snapshotId, review.snapshotId);
@@ -62,18 +57,19 @@ test("graphics reads are language-scoped, flag derived formats and bind the rece
 
       const otherLanguage = await client.callTool({
         name: "save_graphics_format",
-        arguments: { generationId: projectId, variantId, format: "app_store_header", layout },
+        arguments: { generationId: projectId, variantId, format: "app_store_header", layout, readReceipt },
       });
       assert.equal(otherLanguage.isError, true, "a German read does not unlock a source-language save");
 
       const saved = await client.callTool({
         name: "save_graphics_format",
-        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", layout },
+        arguments: { generationId: projectId, variantId, language: "de", format: "app_store_header", layout, readReceipt },
       });
       assert.equal(saved.isError, undefined);
       const post = calls.find((call) => call.method === "POST")!;
       assert.equal(post.path, "/api/v1/graphics/format");
       assert.equal(post.body.language, "de");
+      assert.equal("expectedRevision" in post.body, false);
     },
   );
 });
@@ -128,10 +124,11 @@ test("transform_graphics posts multi-format operations and returns a summary wit
 
 test("render_graphics returns inline previews and delivery URLs", async (t) => {
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  let previewStatus = 200;
   await withServer(
     t,
     (call) => {
-      if (call.path.startsWith("/preview/")) return new Response(jpeg);
+      if (call.path.startsWith("/preview/")) return new Response(jpeg, { status: previewStatus });
       return Response.json({
         renderId: "00000000-0000-4000-8000-000000000003",
         mode: call.path.endsWith("/export") ? "export" : "preview",
@@ -165,6 +162,19 @@ test("render_graphics returns inline previews and delivery URLs", async (t) => {
       const image = (preview.content as any[]).find((item) => item.type === "image");
       assert.equal(image.mimeType, "image/jpeg");
       assert.equal(image.data, jpeg.toString("base64"));
+      assert.doesNotMatch(JSON.stringify(preview.content), /could not be attached/);
+
+      previewStatus = 500;
+      const unattached = await client.callTool({
+        name: "render_graphics",
+        arguments: { generationId: projectId, formats: ["app_store_header"] },
+      });
+      assert.equal((unattached.content as any[]).length, 1);
+      assert.match(
+        (unattached.content as any[])[0].text,
+        /1 preview image\(s\) could not be attached.*header\.jpg/,
+      );
+      previewStatus = 200;
 
       const exported = await client.callTool({
         name: "render_graphics",
@@ -277,6 +287,36 @@ test("widgetless graphics preview preserves the editing receipt and selected for
       assert.equal(data.readBeforeEditSatisfied, true);
       assert.equal(data.browserPreview, undefined);
       assert.equal(result._meta?.layoutResult, undefined);
+    },
+  );
+});
+
+test("a graphics save sends the revision it read and reports a conflict", async (t) => {
+  let revision = "r1";
+  await withServer(
+    t,
+    (call) => {
+      if (call.method === "GET")
+        return Response.json({ variantId, language: "en", revision, graphics: [{ format: "app_store_header", layout }] });
+      return call.body.expectedRevision === revision
+        ? Response.json({ success: true, variantId })
+        : Response.json({ error: "This graphic changed since it was read.", code: "SAVE_CONFLICT" }, { status: 409 });
+    },
+    async (client, calls) => {
+      const target = { generationId: projectId, variantId, format: "app_store_header" };
+      const save = async (edit = () => {}) => {
+        const read = await client.callTool({ name: "get_graphics_format", arguments: target });
+        const { readReceipt, revision: exposed } = (read.structuredContent as any).data;
+        assert.equal(exposed, undefined);
+        edit();
+        return client.callTool({ name: "save_graphics_format", arguments: { ...target, layout, readReceipt } });
+      };
+      assert.equal((await save()).isError, undefined);
+      assert.equal(calls.at(-1)!.body.expectedRevision, "r1");
+      const stale = await save(() => { revision = "r2"; });
+      assert.equal(stale.isError, true);
+      assert.match(JSON.stringify(stale.content), /changed since it was read/);
+      assert.equal((stale.structuredContent as any).error.code, "SAVE_CONFLICT");
     },
   );
 });

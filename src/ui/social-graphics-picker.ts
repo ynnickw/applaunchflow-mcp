@@ -64,23 +64,7 @@ export async function createSocialGraphicsPickerResult(
     applySelection: true,
   });
   return {
-    content: [
-      {
-        type: "text" as const,
-        text: `Choose a social style in the inline picker. If it is not displayed, open: ${galleryUrl}`,
-      },
-    ],
-    structuredContent: {
-      success: true,
-      data: {
-        generationId,
-        catalogKey,
-        templateIds,
-        primaryFormat,
-        galleryUrl,
-      },
-      message: "Social graphics picker ready",
-    },
+    templateIds,
     _meta: {
       socialGraphicsPicker: packCatalogPayload({
         generationId,

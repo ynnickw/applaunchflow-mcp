@@ -16,7 +16,7 @@ export interface ReviewPalette {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-function isRecord(value: unknown): value is UnknownRecord {
+export function isRecord(value: unknown): value is UnknownRecord {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -80,7 +80,7 @@ function textInfo(node: UnknownRecord): TextInfo {
       words.push(inline.text);
       for (const mark of list(inline.marks)) {
         if (mark.type !== "textStyle" || !isRecord(mark.attrs)) continue;
-        size = Math.max(size, num(Number(mark.attrs.fontSize)));
+        size = Math.max(size, num(parseFloat(String(mark.attrs.fontSize))));
         if (typeof mark.attrs.color === "string" && HEX.test(mark.attrs.color)) color ??= mark.attrs.color;
       }
     }

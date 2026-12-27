@@ -6,10 +6,7 @@ import { registerLayoutTools } from "./tools/layouts.js";
 import { registerScreenshotExtraTools } from "./tools/screenshot-extras.js";
 import { registerStockPhotoTools } from "./tools/stock-photos.js";
 import { registerAssetTools } from "./tools/assets.js";
-import {
-  registerLocalizationTools,
-  SUPPORTED_LANGUAGE_CODES,
-} from "./tools/localization.js";
+import { SUPPORTED_LANGUAGE_CODES } from "./tools/localization.js";
 import { SUPPORTED_DEVICES, TRANSFORM_SCHEMA_RESOURCE } from "./resources/data.js";
 import { TOOL_ANNOTATIONS } from "./tool-metadata.js";
 import contracts from "./resources/editor-contracts.generated.json" with { type: "json" };
@@ -33,6 +30,13 @@ const ctx = { mcpReq: {} };
 const text = (result: { content: Array<{ type: string; text?: string }> }) =>
   result.content.filter((c) => c.type === "text").map((c) => c.text).join("\n");
 
+const layoutReceipt = async (
+  tools: Record<string, { handler: Handler }>,
+  target: Record<string, unknown>,
+) =>
+  (await tools.get_layout.handler(target, {})).structuredContent.data
+    .readReceipt;
+
 test("transform_layout defaults to the phone layout and surfaces server warnings", async () => {
   const bodies: Record<string, unknown>[] = [];
   const tools = handlers(registerLayoutTools, {
@@ -50,21 +54,19 @@ test("transform_layout defaults to the phone layout and surfaces server warnings
       changes: { themeColors: { primary: "#111111" }, backgroundGradient: null },
     },
   ];
-  await tools.get_layout.handler(target, {});
-  const result = await tools.transform_layout.handler({ ...target, operations }, {});
+  const readReceipt = await layoutReceipt(tools, target);
+  const result = await tools.transform_layout.handler({ ...target, operations, readReceipt }, {});
   assert.notEqual(result.isError, true);
   assert.deepEqual(bodies[0].layouts, ["mobile"]);
   assert.match(text(result), /Warnings: phoneId has no visible effect/);
   assert.match(text(result), /preview_layout/);
-  await tools.get_layout.handler(target, {});
   await tools.transform_layout.handler(
-    { ...target, layouts: ["mobile", "tablet"], operations },
+    { ...target, layouts: ["mobile", "tablet"], operations, readReceipt },
     {},
   );
   assert.deepEqual(bodies[1].layouts, ["mobile", "tablet"]);
-  await tools.get_layout.handler(target, {});
   await tools.transform_layout.handler(
-    { ...target, formatId: "ios-6.5", operations },
+    { ...target, formatId: "ios-6.5", operations, readReceipt },
     {},
   );
   assert.equal("layouts" in bodies[2], false);
@@ -234,19 +236,11 @@ test("font uploads register a project font family unless disabled", async () => 
   assert.equal(registered.length, 1);
 });
 
-test("translate_layouts accepts all 51 dashboard languages and is marked destructive", async () => {
+test("translate_layouts accepts all 51 dashboard languages and is marked destructive", () => {
   assert.equal(SUPPORTED_LANGUAGE_CODES.length, 51);
   for (const code of ["bn", "gu", "kn", "ml", "mr", "or", "pa", "sl", "ta", "te", "ur"])
     assert.ok((SUPPORTED_LANGUAGE_CODES as readonly string[]).includes(code), code);
   assert.equal(TOOL_ANNOTATIONS.translate_layouts.destructiveHint, true);
-  const tools = handlers(registerLocalizationTools, {
-    translateLayouts: async (body: unknown) => body,
-  });
-  const result = await tools.translate_layouts.handler(
-    { generationId: project, targetLanguages: ["ta", "ur"] },
-    {},
-  );
-  assert.notEqual(result.isError, true);
 });
 
 test("device and transform resources match the editor contracts", () => {
@@ -282,8 +276,8 @@ test("an Android format edit identifies the saved preview even when private meta
         ...(include ? { layoutResult: { revision: "1", layouts: { mobile: layout } } } : {}),
       }),
     });
-    await tools.get_layout.handler(target, {});
-    const edit = await tools.transform_layout.handler({ ...target, formatId, operations: [
+    const readReceipt = await layoutReceipt(tools, target);
+    const edit = await tools.transform_layout.handler({ ...target, formatId, readReceipt, operations: [
       { type: "update_node", target: {nodeType: "screenshot"}, changes: {"model3D.finish": "pixel-obsidian"} },
     ] }, {});
     assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: [0] });
@@ -308,12 +302,15 @@ test("bulk format reset checks every language receipt before one request", async
     operations: [],
     atomic: false,
     resetAlso: [{ language: "ml" }],
+    readReceipt: await layoutReceipt(tools, target),
   };
-  await tools.get_layout.handler(target, {});
   assert.equal((await tools.transform_layout.handler(reset, {})).isError, true);
   assert.equal(bodies.length, 0);
-  await tools.get_layout.handler({ ...target, language: "ml" }, {});
-  await tools.transform_layout.handler(reset, {});
+  const readReceipt = await layoutReceipt(tools, { ...target, language: "ml" });
+  await tools.transform_layout.handler(
+    { ...reset, resetAlso: [{ language: "ml", readReceipt }] },
+    {},
+  );
   assert.equal(bodies.length, 1);
   assert.deepEqual(bodies[0].resetAlso, ["ml"]);
 });

@@ -15,6 +15,7 @@ import { galleryResult, galleryToolMeta, galleryTools } from "./ui/preview-galle
 import { cursorWidgetResult } from "./widget-result.js";
 import { captureMcpTool } from "./mcp-analytics.js";
 import { toolErrorCategory } from "./telemetry.js";
+import { isRecord } from "./tools/design-review.js";
 
 const readOnly: ToolAnnotations = {
   readOnlyHint: true,
@@ -203,12 +204,7 @@ export function withProjectIdAlias(inputSchema: unknown): {
     .uuid()
     .optional()
     .describe("Alias of generationId (the project id).");
-  const object = inputSchema as z.ZodObject & {
-    safeExtend?: (shape: Record<string, z.ZodType>) => z.ZodObject;
-  };
-  let schema = object.safeExtend
-    ? object.safeExtend({ generationId, projectId })
-    : object.extend({ generationId, projectId });
+  let schema = inputSchema.safeExtend({ generationId, projectId });
   if (!optional)
     schema = schema.refine(
       (value: Record<string, unknown>) =>
@@ -289,25 +285,21 @@ const COMPOSITION_REFERENCE_TOOLS = new Set([
   "open_design",
 ]);
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function isRedundantStringPropertyNames(value: unknown): boolean {
-  if (!isPlainRecord(value)) return false;
+  if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   return keys.length === 1 && value.type === "string";
 }
 
 function isEmptyObject(value: unknown): boolean {
-  return isPlainRecord(value) && Object.keys(value).length === 0;
+  return isRecord(value) && Object.keys(value).length === 0;
 }
 
 export function compactJsonSchema(value: unknown, toolName?: string): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => compactJsonSchema(item, toolName));
   }
-  if (!isPlainRecord(value)) return value;
+  if (!isRecord(value)) return value;
   const stripUuidPattern =
     value.type === "string" &&
     value.format === "uuid" &&
@@ -324,9 +316,9 @@ export function compactJsonSchema(value: unknown, toolName?: string): unknown {
       key === "composition" &&
       toolName &&
       COMPOSITION_REFERENCE_TOOLS.has(toolName) &&
-      isPlainRecord(item) &&
+      isRecord(item) &&
       item.type === "object" &&
-      isPlainRecord(item.properties) &&
+      isRecord(item.properties) &&
       "direction" in item.properties &&
       "panels" in item.properties
     ) {
@@ -340,9 +332,9 @@ export function compactJsonSchema(value: unknown, toolName?: string): unknown {
     if (
       key === "operations" &&
       toolName === "screenshot_draft" &&
-      isPlainRecord(item) &&
+      isRecord(item) &&
       item.type === "array" &&
-      isPlainRecord(item.items) &&
+      isRecord(item.items) &&
       "properties" in item.items
     ) {
       out[key] = {

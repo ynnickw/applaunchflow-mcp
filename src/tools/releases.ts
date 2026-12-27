@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AppLaunchFlow, type FormatId } from "../client/official.js";
@@ -151,17 +152,7 @@ export function registerReleaseTools(
             !signal.aborted
           ) {
             const delayMs = Math.min(1500, Math.max(200, deadline - Date.now()));
-            await new Promise<void>((resolve) => {
-              const timer = setTimeout(() => {
-                signal.removeEventListener("abort", onAbort);
-                resolve();
-              }, delayMs);
-              const onAbort = () => {
-                clearTimeout(timer);
-                resolve();
-              };
-              signal.addEventListener("abort", onAbort, { once: true });
-            });
+            await sleep(delayMs, undefined, { signal }).catch(() => {});
             if (signal.aborted) break;
             render = await api.getRender(renderId);
           }

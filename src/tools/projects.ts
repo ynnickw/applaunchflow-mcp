@@ -133,17 +133,7 @@ async function importAppStoreApp(
   client: AppLaunchFlowClient,
   appStore: string,
   country?: string,
-): Promise<
-  | {
-      storeAppId: string;
-      name: string;
-      category?: string;
-      description?: string;
-      iconUrl?: string;
-      storeUrl?: string;
-    }
-  | undefined
-> {
+) {
   const id = parseAppStoreId(appStore);
   if (!id) {
     throw new ToolInputError(
@@ -556,9 +546,7 @@ export function registerProjectTools(
             ? {
                 appleAppId: imported.storeAppId,
                 primaryStoreProvider: "app_store",
-                logoUrl: args.logoPath
-                  ? undefined
-                  : imported.iconUrl || undefined,
+                logoUrl: args.logoPath ? undefined : imported.iconUrl,
               }
             : {}),
         });
@@ -589,7 +577,7 @@ export function registerProjectTools(
                   importedFrom: {
                     appleAppId: imported.storeAppId,
                     name: imported.name,
-                    storeUrl: imported.storeUrl || undefined,
+                    storeUrl: imported.storeUrl,
                   },
                 }
               : {}),

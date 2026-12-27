@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { ToolInputError } from "../telemetry.js";
-import { openUrl, fail, ok } from "./utils.js";
+import { fail, ok } from "./utils.js";
 
 const contentTypeEnum = z.enum([
   "screenshots",
@@ -68,7 +68,7 @@ async function findVariant(
       `Variant ${variantId} is not a ${contentType} variant of project ${projectId}. Call list_variants for valid ids.`,
     );
   }
-  return { variant, variants };
+  return variant;
 }
 
 export function registerVariantTools(
@@ -116,7 +116,7 @@ export function registerVariantTools(
           ),
       }),
     },
-    async (args, ctx) => {
+    async (args) => {
       try {
         if (args.setActive) {
           throw new ToolInputError(
@@ -138,15 +138,6 @@ export function registerVariantTools(
               variantId,
             )
           : undefined;
-
-        if (editorUrl) {
-          await openUrl(
-            server,
-            editorUrl,
-            "Opening the new empty variant in the editor.",
-            { signal: ctx.mcpReq.signal },
-          );
-        }
 
         return ok(
           {
@@ -214,7 +205,7 @@ export function registerVariantTools(
     },
     async ({ projectId, contentType, variantId, label }) => {
       try {
-        const { variant } = await findVariant(client, projectId, contentType, variantId);
+        const variant = await findVariant(client, projectId, contentType, variantId);
         const result = variant.label === label ? { variant } : await client.renameVariant(variantId, label);
         return ok(
           { ...result, editorUrl: variantEditorUrl(client.credentials.baseUrl, contentType, projectId, variantId) },
@@ -240,25 +231,20 @@ export function registerVariantTools(
     },
     async ({ projectId, contentType, variantId }) => {
       try {
-        const { variant } = await findVariant(
+        const variant = await findVariant(
           client,
           projectId,
           contentType,
           variantId,
         );
+        const editorUrl = variantEditorUrl(
+          client.credentials.baseUrl,
+          contentType,
+          projectId,
+          variantId,
+        );
         if (variant.is_active) {
-          return ok(
-            {
-              variant,
-              editorUrl: variantEditorUrl(
-                client.credentials.baseUrl,
-                contentType,
-                projectId,
-                variantId,
-              ),
-            },
-            "Variant is already active",
-          );
+          return ok({ variant, editorUrl }, "Variant is already active");
         }
         if (variant.has_content === false) {
           throw new ToolInputError(
@@ -267,18 +253,7 @@ export function registerVariantTools(
           );
         }
         const result = await client.switchVariant(variantId);
-        return ok(
-          {
-            ...result,
-            editorUrl: variantEditorUrl(
-              client.credentials.baseUrl,
-              contentType,
-              projectId,
-              variantId,
-            ),
-          },
-          "Set active variant",
-        );
+        return ok({ ...result, editorUrl }, "Set active variant");
       } catch (error) {
         return fail(error);
       }
@@ -304,7 +279,7 @@ export function registerVariantTools(
     },
     async ({ projectId, contentType, variantId }) => {
       try {
-        const { variant } = await findVariant(
+        const variant = await findVariant(
           client,
           projectId,
           contentType,

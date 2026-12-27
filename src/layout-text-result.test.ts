@@ -82,7 +82,6 @@ test("text-only hosted clients can read a layout and pass its receipt to a match
     assert.notEqual(saved.isError, true);
     assert.equal(saved._meta?.layoutResult, undefined);
     assert.doesNotMatch(JSON.stringify(saved), /preview-secret/);
-    assert.doesNotMatch(JSON.stringify(saved.structuredContent), /read-preview-secret/);
     const edit = {
       ...target,
       operations: [

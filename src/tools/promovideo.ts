@@ -4,10 +4,10 @@ import { ToolInputError } from "../telemetry.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import {
+  consumeHostedReadReceipt,
   createHostedReadReceipt,
-  createReadReceiptStore,
+  hostedReadReceiptRevision,
   fail,
-  hostedMcpEnabled,
   ok,
   startProgressHeartbeat,
   verifyHostedReadReceipt,
@@ -31,15 +31,6 @@ const promoReceiptKey = (
     variantId || "active",
     language || "source",
   ].join("::");
-
-const promoReceiptScope = (
-  generationId: string,
-  variantId?: string,
-  language?: string,
-) => ({
-  generationId,
-  variantId: `${variantId || "active"}@${language || "source"}`,
-});
 
 const languageField = z
   .string()
@@ -114,19 +105,10 @@ export function resolvePromoExportOptions(
   };
 }
 
-export { buildPromoVideoDashboardUrl } from "../promo-video-urls.js";
-
-export function buildPromoVideoCandidateRequest<
-  TArgs extends Record<string, unknown>,
->(args: TArgs): TArgs & { candidateCount: 3 } {
-  return { ...args, candidateCount: 3 };
-}
-
 export function registerPromoVideoTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
-  const promoVideoReadReceipts = createReadReceiptStore();
   function prepared(
     {
       projectId,
@@ -193,7 +175,7 @@ export function registerPromoVideoTools(
     async (args) => {
       try {
         const result = await client.generatePromoVideo(
-          buildPromoVideoCandidateRequest(args),
+          { ...args, candidateCount: 3 },
           randomUUID(),
         );
         if (result?.generationJobId) {
@@ -311,20 +293,17 @@ export function registerPromoVideoTools(
           variantId,
           language,
         );
+        const { project, revision, ...rest } = result ?? {};
         const editorUrl = buildPromoVideoDashboardUrl(client, {
           generationId,
           variantId,
         });
-        promoVideoReadReceipts.record(
-          promoReceiptScope(generationId, variantId, language),
+        const readReceipt = createHostedReadReceipt(
+          promoReceiptKey(generationId, variantId, language),
+          client.credentials.token,
+          undefined,
+          revision,
         );
-        const readReceipt = hostedMcpEnabled()
-          ? createHostedReadReceipt(
-              promoReceiptKey(generationId, variantId, language),
-              client.credentials.token,
-            )
-          : undefined;
-        const { project, ...rest } = result ?? {};
         const config = project?.remotion_code ?? rest.config ?? null;
         return ok(
           {
@@ -391,20 +370,13 @@ export function registerPromoVideoTools(
     },
     async (args) => {
       try {
-        const receiptScope = promoReceiptScope(
-          args.projectId,
-          args.variantId,
-          args.language,
-        );
-
-        const hasReceipt = hostedMcpEnabled()
-          ? verifyHostedReadReceipt(
-              args.readReceipt,
-              promoReceiptKey(args.projectId, args.variantId, args.language),
-              client.credentials.token,
-            )
-          : promoVideoReadReceipts.has(receiptScope);
-        if (!hasReceipt) {
+        if (
+          !verifyHostedReadReceipt(
+            args.readReceipt,
+            promoReceiptKey(args.projectId, args.variantId, args.language),
+            client.credentials.token,
+          )
+        ) {
           return fail(
             new ToolInputError(
               "READ_BEFORE_EDIT_REQUIRED",
@@ -413,9 +385,12 @@ export function registerPromoVideoTools(
           );
         }
 
-        const { readReceipt: _readReceipt, ...updateArgs } = args;
-        const result = await client.updatePromoVideo(updateArgs);
-        promoVideoReadReceipts.consume(receiptScope);
+        const { readReceipt, ...updateArgs } = args;
+        const result = await client.updatePromoVideo({
+          ...updateArgs,
+          ...hostedReadReceiptRevision(readReceipt),
+        });
+        consumeHostedReadReceipt(readReceipt);
 
         const editorUrl = buildPromoVideoDashboardUrl(client, {
           generationId: args.projectId,
@@ -429,7 +404,7 @@ export function registerPromoVideoTools(
               type: "text" as const,
               text: [
                 "Updated promo video.",
-                `Editor URL (already open — do NOT run \`open\` again): ${editorUrl}`,
+                `Editor URL: ${editorUrl}`,
                 ...(filled.length
                   ? [`Filled editor defaults: ${filled.join(", ")}`]
                   : []),

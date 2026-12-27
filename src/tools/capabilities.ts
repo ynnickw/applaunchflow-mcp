@@ -3,6 +3,7 @@ import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
+import { COMPOSE_LAYOUT_GUIDANCE } from "../resources/device-frames.js";
 import { billingUrl, exportHandoff } from "./limit-recovery.js";
 import { fail, ok } from "./utils.js";
 
@@ -116,8 +117,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       CREATIVE_FLOW,
-      "Call browse_editor_catalog / preview_editor_catalog to see available 3D angles, 100 calibrated handheld poses (200 with -mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof modes, standalone UI spotlights, and artwork effects.",
-      "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
+      COMPOSE_LAYOUT_GUIDANCE,
       "Prefer preview_screenshot_set for a stitched JPEG of a saved variant or unsaved draft. Resume pending jobs with projectId and previewId only. preview_layout uses the same server renderer. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. For a private browser link use preview_layout with browserPreview:true. Open previewUrl privately once within five minutes.",
       "Use list_translations, then get_layout with the exact language and variant. Without a language it only lists translations. Read get_editing_reference for screenshots. Previewing does not grant an edit receipt.",
       "Use list_export_formats before render_screenshots. Recover existing API jobs with list_release_renders, then get_release_render. Cancel only an explicitly requested queued job.",
@@ -408,7 +408,9 @@ export function registerCapabilityTools(
                     note: "Each keyword × country counts once.",
                   },
                 }
-              : {}),
+              : projectId
+                ? { keywords: { unavailable: true } }
+                : {}),
             ...(competitors
               ? {
                   competitors: {
@@ -422,7 +424,9 @@ export function registerCapabilityTools(
                     storeProvider: competitors.storeProvider,
                   },
                 }
-              : {}),
+              : projectId
+                ? { competitors: { unavailable: true } }
+                : {}),
             upgradeUrl: billingUrl(client.credentials.baseUrl),
           },
           "Fetched plan usage",

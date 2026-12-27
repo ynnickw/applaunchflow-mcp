@@ -3,8 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { createAppLaunchFlowServer } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { AppLaunchFlowClient } from "./client/api.js";
 import {
   createScreenshotPickerResult,
@@ -127,11 +126,7 @@ test("inline picker resource, private data, authenticated read, validation, and 
   const project = "00000000-0000-4000-8000-000000000001";
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-  const server = createAppLaunchFlowServer({ baseUrl, token: "test-token" });
-  const client = new Client({ name: "picker-test", version: "1" });
-  const [ct, st] = InMemoryTransport.createLinkedPair();
-  await server.connect(st);
-  await client.connect(ct);
+  const { client, close } = await connectTestClient({ baseUrl, token: "test-token" });
   const args = { generationId: project, catalogKey: "a".repeat(64) };
   const prepareArgs = {
     generationId: project,
@@ -387,8 +382,7 @@ test("inline picker resource, private data, authenticated read, validation, and 
       /assets are unavailable/,
     );
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     await new Promise<void>((resolve) => api.close(() => resolve()));
   }
 });

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { SUPPORTED_DEVICES } from "./resources/data.js";
 import { getEditorReference } from "./resources/editor-reference.js";
-import { createAppLaunchFlowServer, SERVER_INSTRUCTIONS } from "./index.js";
+import { SERVER_INSTRUCTIONS } from "./index.js";
+import { connectTestClient } from "./test-client.js";
 import { queryEditorCatalog } from "./tools/editor-catalog.js";
 
 test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 31 curated elements, social proof, spotlights and settings", () => {
@@ -45,10 +45,8 @@ test("editor catalog covers 3D devices, 100/200 handhelds, 182 vector elements, 
   assert.equal(d3.models.length, 7);
   const phone = d3.models.find((model: any) => model.modelId === "iphone-18-pro-max");
   assert.equal(phone.label, "iPhone 18 Pro Max");
-  assert.equal(phone.editorLabel, "iPhone 18 Pro Max");
   const resource = SUPPORTED_DEVICES.models3D.find((model) => model.modelId === phone.modelId);
   assert.equal(resource?.label, phone.label);
-  assert.equal(resource?.editorLabel, phone.editorLabel);
   assert.equal(d3.tvFrame.tvId, "tv-flat");
   assert.ok(d3.placementRecipes.length >= 7);
 
@@ -84,12 +82,7 @@ test("preview_editor_catalog fetches contact sheets and mirrored handheld thumbn
   await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   const { port } = httpServer.address() as AddressInfo;
   const baseUrl = `http://127.0.0.1:${port}`;
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const server = createAppLaunchFlowServer({ baseUrl, token: "test-token" });
-  const client = new Client({ name: "catalog-test", version: "1.0.0" });
-
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
+  const { client, close } = await connectTestClient({ baseUrl, token: "test-token" });
   try {
     const sheetResult: any = await client.callTool({
       name: "preview_editor_catalog",
@@ -128,8 +121,7 @@ test("preview_editor_catalog fetches contact sheets and mirrored handheld thumbn
 
     assert.equal(seenPaths.length, 2);
   } finally {
-    await client.close();
-    await server.close();
+    await close();
     httpServer.close();
   }
 });
