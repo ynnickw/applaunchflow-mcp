@@ -31,15 +31,33 @@ export function registerEditingReferenceTool(server: McpServer) {
         compact: z
           .boolean()
           .optional()
-          .describe("With symbol or symbols: return only the definitions, without workflow instructions."),
+          .describe(
+            "With symbol or symbols: return only the definitions, without workflow instructions.",
+          ),
       }),
     },
     async ({ feature, symbol, symbols, compact }) => {
       try {
-        const names = symbols ? [...(symbol ? [symbol] : []), ...symbols] : symbol;
+        const names = symbols
+          ? [...(symbol ? [symbol] : []), ...symbols]
+          : symbol;
+        if (compact && !names) {
+          const index = getEditorReference(feature);
+          return ok({
+            feature,
+            roots: index.roots,
+            symbols:
+              "symbols" in index
+                ? index.symbols.flatMap((group) => group.names)
+                : [],
+          });
+        }
         return ok(
           compact && names
-            ? getEditorDefinitions(feature, Array.isArray(names) ? names : [names])
+            ? getEditorDefinitions(
+                feature,
+                Array.isArray(names) ? names : [names],
+              )
             : getEditorReference(feature, names),
           "Editor configuration reference",
         );

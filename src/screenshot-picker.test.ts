@@ -13,6 +13,7 @@ import {
 
 test("inline picker resource, private data, authenticated read, validation, and failures", async () => {
   const requests: string[] = [];
+  let platform = "ios";
   let denied = false;
   let stale = false;
   let assetMissing = false;
@@ -89,7 +90,13 @@ test("inline picker resource, private data, authenticated read, validation, and 
     if (req.url?.startsWith("/api/v1/projects/")) {
       res
         .writeHead(denied ? 403 : 200)
-        .end(JSON.stringify(denied ? { error: "Forbidden" } : { id: project }));
+        .end(
+          JSON.stringify(
+            denied
+              ? { error: "Forbidden" }
+              : { project: { id: project, platform } },
+          ),
+        );
       return;
     }
     if (req.url?.startsWith("/api/v1/screenshots/template-catalog?")) {
@@ -285,6 +292,51 @@ test("inline picker resource, private data, authenticated read, validation, and 
       requests.filter((path) => path === "/api/v1/screenshots/apply-template")
         .length,
       1,
+    );
+    for (const formatId of ["ios-duo-inner", "ios-duo-outer"]) {
+      const duo = await client.callTool({
+        name: "apply_screenshot_style",
+        arguments: {
+          ...args,
+          templateId: "default",
+          paletteMode: "v2",
+          formatId,
+        },
+      });
+      const url = new URL((duo.structuredContent as any).data.editorUrl);
+      assert.equal(url.searchParams.get("device"), "phone");
+      assert.equal(url.searchParams.get("format"), formatId);
+      assert.equal(url.searchParams.get("language"), "en");
+    }
+    platform = "android";
+    const android = await createScreenshotPickerResult(apiClient, {
+      ...args,
+      deviceType: "phone",
+    });
+    assert.equal(
+      JSON.parse(
+        gunzipSync(
+          Buffer.from(android._meta.picker.payloadGzipBase64, "base64"),
+        ).toString(),
+      ).platform,
+      "android",
+    );
+    for (const deviceType of ["phone", "tablet", "desktop"]) {
+      const blocked = await client.callTool({
+        name: "apply_screenshot_style",
+        arguments: {
+          ...args,
+          deviceType,
+          templateId: "default",
+          formatId: "ios-duo-inner",
+        },
+      });
+      assert.equal(blocked.isError, true);
+    }
+    assert.equal(
+      requests.filter((path) => path === "/api/v1/screenshots/apply-template")
+        .length,
+      3,
     );
     denied = true;
     const before = requests.length;

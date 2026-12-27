@@ -26,6 +26,7 @@ test("existing browse tools display prepared catalogs without deprecated render 
 
     assert.equal(toolNames.has("generate_layouts"), false);
     assert.equal(toolNames.has("generate_graphics"), false);
+    assert.equal(toolNames.has("list_screenshots"), false);
     assert.equal(toolNames.has("prepare_screenshot_styles"), true);
     assert.equal(toolNames.has("prepare_social_graphics_styles"), true);
     assert.equal(toolNames.has("generate_promo_video"), true);

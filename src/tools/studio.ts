@@ -1,6 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { randomUUID, createHash } from "node:crypto";
-import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -10,7 +9,8 @@ import {
   expandComposition,
 } from "./screenshot-composition.js";
 import { transformOperationSchema } from "./layout-schema.js";
-import { ok, fail } from "./utils.js";
+import { appendRevision, readRevision } from "./revisions.js";
+import { ok, fail, hostedMcpEnabled } from "./utils.js";
 import { ToolInputError } from "../telemetry.js";
 
 type Layout = z.infer<typeof draftSchema>;
@@ -71,6 +71,36 @@ export function putDraft(
   });
   return next;
 }
+export async function loadDraft(
+  client: AppLaunchFlowClient,
+  projectId: string,
+  draft: Ref,
+) {
+  if (!hostedMcpEnabled()) return readDraft(client, projectId, draft);
+  const result = await readRevision(client, {
+    projectId,
+    sessionId: draft.draftId,
+    revision: draft.revision,
+  });
+  return z.object({ layout: draftSchema }).parse(result).layout;
+}
+async function storeDraft(
+  client: AppLaunchFlowClient,
+  projectId: string,
+  layout: Layout,
+  previous?: Ref,
+) {
+  if (!hostedMcpEnabled()) return putDraft(client, projectId, layout, previous);
+  const saved = await appendRevision(
+    client,
+    projectId,
+    { layout },
+    previous
+      ? { projectId, sessionId: previous.draftId, revision: previous.revision }
+      : undefined,
+  );
+  return { draftId: saved.sessionId, revision: saved.revision };
+}
 const pos = z.number().positive();
 const box = z.strictObject({
   x: z.number(),
@@ -83,6 +113,60 @@ export function region(b: Box, w: number, h: number) {
   if (b.x < 0 || b.y < 0 || b.x + b.width > w || b.y + b.height > h)
     invalid("Crop falls outside the capture.");
   return { x: b.x / w, y: b.y / h, width: b.width / w, height: b.height / h };
+}
+const point = z.strictObject({ x: z.number(), y: z.number() });
+const projectedCapture = z.tuple([point, point, point, point]);
+const previewMeasurement = z.strictObject({
+  panel: box.describe("Full panel bounds in preview pixels, excluding gaps."),
+  bounds: box.describe("Bounds of the projected source crop before adding the magnifier, in the same preview pixels."),
+  canvasWidth: pos,
+  canvasHeight: pos,
+});
+
+export function linkedPlacement(
+  source: Box,
+  corners?: z.infer<typeof projectedCapture>,
+  measurement?: z.infer<typeof previewMeasurement>,
+) {
+  if (measurement && corners)
+    invalid("Supply either previewMeasurement or projectedCapture.");
+  if (measurement) {
+    const { panel, bounds, canvasWidth, canvasHeight } = measurement;
+    return {
+      position: {
+        x: (bounds.x + bounds.width / 2 - panel.x) * canvasWidth / panel.width,
+        y: (bounds.y + bounds.height / 2 - panel.y) * canvasHeight / panel.height,
+      },
+      overflow: true,
+    };
+  }
+  if (corners) return { position: projectedCropCenter(source, corners), overflow: true };
+  return {};
+}
+
+export function projectedCropCenter(
+  crop: Box,
+  corners: z.infer<typeof projectedCapture>,
+) {
+  const [a, b, c, d] = corners;
+  const crosses = corners.map((p,i) => {
+    const q = corners[(i+1)%4], r = corners[(i+2)%4];
+    return (q.x-p.x)*(r.y-q.y)-(q.y-p.y)*(r.x-q.x);
+  });
+  if (!crosses.every(v => v > 0) && !crosses.every(v => v < 0))
+    invalid("Provide four distinct capture corners in perimeter order.");
+  const dx = a.x-b.x+c.x-d.x, dy = a.y-b.y+c.y-d.y;
+  const det = (b.x-c.x)*(d.y-c.y)-(d.x-c.x)*(b.y-c.y);
+  const g = (dx*(d.y-c.y)-dy*(d.x-c.x))/det;
+  const h = (dy*(b.x-c.x)-dx*(b.y-c.y))/det;
+  const axis = (k: "x"|"y") => {
+    const project = (u:number,v:number) =>
+      (a[k]+(b[k]*(1+g)-a[k])*u+(d[k]*(1+h)-a[k])*v)/(1+g*u+h*v);
+    const {x,y,width:w,height:t} = crop;
+    const values = [project(x,y),project(x+w,y),project(x+w,y+t),project(x,y+t)];
+    return (Math.min(...values)+Math.max(...values))/2;
+  };
+  return {x:axis("x"),y:axis("y")};
 }
 export function fit(
   b: Box,
@@ -125,20 +209,29 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Suggest Magnifier",
       description:
-        "After viewing the capture choose one meaningful UI detail. Convert a measured pixel crop to native magnifier fields. Use dimensions of the image measured.",
+        "Spotlight a key feature for emphasis or readability. Supply previewMeasurement or projectedCapture to center on the projected UI and allow overflow. Without either, returns crop settings only, no position.",
       inputSchema: z.strictObject({
         crop: box,
         width: pos,
         height: pos,
         screenshotId: z.string().min(1),
         targetWidth: pos,
+        previewMeasurement: previewMeasurement.optional().describe(
+          "Measure the UI on an unmagnified panel, including tilted or partially visible phones. Use instead of projectedCapture.",
+        ),
+        projectedCapture: projectedCapture.optional().describe(
+          "For tilted or 3D devices, supply the four projected corners of the original capture in panel canvas units, TL TR BR BL, after fit and rotation. Exclude the bezel. Returns an aligned position.",
+        ),
       }),
     },
     async (a) => {
       try {
+        const sourceRegion = region(a.crop, a.width, a.height);
+        const placement = linkedPlacement(sourceRegion, a.projectedCapture, a.previewMeasurement);
         return ok(
           {
-            sourceRegion: region(a.crop, a.width, a.height),
+            sourceRegion,
+            ...placement,
             screenshotId: a.screenshotId,
             spotlightWidth: a.targetWidth,
             scale: 1,
@@ -146,7 +239,9 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             rotation: 0,
             shadowEnabled: true,
           },
-          "Place clear of fingers and labels. Remove if duplicated UI or occlusion persists.",
+          "position" in placement
+            ? "Keep the returned center and zero rotation. Preview adjacent panels for collisions. Recompute after pose changes."
+            : "Position missing. Preview without the magnifier and call again with previewMeasurement or projectedCapture. Never substitute the canvas midpoint.",
         );
       } catch (e) {
         return fail(e);
@@ -216,7 +311,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Screenshot Draft",
       description:
-        "Ephemeral native iOS phone draft on this worker for up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
+        "Private iOS phone draft. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
       inputSchema: z.strictObject({
         projectId: id,
         draft: ref.optional(),
@@ -233,9 +328,9 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     async (a) => {
       try {
         if (!!a.draft === !!a.layout) invalid("Choose draft or layout.");
-        await client.getProject(a.projectId);
+        if (!hostedMcpEnabled()) await client.getProject(a.projectId);
         const source = a.draft
-          ? readDraft(client, a.projectId, a.draft)
+          ? await loadDraft(client, a.projectId, a.draft)
           : a.layout!;
         const layout =
           "composition" in source
@@ -258,7 +353,12 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         const parsed = draftSchema.parse(result.layout);
         const draft = read
           ? a.draft
-          : putDraft(client, a.projectId, parsed, a.fork ? undefined : a.draft);
+          : await storeDraft(
+              client,
+              a.projectId,
+              parsed,
+              a.fork ? undefined : a.draft,
+            );
         return ok(
           {
             draft,
@@ -266,7 +366,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
             warnings: result.warnings,
             ...(read || a.includeLayout ? { layout: parsed } : {}),
           },
-          "Pass draft to review_screenshot_design or preview_layout. For save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
+          "Inspect draft with preview_screenshot_set. Compare earlier and later drafts in order with compare_screenshot_designs. If the gallery is hidden, use preview_layout. Only with save approval, for save_layout use mobileLayout: {draft}, explicit variantId, and preserve the tablet layout.",
         );
       } catch (e) {
         return fail(e);
@@ -278,7 +378,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Compare Screenshot Designs",
       description:
-        "Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with an installed preview worker, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
+        "Return a visual contact sheet with rows labeled A, B, C in input order for multiple options. Use 1–3 draft revisions with server rendering, or 1–3 one-use review snapshot IDs from widget previews. No save or export. For detail select a single screen.",
       inputSchema: z.strictObject({
         projectId: id,
         drafts: z.array(ref).min(1).max(3).optional(),
@@ -298,39 +398,28 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         const height =
           a.mode === "store" ? 360 : a.mode === "detail" ? 1320 : 600;
         let rows: string[][] = [];
+        const comparisonRows = [];
         if (a.drafts) {
-          const file = process.env.ALF_PREVIEW_WORKER;
-          if (!file)
-            invalid(
-              "Use preview_layout(review:true) per draft and pass the returned snapshotIds here.",
-            );
-          const inputs = [];
-          for (const d of a.drafts) {
-            const layout = readDraft(client, a.projectId, d);
+          const inputs = await Promise.all(a.drafts.map(async d => {
+            const layout = await loadDraft(client, a.projectId, d);
             const screens =
               a.screens ?? layout.screens.slice(0, 3).map((_, i) => i);
             if (a.mode === "detail" && screens.length !== 1)
               invalid("Select one screen for detail.");
-            const p = await client.prepareScreenshotPreview({
-              projectId: a.projectId,
-              layout,
-              screens,
-              device: "phone",
-              platform: "ios",
-            });
-            if (
-              !p.draft ||
-              p.projectId !== a.projectId ||
-              p.assetIssues?.length ||
-              p.screens.join() !== screens.join()
-            )
-              invalid(
-                "Incomplete preview. Inspect preview_layout for asset issues and check screen order.",
-              );
-            inputs.push({ layout: p.clientLayout, indices: p.screens, height });
-          }
-          const worker = await import(pathToFileURL(file).href);
-          rows = await worker.render(inputs);
+            if (new Set(screens).size !== screens.length || screens.some(i => i >= layout.screens.length))
+              invalid("Select distinct screens available in every draft.");
+            return { d, layout, screens };
+          }));
+          const { renderDraft } = await import("./session-preview.js");
+          const results = await Promise.all(inputs.map(async ({d, layout, screens}) => {
+            const rendered = await renderDraft(client, {
+              projectId: a.projectId, layout, screens, device: "phone", platform: "ios",
+            }, JSON.stringify([d.draftId, d.revision]));
+            if (!rendered.image) invalid("Preview unavailable. Retry comparison when rendering completes.");
+            return {sessionId:d.draftId, revision:d.revision, image:rendered.image, screens:rendered.screens};
+          }));
+          rows = results.map(row => [row.image]);
+          comparisonRows.push(...results);
         } else {
           if (a.screens) invalid("Choose screens when requesting snapshots.");
           if (new Set(a.snapshotIds).size !== a.snapshotIds!.length)
@@ -355,6 +444,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         }
         const jpeg = await designSheet(rows, height);
         return {
+          ...(comparisonRows.length ? { _meta: { comparisonRows } } : {}),
           content: [
             {
               type: "image" as const,

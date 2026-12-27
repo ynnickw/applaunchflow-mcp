@@ -18,8 +18,7 @@ needed for the hosted workflow. If disconnected, ask the user to authenticate
 AppLaunchFlow from Antigravity's MCP settings. Use a project-list read to
 verify the connection and keep credentials out of chat.
 
-Read the project brief, font families, linked stores, capture counts and missing
-items before planning. Check store publication status in the hub. Legacy ready flags can be stale.
+Check project metadata, fonts, stores and sources. Check store publication status in the hub. Legacy ready flags can be stale.
 Resolve the project with `list_projects` and `get_project`. Use returned IDs,
 not guessed IDs or names. For existing work, inspect `list_variants` for its
 content type and keep the explicit variant ID through reads, edits and previews.
@@ -99,8 +98,13 @@ For new framed phone, tablet and desktop designs, use the dashboard's
 unrelated edits. Use the [editor guide](references/editor.md) for Pexels,
 Unsplash, panoramic backgrounds and visual comparisons.
 
-On widget hosts with app tool calls, request `review: true` on `preview_layout`
-or `get_graphics_format` for visual inspection. Provide the returned
+For edits, use `open_design` on the exact target. Batch `edit_design` operations, inspect the JPEG and retry only the preview on failure. Compare with `preview_design`. Commit with `save_design` when authorized. Reopen after saving. Revisions expire in 24 hours.
+
+For other drafts and saved sets use `preview_screenshot_set`. Check adjacent screens. Resume with only `projectId` and `previewId`.
+
+For screenshots inspect the server JPEG directly or use `preview_layout` with `browserPreview: true` for a private link.
+
+For social graphics on widget hosts, request `review: true` on `preview_graphics` for visual inspection. Provide the returned
 `data.review` object unchanged to `view_review_snapshot`. Inspect the PNG
 before describing a result. Retrieval deletes the temporary PNG immediately.
 A preview reference does not confirm rendering.
@@ -111,11 +115,7 @@ minutes. Anyone with the link can redeem it. Never share it or use a link
 scanner. Inspect each image when `main[data-preview-state="ready"]` appears.
 Disclose approximate fonts or errors. Request a fresh preview after a reload.
 
-Use `preview_layout` for screenshot inspection. Pass `projectId` with a saved
-`variantId` or an unsaved `layout`. Omit both to inspect the active variant.
-The widget renders up to six screens locally. If neither preview works, share
-the editor link for saved designs or explain that the draft could not be
-reviewed. Never export or save a design to get a preview.
+If both previews fail, link the saved design or disclose that the draft could not be reviewed. Never save or export for inspection.
 
 Before exporting, check `get_plan_usage`. If `apiExports.eligible` is false,
 the plan lacks API access, or the remaining allowance cannot cover the

@@ -4,9 +4,9 @@ Generated from the registered hosted MCP schema. Do not edit by hand; run `npm r
 
 This is a reference, not a script to execute in order. Read only the tool needed for the task. The host's actual tool/input schema takes precedence if versions differ. Never call a tool hidden by the host, and never copy synthetic IDs into a real request.
 
-## list_assets
+## browse_assets
 
-Returns an embedded library of a project's screenshots, illustrations, icons, backgrounds, panoramas, recordings, music, clips and fonts. Listing is read-only; Upload is an explicit widget action. Results contain relative storage paths; signed preview links remain private widget data. Each page covers up to 100 entries per storage folder. When truncated, supply nextOffset as offset to continue.
+Only on explicit request, show the interactive asset library for browsing or uploading files. Upload requires an explicit action.
 
 Input schema:
 
@@ -16,8 +16,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "offset": {
       "type": "integer",
@@ -27,8 +26,33 @@ Input schema:
   },
   "required": [
     "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
+}
+```
+
+## list_assets
+
+List project assets and relative paths for lookups. Follow nextOffset when truncated.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    }
+  },
+  "required": [
+    "projectId"
+  ]
 }
 ```
 
@@ -44,8 +68,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "deviceType": {
       "type": "string",
@@ -93,8 +116,7 @@ Input schema:
     "folderId": {
       "description": "Existing screenshot folder in this device/platform scope. Assign each uploaded file to it; never changes saved designs.",
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     }
   },
   "required": [
@@ -102,8 +124,7 @@ Input schema:
     "deviceType",
     "platform",
     "sources"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -119,8 +140,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "fileType": {
       "type": "string",
@@ -134,7 +154,7 @@ Input schema:
         "mockup-media",
         "promo-media"
       ],
-      "description": "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or an image category. Use list_video_recordings with includeMetadata to check a recording for cloud rendering."
+      "description": "Use recording-library for device-only screen recordings (mockup-media is a legacy alias), promo-media for video/audio footage, font for TTF/OTF/WOFF/WOFF2, or choose background for a screen backdrop, panorama for a continuous strip, illustration for movable artwork and logo for a logo. Use list_video_recordings with includeMetadata to check a recording for cloud rendering."
     },
     "source": {
       "type": "object",
@@ -167,8 +187,7 @@ Input schema:
     "projectId",
     "fileType",
     "source"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -184,53 +203,12 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     }
   },
   "required": [
     "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
-}
-```
-
-## list_screenshots
-
-Lists project-relative screenshot paths for one device type and platform. Empty projects can return sample screenshots explicitly marked isSample. Read-only.
-
-Input schema:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "projectId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-    },
-    "deviceType": {
-      "type": "string",
-      "enum": [
-        "mobile",
-        "tablet",
-        "desktop",
-        "watch"
-      ]
-    },
-    "platform": {
-      "type": "string",
-      "enum": [
-        "ios",
-        "android"
-      ]
-    }
-  },
-  "required": [
-    "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -255,8 +233,7 @@ Input schema:
     "projectId": {
       "description": "Required when source is 'project'.",
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "category": {
       "description": "Filter shared library by category (e.g. 'Icons', 'Sticker', 'Illustrations').",
@@ -296,8 +273,7 @@ Input schema:
   },
   "required": [
     "source"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -314,19 +290,17 @@ Input schema:
     "projectId": {
       "type": "string",
       "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
       "description": "The project UUID."
     },
     "path": {
       "type": "string",
-      "description": "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_screenshots or the layout's screenshot.path field."
+      "description": "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_source_screenshots, list_assets, or the layout's screenshot.path field."
     }
   },
   "required": [
     "projectId",
     "path"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -342,8 +316,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "path": {
       "type": "string",
@@ -360,8 +333,7 @@ Input schema:
     "projectId",
     "path",
     "replacementPath"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -377,8 +349,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "paths": {
       "minItems": 1,
@@ -394,8 +365,7 @@ Input schema:
   "required": [
     "projectId",
     "paths"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -411,8 +381,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "offset": {
       "type": "integer",
@@ -422,8 +391,7 @@ Input schema:
   },
   "required": [
     "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -439,13 +407,11 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "folderId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "name": {
       "type": "string",
@@ -486,8 +452,7 @@ Input schema:
     "name",
     "deviceType",
     "platform"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -503,13 +468,11 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "folderId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "name": {
       "type": "string",
@@ -521,8 +484,7 @@ Input schema:
     "projectId",
     "folderId",
     "name"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -538,20 +500,17 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "folderId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     }
   },
   "required": [
     "projectId",
     "folderId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -567,8 +526,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "paths": {
       "minItems": 1,
@@ -584,8 +542,7 @@ Input schema:
       "anyOf": [
         {
           "type": "string",
-          "format": "uuid",
-          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          "format": "uuid"
         },
         {
           "type": "null"
@@ -597,8 +554,7 @@ Input schema:
     "projectId",
     "paths",
     "folderId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -614,13 +570,11 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "folderId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "locale": {
       "anyOf": [
@@ -638,8 +592,7 @@ Input schema:
     "projectId",
     "folderId",
     "locale"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -677,8 +630,7 @@ Input schema:
     },
     "page": {
       "type": "integer",
-      "minimum": 1,
-      "maximum": 9007199254740991
+      "minimum": 1
     },
     "perPage": {
       "type": "integer",
@@ -688,8 +640,7 @@ Input schema:
   },
   "required": [
     "query"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -705,8 +656,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "provider": {
       "type": "string",
@@ -717,10 +667,6 @@ Input schema:
     },
     "importInput": {
       "type": "object",
-      "propertyNames": {
-        "type": "string"
-      },
-      "additionalProperties": {},
       "description": "The importInput object of one search_stock_photos result."
     }
   },
@@ -728,8 +674,7 @@ Input schema:
     "projectId",
     "provider",
     "importInput"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```
 
@@ -745,8 +690,7 @@ Input schema:
   "properties": {
     "projectId": {
       "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "format": "uuid"
     },
     "query": {
       "description": "Case-insensitive substring filter, e.g. 'serif' or 'grotesk'.",
@@ -761,7 +705,6 @@ Input schema:
   },
   "required": [
     "projectId"
-  ],
-  "$schema": "https://json-schema.org/draft/2020-12/schema"
+  ]
 }
 ```

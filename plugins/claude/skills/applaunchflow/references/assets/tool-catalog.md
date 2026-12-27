@@ -2,6 +2,10 @@
 
 Required fields appear in parentheses. See the live tool for options and conditional inputs.
 
+## browse_assets
+
+Browse Assets (projectId)
+
 ## list_assets
 
 List Assets (projectId)
@@ -17,10 +21,6 @@ Upload Asset (projectId, fileType, source)
 ## list_source_screenshots
 
 List Template Source Screenshots (projectId)
-
-## list_screenshots
-
-List Screenshots (projectId)
 
 ## list_illustrations
 

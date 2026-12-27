@@ -39,7 +39,7 @@ const sources = [
   ['promoVideo', 'src/app/api/promovideo/generate-motion/apiSchema.ts'],
   ['promoVideo', 'src/features/promovideo/lib/deviceOnlyVideo.ts', ['DEVICE_ONLY_MAX_SCREENS', 'DEFAULT_DEVICE_ONLY_MOTION', 'DEVICE_ONLY_PHONE_MODELS', 'DeviceOnlyRecording']],
 
-  ['shared', 'src/features/mockups/config.ts', ['IPHONE_18_FINISH_KEYS', 'IPHONE_17_FINISH_KEYS', 'PIXEL_FINISH_KEYS', 'IPHONE_DUO_FINISH_KEYS']],
+  ['shared', 'src/features/mockups/config.ts', ['IPHONE_18_FINISH_KEYS', 'IPHONE_17_FINISH_KEYS', 'IPHONE_FINISH_KEYS', 'PIXEL_FINISH_KEYS', 'PIXEL_11_FINISH_KEYS', 'PIXEL_10_FINISH_KEYS', 'IPHONE_DUO_FINISH_KEYS']],
   ['shared', 'src/shared/config/backgroundMusic.ts'],
   ['shared', 'packages/mcp-contracts/src/index.ts'],
   ['shared', 'src/shared/validation/schemas.ts', ['appPlatformSchema', 'languageCodeSchema']],
@@ -72,12 +72,19 @@ for (const [group, path, only] of sources) {
     for (const name of only) if (!(name in declarations)) throw new Error(`Missing ${path}:${name}`);
     for (const name of Object.keys(declarations)) if (!only.includes(name)) delete declarations[name];
   }
-  documents.push({ group, path, sha256: createHash('sha256').update(source).digest('hex'), declarations });
+  documents.push({ group, path, sha256: createHash('sha256').update(JSON.stringify(declarations)).digest('hex'), declarations });
 }
 const output = JSON.stringify({ formatVersion: 1, documents }, null, 2) + '\n';
 const destination = resolve(root, 'src/resources/editor-contracts.generated.json');
 if (process.argv.includes('--check')) {
-  if (await readFile(destination, 'utf8') !== output) {
+  const current = await readFile(destination, 'utf8');
+  if (current !== output) {
+    const existing = new Map(JSON.parse(current).documents.map(doc => [doc.path, doc]));
+    for (const doc of documents) {
+      if (JSON.stringify(existing.get(doc.path)) !== JSON.stringify(doc)) console.error(doc.path);
+      existing.delete(doc.path);
+    }
+    for (const removed of existing.keys()) console.error(removed);
     throw new Error('Editor reference is stale. Run npm run sync:editor-reference with the release dashboard checkout.');
   }
   console.log(`Editor reference matches ${documents.length} dashboard sources.`);

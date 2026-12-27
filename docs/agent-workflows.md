@@ -15,7 +15,7 @@ This review covers the public MCP and skill against the dashboard’s project hu
 | --- | --- | --- |
 | Projects and variants | Inspect brief, fonts, linked apps, role, source counts, missing content and active variants. Manage labels and variants across all six types. | Project settings, store linking, collaborators and permissions stay in the hub. |
 | Assets and brand | Discover assets across paginated folders. Inspect fonts, illustrations, stock photos, recordings and locale assignments. Upload, move or replace within scope. | Shared paths may affect multiple designs. A project-wide list of affected references before replacement would improve safety. |
-| Screenshots | Read translations and exact layouts. Use the dashboard composition API, scoped transforms, format overrides and client previews. | No dashboard undo history. For visual review request a temporary snapshot with `review:true` on `preview_layout` and inspect the PNG returned by `view_review_snapshot`. |
+| Screenshots | Read translations and exact layouts. Use the dashboard composition API, scoped transforms, format overrides and server previews. | No dashboard undo history. For visual review request a temporary snapshot with `review:true` on `preview_layout` and inspect the PNG returned by `view_review_snapshot`. |
 | Social graphics | Inspect saved and derived formats, edit one format or sync selected targets, translate and verify the result. | Request `review:true` on `get_graphics_format` for an exact saved or derived format. Unsaved multi-format comparison remains unavailable. |
 | Promo video and device demos | Resume generation jobs, inspect configs, propose motion, inspect frame strips, save and export. | Still frames cannot verify playback timing and sound. Use editor playback. |
 | Store listing | Inspect and patch fields and existing translations. Generate or translate only when requested. | Store publication and submission status require the hub. |
@@ -24,7 +24,7 @@ This review covers the public MCP and skill against the dashboard’s project hu
 | Icons | Inspect and manage icon variants through the same variant API. | Icon Composer owns artwork editing. No public icon document edit contract was found. |
 | Localization | Inspect the relevant feature and language before translating. Verify the target after changes. | No single cross-editor locale coverage report. Re-running translation may overwrite local edits. |
 | Exports | Check eligibility. List, inspect or cancel queued screenshot API jobs. Poll video exports. Link to dashboard Export when allowance is insufficient. | Dashboard export history and a unified cross-editor job list are separate. |
-| Other hub actions | Use project-specific handoff links for connections, publishing, product pages, A/B tests, reviews, QR codes, API keys and billing. | These actions were left in the dashboard. No account, store or production changes were made. |
+| Other hub actions | Use project-specific handoff links for connections, publishing, product pages, A/B tests, reviews, API keys and billing. | These actions were left in the dashboard. No account, store or production changes were made. |
 
 ## Verification and maintenance
 

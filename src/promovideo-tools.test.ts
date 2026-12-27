@@ -115,7 +115,7 @@ test("polling preparation never generates again and keeps candidate configs priv
   });
   assert.equal(ready.structuredContent.data.candidateKey, candidateKey);
   assert.equal(
-    ready._meta.promoVideoPicker.batchJson.includes("secret-config"),
+    (await call("browse_promo_concepts", {projectId, candidateKey}))._meta.promoVideoPicker.batchJson.includes("secret-config"),
     true,
   );
   assert.equal(

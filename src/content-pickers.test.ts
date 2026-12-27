@@ -152,7 +152,7 @@ test("social and promo pickers use standard MCP Apps metadata and server-owned a
     const { tools } = await client.listTools();
     for (const [toolName, uri] of [
       ["browse_social_templates", SOCIAL_GRAPHICS_PICKER_URI],
-      ["generate_promo_video", PROMO_VIDEO_PICKER_URI],
+      ["browse_promo_concepts", PROMO_VIDEO_PICKER_URI],
     ] as const) {
       const tool = tools.find((item) => item.name === toolName)!;
       assert.equal(
@@ -162,7 +162,7 @@ test("social and promo pickers use standard MCP Apps metadata and server-owned a
       assert.equal(tool._meta?.["openai/outputTemplate"], uri);
       assert.equal(
         tool.annotations?.readOnlyHint,
-        toolName === "browse_social_templates",
+        true,
       );
       const resource = await client.readResource({ uri });
       assert.equal(resource.contents[0].mimeType, "text/html;profile=mcp-app");
@@ -262,13 +262,15 @@ test("social and promo pickers use standard MCP Apps metadata and server-owned a
       "discovery",
     );
 
-    const promo = await client.callTool({
+    const preparation = await client.callTool({
       name: "generate_promo_video",
       arguments: {
         projectId: project,
         selectedScreenshotPaths: ["one.png", "two.png", "three.png"],
       },
     });
+    assert.equal(preparation._meta?.promoVideoPicker, undefined);
+    const promo = await client.callTool({name:"browse_promo_concepts", arguments:{projectId:project,candidateKey:(preparation.structuredContent as any).data.candidateKey}});
     assert.equal((promo.structuredContent as any).success, true);
     assert.equal(
       JSON.stringify(promo.structuredContent).includes("server-config"),

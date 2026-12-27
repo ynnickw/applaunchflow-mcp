@@ -114,6 +114,12 @@ export function registerScreenshotTools(
           .enum(["phone", "tablet", "desktop"])
           .optional()
           .describe("Device to show first in the editor. Defaults to phone."),
+        formatId: z
+          .enum(["ios-duo-inner", "ios-duo-outer"])
+          .optional()
+          .describe(
+            "Open the chosen iOS phone display in the editor. Omit for the main phone, tablet or desktop.",
+          ),
         paletteMode: z
           .enum(["v1", "v2"])
           .optional()
@@ -128,11 +134,19 @@ export function registerScreenshotTools(
         catalogKey,
         templateId,
         deviceType = "phone",
+        formatId,
         paletteMode = "v1",
       },
       ctx,
     ) => {
       try {
+        if (formatId) {
+          if (deviceType !== "phone")
+            return fail(new Error("Duo requires the phone device."));
+          const { project } = await client.getProject(generationId);
+          if (project?.platform === "android")
+            return fail(new Error("Duo requires an iOS project."));
+        }
         const result = await client.applyScreenshotTemplate({
           generationId,
           catalogKey,
@@ -144,6 +158,7 @@ export function registerScreenshotTools(
           device: deviceType,
           variantId: result.variantId,
         });
+        if (formatId) editorParams.set("format", formatId);
         if (result.detectedLanguage) {
           editorParams.set("language", result.detectedLanguage);
         }
@@ -216,30 +231,6 @@ export function registerScreenshotTools(
   );
 
   server.registerTool(
-    "list_screenshots",
-    {
-      title: "List Screenshots",
-      description:
-        "Lists project-relative screenshot paths for one device type and platform. Empty projects can return sample screenshots explicitly marked isSample. Read-only.",
-      inputSchema: z.object({
-        projectId: z.string().uuid(),
-        deviceType: z.enum(["mobile", "tablet", "desktop", "watch"]).optional(),
-        platform: z.enum(["ios", "android"]).optional(),
-      }),
-    },
-    async ({ projectId, deviceType, platform }) => {
-      try {
-        return ok(
-          await client.listScreenshots({ projectId, deviceType, platform }),
-          "Listed screenshots",
-        );
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
-
-  server.registerTool(
     "view_screenshot",
     {
       title: "View Screenshot",
@@ -250,7 +241,7 @@ export function registerScreenshotTools(
         path: z
           .string()
           .describe(
-            "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_screenshots or the layout's screenshot.path field.",
+            "Relative screenshot path (e.g. 'mobile/ios/1234-IMG.PNG') from list_source_screenshots, list_assets, or the layout's screenshot.path field.",
           ),
       }),
     },
@@ -271,11 +262,32 @@ export function registerScreenshotTools(
           const url = sources.screenshotUrls[sources.paths.indexOf(path)];
           if (url) {
             const origin = new URL(url);
-            if (origin.protocol === "https:" || (origin.origin === "http://127.0.0.1:54321" && new URL(client.credentials.baseUrl).hostname === "127.0.0.1")) {
-              response = await fetch(url, {redirect:"error",signal:upstreamSignal(30000)});
-              if(response.ok){
-                const bytes=await sharp(Buffer.from(await response.arrayBuffer()),{limitInputPixels:50000000}).resize({width:360,withoutEnlargement:true}).png().toBuffer();
-                return {content:[{type:"image" as const,data:bytes.toString("base64"),mimeType:"image/png"}]};
+            if (
+              origin.protocol === "https:" ||
+              (origin.origin === "http://127.0.0.1:54321" &&
+                new URL(client.credentials.baseUrl).hostname === "127.0.0.1")
+            ) {
+              response = await fetch(url, {
+                redirect: "error",
+                signal: upstreamSignal(30000),
+              });
+              if (response.ok) {
+                const bytes = await sharp(
+                  Buffer.from(await response.arrayBuffer()),
+                  { limitInputPixels: 50000000 },
+                )
+                  .resize({ width: 360, withoutEnlargement: true })
+                  .png()
+                  .toBuffer();
+                return {
+                  content: [
+                    {
+                      type: "image" as const,
+                      data: bytes.toString("base64"),
+                      mimeType: "image/png",
+                    },
+                  ],
+                };
               }
             }
           }

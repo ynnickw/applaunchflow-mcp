@@ -1,23 +1,16 @@
-import { draftRef, readDraft } from "./studio.js";
+import { draftRef, loadDraft } from "./studio.js";
 import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
-import {
-  CURRENT_LAYOUT_REVIEW_GUIDANCE,
-  RESULT_REVIEW_GUIDANCE,
-} from "../result-review-guidance.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import {phoneFormatIds, transformOperationSchema} from "./layout-schema.js";
 import { expandComposition } from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
 import {
-  pickerToolMeta,
   registerPickerResource,
 } from "../ui/picker-resource.js";
 import {
-  hasAnyRenderableScreenshotLayout,
   LAYOUT_RESULT_URI,
-  screenshotResultMetadata,
 } from "../ui/layout-result.js";
 import {
   createHostedReadReceipt,
@@ -30,6 +23,7 @@ import {
 export function registerLayoutTools(
   server: McpServer,
   client: AppLaunchFlowClient,
+  reader = false,
 ): void {
   registerPickerResource(server, client, {
     name: "layout-result",
@@ -106,9 +100,8 @@ export function registerLayoutTools(
     "get_layout",
     {
       title: "Get Layout",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
-        "Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a client-rendered preview widget when a language is specified, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.",
+        "Returns saved screenshot layouts for one variant and language, including independent phone-format layouts, an editor link, a document-only read by default, and a same-target editing read receipt. Main/mobile changes do not implicitly update independent phone formats. Read-only.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         language: z
@@ -121,72 +114,65 @@ export function registerLayoutTools(
           ),
         variantId: z.string().uuid().optional(),
         sign: z.boolean().optional(),
+        widget:z.boolean().optional().describe("Compatibility flag. Reads return data only. Use preview_screenshot_set for a server image."),
         previewLayout: z.enum(["mobile", "tablet", "desktop", ...phoneFormatIds]).optional()
-          .describe("Focus the widget on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document."),
+          .describe("Focus the preview target on a saved layout or format. Defaults to mobile when previewScreens is specified. Does not change the returned document."),
         previewScreens: z.array(z.number().int().nonnegative()).min(1).max(6)
           .refine(ids => new Set(ids).size === ids.length, "Select distinct screens")
           .optional().describe("Preview one to six zero-based screen positions in design order. Use for later screens in long sets. Requires language."),
+        devices: z
+          .array(z.enum(["mobile", "tablet", "desktop"]))
+          .min(1)
+          .max(3)
+          .optional()
+          .describe(
+            "Optional device filter to reduce response size (e.g. ['mobile']). Omit to return all saved device layouts.",
+          ),
       }),
     },
-    async ({ generationId, language, variantId, sign, previewLayout, previewScreens }, ctx) => {
+    async ({ generationId, language, variantId, sign, widget, previewLayout, previewScreens, devices }, ctx) => {
       try {
         const focus = previewLayout ?? (previewScreens ? "mobile" : undefined);
         if (focus && !language) throw new ToolInputError("INVALID_TOOL_INPUT", "Provide a language for a focused preview.");
-        const layout = await client.getLayout({
+        const rawLayout = await client.getLayout({
           generationId,
           language,
           variantId,
           sign,
         });
+        const layout =
+          devices && rawLayout && typeof rawLayout === "object"
+            ? Object.fromEntries(
+                Object.entries(rawLayout).filter(([key]) => {
+                  if (key === "mobile_layout") return devices.includes("mobile");
+                  if (key === "tablet_layout") return devices.includes("tablet");
+                  if (key === "desktop_layout") return devices.includes("desktop");
+                  return true;
+                }),
+              )
+            : rawLayout;
         const hasEditReceipt = Boolean(language && layout);
         const formatId = focus && focus !== "mobile" && focus !== "tablet" && focus !== "desktop" ? focus : undefined;
         const editorUrl = buildEditorUrl({ generationId, language, variantId, device: focus, formatId });
         const previewUrl = focus && focus !== "mobile" ? null : buildVariantPreviewUrl({ language, variantId });
-        let metadata;
-        if (hasEditReceipt && hasAnyRenderableScreenshotLayout(layout)) {
-          try {
-            const signed = sign
-              ? layout
-              : await client.getLayout({
-                  generationId,
-                  language,
-                  variantId,
-                  sign: true,
-                });
-            metadata = screenshotResultMetadata(signed, {
-              projectId: generationId,
-              variantId,
-              language,
-              editorUrl,
-              mode: "current",
-            });
-          } catch {
-            metadata = undefined;
-          }
-        }
-        if (metadata && focus) {
-          const selected = metadata.layoutResult.layouts[focus] as { screens: unknown[] } | undefined;
-          if (!selected || previewScreens?.some(index => index >= selected.screens.length))
-            throw new ToolInputError("INVALID_TOOL_INPUT", `Check previewScreens and previewLayout. ${focus} has ${selected?.screens.length ?? 0} saved screens.`);
-          metadata.layoutResult.layouts = { [focus]: selected };
-        }
         const selection = previewScreens
           ? [...previewScreens].sort((a, b) => a - b)
           : undefined;
-        const layoutResult = metadata && {
-          ...metadata.layoutResult,
-          ...(selection ? { previewScreens: selection } : {}),
-        };
+        if (focus && selection && layout) {
+          const selected = (formatId ? layout.format_layouts?.[formatId] ?? layout.mobile_layout : layout[`${focus}_layout` as "mobile_layout" | "tablet_layout" | "desktop_layout"]) as {screens?: unknown[]} | undefined;
+          if (!selected?.screens || selection.some(i => i >= selected.screens!.length))
+            throw new ToolInputError("INVALID_TOOL_INPUT", "Choose positions within the selected layout.");
+        }
         const previewTarget = hasEditReceipt && {
           generationId,
           language,
           variantId:
-            variantId ?? (layoutResult?.variantId === "default" ? undefined : layoutResult?.variantId) ?? layout?.variant_id,
+            variantId ?? layout?.variant_id,
           previewLayout: focus,
           previewScreens: selection,
         };
         let readReceipt: string | undefined;
-        if (language && layout) {
+        if (!reader && language && layout) {
           const receiptKey = buildReadReceiptKey({
             generationId,
             language,
@@ -206,32 +192,29 @@ export function registerLayoutTools(
           editorUrl,
           previewUrl,
           previewTarget,
-          readBeforeEditSatisfied: hasEditReceipt,
+          readBeforeEditSatisfied: !reader && hasEditReceipt,
           readReceipt,
-          editTarget: hasEditReceipt
+          editTarget: !reader && hasEditReceipt
             ? { generationId, language, variantId }
             : undefined,
           nextStep: !language
-            ? "This is a translation list, not an editable layout. Choose a language from these translations and call get_layout again with that language and the same variantId. Then pass its readReceipt to transform_layout."
+            ? "This is a translation list, not an editable layout. Choose a language from these translations and call get_layout again with that language and the same variantId."
             : !layout
               ? "No layout exists for this language and variant. Read an existing translation before editing."
-              : "Pass readReceipt and editTarget unchanged to transform_layout. Do not show the receipt to the user.",
+              : reader ? "Inspect this saved variant and language with preview_screenshot_set. Editing requires an authoring connection."
+              : "Prefer open_design with this project, variant and language, then edit_design and preview_design for a private comparison. If unavailable, use screenshot_draft and preview_screenshot_set. Only save when authorized. Pass readReceipt and editTarget unchanged to transform_layout. Do not show the receipt to the user.",
         };
 
         return {
-          ...(layoutResult ? { _meta: { layoutResult } } : {}),
           content: [
             {
               type: "text" as const,
               text: [
                 "Fetched layout data.",
-                metadata ? CURRENT_LAYOUT_REVIEW_GUIDANCE : null,
                 `Editor URL: ${editorUrl}`,
                 previewUrl ? `Preview URL: ${previewUrl}` : null,
-                hasEditReceipt
-                  ? "A fresh get_layout read is now recorded for this generation/language/variant and can be used for one transform_layout call."
-                  : data.nextStep,
-                JSON.stringify(data, null, 2),
+                data.nextStep,
+                JSON.stringify(data),
               ]
                 .filter(Boolean)
                 .join("\n"),
@@ -253,7 +236,6 @@ export function registerLayoutTools(
     "save_layout",
     {
       title: "Save Layout",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
         "Replaces complete saved screenshot layouts for the specified device sizes and language. Omitted formatLayouts preserves independent formats; an empty map resets them. Main layouts do not overwrite independent phone-format layouts. " + DEVICE_FRAME_GUIDANCE,
       inputSchema: z.object({
@@ -296,7 +278,7 @@ export function registerLayoutTools(
         if ("draft" in args.mobileLayout) {
           if (!args.variantId || Object.keys(args.mobileLayout).length !== 1)
             throw new ToolInputError("INVALID_TOOL_INPUT", "Use an explicit variantId and only {draft} for mobileLayout.");
-          args.mobileLayout = readDraft(client, args.generationId, draftRef.parse(args.mobileLayout.draft));
+          args.mobileLayout = await loadDraft(client, args.generationId, draftRef.parse(args.mobileLayout.draft));
         }
         args.mobileLayout = await expand(args.mobileLayout, "phone");
         args.tabletLayout = await expand(args.tabletLayout, "tablet");
@@ -314,36 +296,10 @@ export function registerLayoutTools(
           language: args.language,
           variantId: resolvedVariantId,
         });
-        let metadata;
-        try {
-          const signed = await client.getLayout({
-            generationId: args.generationId,
-            language: args.language,
-            variantId: resolvedVariantId,
-            sign: true,
-          });
-          metadata = screenshotResultMetadata(signed, {
-            projectId: args.generationId,
-            variantId: resolvedVariantId,
-            language: args.language,
-            editorUrl,
-            mode: "edit",
-          });
-        } catch {
-          metadata = undefined;
-        }
-        return {
-          ...ok(
-            { ...saved, editorUrl, previewTarget: {
-              generationId: args.generationId, variantId: resolvedVariantId, language: args.language,
-              previewLayout: Object.keys(metadata?.layoutResult.layouts ?? {})[0],
-            } },
-            metadata
-              ? `Saved layout. ${RESULT_REVIEW_GUIDANCE}`
-              : "Saved layout. The preview is unavailable; open the editor without repeating the save.",
-          ),
-          ...(metadata ? { _meta: metadata } : {}),
-        };
+        const { layoutResult: _discardedPreview, ...summary } = saved;
+        return ok({ ...summary, editorUrl, previewTarget: {
+          generationId: args.generationId, variantId: resolvedVariantId, language: args.language,
+        } }, "Saved layout. Inspect with preview_screenshot_set. Do not repeat the save.");
       } catch (error) {
         return fail(error);
       }
@@ -354,7 +310,6 @@ export function registerLayoutTools(
     "transform_layout",
     {
       title: "Transform Layout",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
       description:
         "Applies scoped operations to saved screenshot layouts. Put screens and selector inside each operation target. Hosted edits require a fresh same-target read receipt. Every target requires nodeType; missing nodeId matches all nodes of that type within the selected screens. Dot-notation preserves sibling fields; null removes a field. Defaults to mobile only. Independent formatId edits and resetFormat are supported. Layout, font, device and asset validation occurs before saving.",
       inputSchema: z.strictObject({
@@ -488,12 +443,9 @@ export function registerLayoutTools(
         const response = await client.transformLayout({
           ...transformArgs,
           ...(layouts ? { layouts } : {}),
-          includeResultPreview: true,
+          includeResultPreview: false,
         });
-        const { layoutResult, ...transformed } = response;
-        if (args.formatId && layoutResult?.layouts?.mobile && !layoutResult.layouts[args.formatId]) {
-          layoutResult.layouts = { [args.formatId]: layoutResult.layouts.mobile };
-        }
+        const { layoutResult: _discardedPreview, ...transformed } = response;
         layoutReadReceipts.delete(receiptKey);
 
         const editorUrl = buildEditorUrl({
@@ -511,13 +463,8 @@ export function registerLayoutTools(
             });
 
         const changed = transformed.updatedScreens as number[] | undefined;
-        const rendered = Object.values(layoutResult?.layouts ?? {}) as { screens?: unknown[] }[];
-        const focusChanged = Array.isArray(changed) && changed.some(i => i >= 6) &&
-          rendered.length === 1 && changed.every(i => i >= 0 && i < (rendered[0].screens?.length ?? 0));
+        const focusChanged = Array.isArray(changed) && changed.length > 0 && changed.every(i => Number.isInteger(i) && i >= 0);
         return {
-          ...(layoutResult
-            ? { _meta: { layoutResult: { ...layoutResult, editorUrl, ...(focusChanged ? { previewScreens: changed.slice(0, 6) } : {}) } } }
-            : {}),
           content: [
             {
               type: "text" as const,
@@ -525,8 +472,7 @@ export function registerLayoutTools(
                 transformed.partialSuccess
                   ? "Applied layout transform partially; inspect the reported errors."
                   : "Applied layout transform.",
-                layoutResult ? RESULT_REVIEW_GUIDANCE : null,
-                changed && changed.length > 6 ? "Use preview_layout with screens for the remaining screens. The widget shows at most six at once." : null,
+                changed && changed.length > 6 ? "Use preview_screenshot_set with screens for the remaining screens. Inspect up to ten screens at a time." : null,
                 `Editor URL: ${editorUrl}`,
                 previewUrl ? `Preview URL: ${previewUrl}` : null,
                 Array.isArray(transformed.warnings) &&
@@ -534,7 +480,7 @@ export function registerLayoutTools(
                   ? `Warnings: ${transformed.warnings.join(" ")}`
                   : null,
                 "This transform consumed the current read receipt. Call get_layout again before the next direct edit.",
-                "For another view use preview_layout with the changed screens. If widgets are unavailable, share the editor link without claiming visual verification.",
+                "For another view use preview_layout with the changed screens. Inspect the returned server image before claiming visual verification.",
               ]
                 .filter(Boolean)
                 .join("\n"),
@@ -546,7 +492,7 @@ export function registerLayoutTools(
               result: transformed,
               previewTarget: {
                 generationId: args.generationId,
-                variantId: args.variantId ?? transformed.translation?.variant_id ?? layoutResult?.variantId,
+                variantId: args.variantId ?? transformed.translation?.variant_id,
                 language: args.language,
                 previewLayout: args.formatId ?? layouts?.[0],
                 previewScreens: focusChanged ? changed.slice(0, 6) : undefined,

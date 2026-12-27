@@ -1,4 +1,9 @@
-import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
+import {compactCatalog,grouped,type Member} from "./compact-catalog.js";
+import type {
+  ListToolsResult,
+  McpServer,
+  ToolAnnotations,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   requestTelemetry,
@@ -6,6 +11,7 @@ import {
   runWithRequestSignal,
   needsWidgetFallback,
 } from "./request-context.js";
+import { galleryResult, galleryToolMeta, galleryTools } from "./ui/preview-gallery.js";
 import { cursorWidgetResult } from "./widget-result.js";
 import { captureMcpTool } from "./mcp-analytics.js";
 import { toolErrorCategory } from "./telemetry.js";
@@ -37,6 +43,7 @@ const openWorldCreate: ToolAnnotations = {
 };
 
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
+  open_design:createOrAppend,inspect_design:readOnly,edit_design:createOrAppend,preview_design:readOnly,review_design:readOnly,save_design:overwriteOrDelete,
   inspect_store: { ...readOnly, openWorldHint: true },
   prepare_store_change: { ...readOnly, openWorldHint: true, idempotentHint: false },
   apply_store_change: { ...overwriteOrDelete, openWorldHint: true },
@@ -59,12 +66,14 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   rename_variant: { ...overwriteOrDelete, idempotentHint: true },
   get_release_render: readOnly,
   list_projects: readOnly,
+  browse_projects: readOnly,
   get_project: readOnly,
   create_project: openWorldCreate,
   delete_project: overwriteOrDelete,
   upload_screenshots: { ...overwriteOrDelete, openWorldHint: true },
   list_illustrations: readOnly,
   list_assets: readOnly,
+  browse_assets: readOnly,
   list_asset_folders: readOnly,
   delete_assets: overwriteOrDelete,
   replace_asset: overwriteOrDelete,
@@ -79,9 +88,9 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   prepare_screenshot_styles: createOrAppend,
   apply_screenshot_style: createOrAppend,
   list_source_screenshots: readOnly,
-  list_screenshots: readOnly,
   view_screenshot: readOnly,
   preview_layout: readOnly,
+  preview_screenshot_set: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
   sync_layout: overwriteOrDelete,
@@ -98,6 +107,8 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   browse_social_templates: readOnly,
   get_graphics: readOnly,
   get_graphics_format: readOnly,
+  preview_graphics: readOnly,
+  browse_promo_concepts: readOnly,
   save_graphics: overwriteOrDelete,
   save_graphics_format: overwriteOrDelete,
   translate_graphics: overwriteOrDelete,
@@ -202,6 +213,9 @@ export function resolveProjectIdAlias(args: unknown): unknown {
 }
 
 const IMAGE_RESULT_TOOLS = new Set([
+  "edit_design","preview_design",
+  "preview_layout",
+  "preview_screenshot_set",
   "view_review_snapshot",
   "compare_screenshot_designs",
   "review_screenshot_design",
@@ -221,6 +235,7 @@ const OAUTH_SECURITY_SCHEME = {
 };
 
 
+const readerTools = new Set(["get_capabilities","list_projects","get_project","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
 function securitySchemeFor(name: string) {
   if (!["inspect_store", "prepare_store_change", "apply_store_change"].includes(name))
     return OAUTH_SECURITY_SCHEME;
@@ -243,10 +258,101 @@ const GENERIC_OUTPUT_SCHEMA = {
   error: z.unknown().optional(),
 };
 
+const MAX_SAFE_INT = 9007199254740991;
+const MIN_SAFE_INT = -9007199254740991;
+
+const COMPOSITION_REFERENCE_TOOLS = new Set([
+  "screenshot_draft",
+  "preview_screenshot_set",
+  "review_screenshot_design",
+  "preview_layout",
+  "open_design",
+]);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isRedundantStringPropertyNames(value: unknown): boolean {
+  if (!isPlainRecord(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length === 1 && value.type === "string";
+}
+
+function isEmptyObject(value: unknown): boolean {
+  return isPlainRecord(value) && Object.keys(value).length === 0;
+}
+
+export function compactJsonSchema(value: unknown, toolName?: string): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => compactJsonSchema(item, toolName));
+  }
+  if (!isPlainRecord(value)) return value;
+  const stripUuidPattern =
+    value.type === "string" &&
+    value.format === "uuid" &&
+    typeof value.pattern === "string";
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (key === "$schema") continue;
+    if (stripUuidPattern && key === "pattern") continue;
+    if (key === "maximum" && item === MAX_SAFE_INT) continue;
+    if (key === "minimum" && item === MIN_SAFE_INT) continue;
+    if (key === "propertyNames" && isRedundantStringPropertyNames(item)) continue;
+    if (key === "additionalProperties" && isEmptyObject(item)) continue;
+    if (
+      key === "composition" &&
+      toolName &&
+      COMPOSITION_REFERENCE_TOOLS.has(toolName) &&
+      isPlainRecord(item) &&
+      item.type === "object" &&
+      isPlainRecord(item.properties) &&
+      "direction" in item.properties &&
+      "panels" in item.properties
+    ) {
+      out[key] = {
+        type: "object",
+        description:
+          "Gallery composition object (same schema as compose_screenshot_layout).",
+      };
+      continue;
+    }
+    if (
+      key === "operations" &&
+      toolName === "screenshot_draft" &&
+      isPlainRecord(item) &&
+      item.type === "array" &&
+      isPlainRecord(item.items) &&
+      "properties" in item.items
+    ) {
+      out[key] = {
+        ...Object.fromEntries(
+          Object.entries(item).filter(([k]) => k !== "items"),
+        ),
+        items: {
+          type: "object",
+          description:
+            "Transform operation object (same schema as transform_layout.operations).",
+        },
+      };
+      continue;
+    }
+    out[key] = compactJsonSchema(item, toolName);
+  }
+  return out;
+}
+
+const listedToolsCache = new Map<string, ListToolsResult["tools"]>();
+
+export function clearListedToolsCache(): void {
+  listedToolsCache.clear();
+}
+
 export function installToolMetadataPolicy(
   server: McpServer,
-  options: { hosted?: boolean; notifyCatalogChange?: boolean } = {},
-): ReadonlySet<string> {
+  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean; reader?:boolean } = {},
+) {
+  const members=new Map<string,Member>();
   const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
 
@@ -255,6 +361,8 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
+    if (options.compact && name === "browse_projects") return;
+    if(options.reader&&!readerTools.has(name))return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {
       throw new Error(`Missing tool safety annotations for ${name}`);
@@ -309,7 +417,8 @@ export function installToolMetadataPolicy(
           durationMs: Math.round(performance.now() - startedAt),
           ...(isError ? { category: toolErrorCategory(result) } : {}),
         });
-        return needsWidgetFallback() ? cursorWidgetResult(result) : result;
+        const displayed = galleryResult(name, result, args[0] as Record<string, unknown>, options.compact);
+        return needsWidgetFallback() ? cursorWidgetResult(displayed) : displayed;
       } catch (error) {
         console.error(
           JSON.stringify({
@@ -331,6 +440,13 @@ export function installToolMetadataPolicy(
       }
     };
 
+    if(options.compact&&grouped(name)&&agentTools.has(name)){
+      agentTools.delete(name);
+      const input=alias.schema??config.inputSchema;
+      const schema=input instanceof z.ZodType?input:z.object((input??{}) as z.ZodRawShape);
+      members.set(name,{schema,handler:instrumentedCallback,description:String(config.description),annotations});
+      return;
+    }
     return registerTool(
       name,
       {
@@ -348,13 +464,65 @@ export function installToolMetadataPolicy(
           : { outputSchema: config.outputSchema || GENERIC_OUTPUT_SCHEMA }),
         _meta: {
           ...existingMeta,
+          ...(galleryTools.has(name) ? galleryToolMeta : {}),
+          ...(name === "preview_screenshot_set" || name === "list_translations" ? { "openai/widgetAccessible": true } : {}),
           ...(options.hosted
-            ? { securitySchemes: [securitySchemeFor(name)] }
+            ? { securitySchemes: [options.reader?{type:"oauth2",scopes:["projects:read"]}:securitySchemeFor(name)] }
             : {}),
         },
       } as never,
       instrumentedCallback as never,
     );
   }) as typeof server.registerTool;
-  return agentTools;
+  const cacheKey = `${options.hosted ? 1 : 0}:${options.compact ? 1 : 0}:${options.reader ? 1 : 0}`;
+  return {
+    agentTools,
+    finish: () => {
+      if (options.compact)
+        compactCatalog(
+          registerTool,
+          agentTools,
+          members,
+          options.hosted ? { securitySchemes: [OAUTH_SECURITY_SCHEME] } : {},
+        );
+      const handlers = (
+        server.server as unknown as {
+          _requestHandlers?: Map<
+            string,
+            (request: unknown, extra: unknown) => Promise<ListToolsResult>
+          >;
+        }
+      )._requestHandlers;
+      const defaultListTools = handlers?.get("tools/list");
+      if (!defaultListTools) return;
+      server.server.setRequestHandler(
+        "tools/list",
+        async (request, extra): Promise<ListToolsResult> => {
+          const cached = listedToolsCache.get(cacheKey);
+          if (cached) return { tools: cached };
+          const result = await defaultListTools(request, extra);
+          const compacted = result.tools.map((tool) => ({
+            ...tool,
+            ...(tool.inputSchema
+              ? {
+                  inputSchema: compactJsonSchema(
+                    tool.inputSchema,
+                    tool.name,
+                  ) as ListToolsResult["tools"][number]["inputSchema"],
+                }
+              : {}),
+            ...(tool.outputSchema
+              ? {
+                  outputSchema: compactJsonSchema(
+                    tool.outputSchema,
+                  ) as ListToolsResult["tools"][number]["outputSchema"],
+                }
+              : {}),
+          }));
+          listedToolsCache.set(cacheKey, compacted);
+          return { tools: compacted };
+        },
+      );
+    },
+  };
 }

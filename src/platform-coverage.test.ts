@@ -78,7 +78,7 @@ test("plan and quota rejections carry non-retryable recovery with an upgrade URL
   const limit = limitRecovery(daily)!;
   assert.equal(limit.retryAfterSeconds, 53400);
   assert.ok(Date.parse(limit.retryAt!) >= before + 53400000);
-  assert.match(fail(daily).content[0].text, /preview_layout/);
+  assert.match(fail(daily).content[0].text, /share the server allowance/);
   assert.ok(fail(daily).content[0].text.includes("Retry after "));
   assert.equal(limitRecovery(apiError(422, { code: "validation_error" })), null);
   assert.equal(limitRecovery(apiError(403, { code: "forbidden" })), null);

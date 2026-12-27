@@ -33,8 +33,8 @@
 
 - **Design store screenshots.** Use your app's existing screenshots to compare personalized layouts, choose a style, and refine the headlines, colors, and device frames.
 - **Art-direct screenshots for phones, tablets and desktops.** `compose_screenshot_layout` uses the dashboard API to adapt dashboard templates or 20 gallery designs to your own captures, copy, brand colors and artwork. The [custom design guide](plugins/claude/skills/applaunchflow/references/custom-screenshots.md) includes a working draft, image preparation and an editable save workflow.
-- **Compare drafts before saving.** Use `preview_layout` with a project ID and one complete layout. The widget renders up to six screens on the client without saving or spending export credits.
-- **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` with `previewLayout` and `previewScreens` for a focused review, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
+- **Compare drafts before saving.** Call `preview_screenshot_set` with a project ID and one complete layout to inspect a stitched JPEG. Use `preview_layout` with `browserPreview:true` for a private single-use link.
+- **Inspect and refine designs.** Browse 3D devices, handheld poses, illustrations and effects with `browse_editor_catalog`. Inspect a sheet or pose with `preview_editor_catalog`. Use `get_layout` to read the document, then `transform_layout` for precise changes to slide order, layers, text runs or colors. [Editing guide](plugins/claude/skills/applaunchflow/references/editor.md)
 - **Localize your launch.** Translate screenshot captions and App Store or Google Play listing copy in the same project.
 - **Create graphics and videos.** Make social graphics and AI promo videos from your app screenshots, or animate screenshots and recordings in device demos. Preview and continue editing in AppLaunchFlow.
 
@@ -131,6 +131,24 @@ Use the packaged Cursor plugin or add the hosted URL under `mcpServers` in
 
 Authorize AppLaunchFlow in Cursor's MCP settings. If you switch to the plugin
 from a manual configuration, disable the duplicate entry.
+
+### Replit
+
+[![Add to Replit](https://replit.com/badge?caption=Add%20to%20Replit)](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6IkFwcExhdW5jaEZsb3ciLCJiYXNlVXJsIjoiaHR0cHM6Ly9tY3AuYXBwbGF1bmNoZmxvdy5jb20vbWNwIn0=)
+
+Confirm the connection, sign in to AppLaunchFlow, and ask Replit Agent to use
+it. To add it by hand, open **Settings → Integrations → Your integrations**,
+select **Add custom → Add personal MCP server**, and enter the hosted URL.
+
+### Lovable
+
+1. Open [Connectors](https://lovable.dev/dashboard?connectors), select
+   **Add custom**, then **MCP server**.
+2. Name the server `AppLaunchFlow`, enter `https://mcp.applaunchflow.com/mcp`,
+   and keep **OAuth** selected.
+3. Select **Add & authorize** and sign in to AppLaunchFlow.
+
+Lovable asks for approval before AppLaunchFlow changes a project.
 
 ### Other MCP clients
 
@@ -334,7 +352,7 @@ For Apple, inspect `experiments` for test IDs and treatments. Draft edits, submi
 
 `get_capabilities` lists, per area, the tools this server exposes and the
 editor URL, plus dashboard-only steps (store authorization, app linking, icon artwork, website design
-and publishing, dashboard export history, collaborators, QR codes, API keys, billing) with a deep link for
+and publishing, dashboard export history, collaborators, API keys, billing) with a deep link for
 each. Pass `projectId` for project links. `get_plan_usage` reports the monthly
 API export allowance and, with `projectId`, keyword and competitor limits.
 Check `apiExports.eligible` before exporting. Accounts without API export
@@ -357,45 +375,46 @@ See the [agent workflow audit](docs/agent-workflows.md) for coverage and limitat
 
 ### Screenshot previews
 
-Use `preview_layout` with `projectId` and one of the following inputs.
+Call `preview_screenshot_set` to inspect one continuous low-resolution JPEG
+directly in chat. The server renders up to ten screens in design order. Use
+`screens` for a zero-based selection. Include both sides of a shared edge.
+Keep the full layout in the request. When a job is pending, call the same tool
+again with just `projectId` and `previewId`. Inspect the image before assessing
+the result. Each new render uses the preview allowance. Identical results
+can be reused privately for up to 24 hours. No design is saved or export credit
+used. Use the export workflow for final files.
+
+For the same server renderer with an optional private browser link use `preview_layout`. Both tools take
+`projectId` and one of the following inputs.
 
 - Supply `layout` for a complete unsaved draft with project-relative asset paths.
 - Supply `variantId` for a saved design, or omit both to inspect the active variant.
 
-Choose up to six distinct zero-based `screens` in each request. The default
+For `preview_layout` choose up to six distinct zero-based `screens` in each request. The default
 is the first six. Include `language`, `device`, `platform` and `displaySize`
 as needed. For example, use `"platform":"android","displaySize":"play-high"`
 for the Google Play phone layout. Use `get_layout` before an edit.
 
-The dashboard validates access and supplies signed assets. A WebGL-capable
-widget draws the images locally. Ordinary API request limits apply. When the
-widget provides a snapshot ID, use `view_review_snapshot` to inspect the image.
-For explicit visual review, set `review: true` on `preview_layout` or
-`get_graphics_format`. On hosts with app tool calls, provide the exact
-`data.review` object to `view_review_snapshot`. The dashboard widget combines
-the selected screens in order and shares one private PNG through the same
-temporary storage used for video review. Retrieval is limited to the uploading
-user for 15 minutes. A successful read deletes the PNG from storage before returning it. If the connection drops after deletion, request a new preview. The MCP does no image rendering. Retry the same reference
-once during slow startup. A reference alone cannot verify what was rendered.
+The dashboard validates access and renders screenshots on the server. Reads,
+saves and structural checks (visual: false) do not request images. For browser
+inspection use `preview_layout` with `browserPreview: true`. The private link
+is valid once for five minutes. Never publish it or send it to a link inspector.
+Wait for `main[data-preview-state="ready"]`. The browser receives a JPEG and
+no project asset URLs. Request another link after a reload.
 
-For browser agents without widgets, pass `browserPreview: true` instead of
-`review: true` on either tool. Open `data.previewUrl` privately in a WebGL browser.
-Anyone holding the link can open it once within five minutes. Never publish it
-or use a third-party link inspector. The dashboard uses the fragment to retrieve
-and decrypt the layout, deletes the row on redemption and renders locally.
-Inspect all images at `main[data-preview-state="ready"]`. Treat `approximate`
-as a font warning. Request another link after an error or reload. No review PNG
-is uploaded. Unused links expire automatically and a scheduled job removes
-expired rows. This does not revoke previously downloaded images or signed assets.
+Social graphics retain their client renderer. On widget hosts pass `review: true`
+to `preview_graphics`, then pass the returned review object to
+`view_review_snapshot`. For private WebGL browser inspection use
+`browserPreview: true` instead.
 
 Apply the browser-preview migration and deploy the dashboard before enabling this workflow in the connector.
 Clients with older tool schemas can omit `review`.
 Hosts can receive preview images silently in model context. The widget never starts a chat turn. Substituted fonts disable snapshot sharing. Hosts without widget support
 receive an editor link for saved designs. Drafts remain unsaved.
 
-This replaces the former separate preview tools. Clients that consumed inline
-image bytes can use widget snapshots or the browser preview. The screenshot preparation API
-requires `clientPreview: true` and returns a signed layout and selected indices.
+The screenshot preview API keeps `clientPreview: true` for compatibility.
+It normally returns a signed layout and selected indices. Add `serverPreview: true`
+to request a private JPEG or poll with `previewId`. Use a new idempotency key for each request.
 It never launches an export or returns rendered image URLs.
 
 Plan and quota rejections (`VARIANT_LIMIT_REACHED`, `PROJECT_LIMIT_REACHED`,
@@ -442,6 +461,12 @@ reference content. The dashboard repo runs the opposite check
 flagged before the MCP is resynced.
 
 ### Dashboard dependencies by release
+
+**0.25.0** supports a standalone `projects:read` OAuth grant for saved designs and previews. Omit the scope to retain the authoring default. Use dashboard commit `8624aa5c5` or later. [Revision workflows](STUDIO.md) cover grouped titles and partial comparisons. Ready revision previews can be reused on the same MCP worker for 30 seconds after access is checked. The private dashboard preview cache still applies across workers.
+
+**0.24.0** requires the private design revisions API and conditional screenshot saves in dashboard commit `11bb28dc7` or later. [Session workflow and compact catalog](STUDIO.md).
+
+**0.23.0** requires the preview Lambda and the dashboard server preview endpoint. Deploy them before the connector.
 
 **0.18.0** needs the dashboard store gateway and OAuth scope support deployed first. See [Connected stores](#connected-stores).
 
@@ -495,10 +520,24 @@ Run `npm test` before publishing or deploying. See
 [`docs/openai-submission.md`](docs/openai-submission.md) for the final OpenAI
 submission checklist and manual test cases.
 
+## Showing results in chat
+
+Keep lookups, edits and preparation silent. Show the final screenshot set or
+`preview_graphics` for the requested format. When comparing drafts, show the
+labeled images together. Share one editor link with a brief description.
+For new videos, poll `get_promo_video_generation` only while pending. Once
+ready, show `browse_promo_concepts` with the project ID, candidate key and
+any approved replacement target. Let the user choose once.
+
 ## Embedded project and asset lists
 
-`list_projects` shows a compact list with app icons, explicit project selection,
-and dashboard links. `list_assets` shows uploaded screenshots, illustrations,
+Use `list_projects` and `list_assets` for background lookups. They return data
+without opening a widget. Screenshot layout reads, saves and transforms stay
+quiet too. Use `preview_screenshot_set` or `compare_screenshot_designs` when
+the user needs a gallery. Edits and reviews can return images directly.
+
+Resolve project names silently and clarify ambiguous matches in text. Only on explicit request, use the visual browsers. In the full catalog, `browse_projects` shows a compact list with app icons, explicit project selection,
+and dashboard links. `browse_assets` shows uploaded screenshots, illustrations,
 icons, recordings, backgrounds, fonts, and music/clips using the same browser
 component as the dashboard Hub. The Upload button accepts up to 10 files per
 batch (25 MB per file), with progress and a refreshed list after completion.

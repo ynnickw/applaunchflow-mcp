@@ -94,7 +94,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     summary: "Real 3D device model on a screenshot node: angles, finish, articulation.",
     symbols: ["Model3DConfig"],
     fields: {
-      modelId: "iphone-17-pro, google-pixel-10-pro, iphone-duo, ipad/macbook models from browse_editor_catalog 3d_devices.",
+      modelId: "iphone-18-pro-max, google-pixel-10-pro, iphone-duo, ipad/macbook and watch models from browse_editor_catalog 3d_devices.",
       devicesByPlatform: "{ios:{modelId, finish}, android:{modelId, finish}} so one layout shows the right device per platform.",
       finish: "Chassis color; must belong to the model (browse_editor_catalog 3d_devices).",
       rotationX: "Radians. Negative pitches the top backward. Hero angle -0.25..-0.55. Keep |x| <= 0.65.",
@@ -116,10 +116,10 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       { id: "frontal", label: "Frontal (deliberately flat)", changes: { "model3D.rotationX": 0, "model3D.rotationY": 0, "model3D.rotationZ": 0 } },
     ],
     visualExamples: [{ tool: "preview_editor_catalog", args: { sheet: "devices-3d-poses" }, shows: "labeled poses" }],
-    example: { type: "update_node", target: { nodeType: "screenshot", nodeId: "<id>" }, changes: { model3D: { modelId: "iphone-17-pro", finish: "cosmic-orange", rotationX: -0.35, rotationY: -0.4, rotationZ: 0 } } },
+    example: { type: "update_node", target: { nodeType: "screenshot", nodeId: "<id>" }, changes: { model3D: { modelId: "iphone-18-pro-max", finish: "cosmic-orange", rotationX: -0.35, rotationY: -0.4, rotationZ: 0 } } },
   },
   handheld: {
-    summary: "Calibrated photo of a hand holding a phone: ScreenshotNode.variant3D = handheld-<id> (or -mirrored). 82 poses, 164 with mirroring.",
+    summary: "Calibrated photo of a hand holding a phone: ScreenshotNode.variant3D = handheld-<id> (or -mirrored). 100 poses, 200 with mirroring.",
     symbols: ["ScreenshotNode"],
     fields: {
       variant3D: "handheld-<id> or handheld-<id>-mirrored from browse_editor_catalog handheld_devices.",
@@ -131,6 +131,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     dependencies: [
       "model3D and handheld are alternatives: setting a handheld pose clears model3D.",
       "Pick the pose by orientation (lean-left, upright, lean-right, top-hanging) and keep fingertips off the UI you want noticed.",
+      "Compare visible UI at store size. Keep the hand if the gesture, scale or context helps explain the benefit.",
       "After a pose change re-check magnifier sourceRegion and nearby text: the visible screen area moves.",
       "Mirror a pose (-mirrored) to point the device towards the headline.",
     ],
@@ -184,7 +185,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     example: { type: "update_node", target: { nodeType: "text", nodeId: "<id>" }, changes: { lineHeight: 1.05, letterSpacing: -1 } },
   },
   magnifier: {
-    summary: "Spotlight that enlarges a measured region of a screenshot on the same screen, or a standalone flat UI card (detachedSource).",
+    summary: "Spotlight a feature for emphasis or legibility with a linked crop of the real UI, or use a standalone flat UI card (detachedSource).",
     symbols: ["MagnifierNode", "ShadowConfig"],
     fields: {
       ...BASE_FIELDS,
@@ -207,7 +208,8 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       "Omit presentation (perspective) for a spotlight bound to an angled device; \"flat\" ignores the device angle.",
       "detachedSource requires presentation \"flat\"; connector only works without detachedSource.",
       "fadeBottom only applies to flat cards.",
-      "Keep the card off the headline and off the UI it explains; re-check after moving or re-posing the device.",
+      "Measure on the capture with suggest_magnifier. Link screenshotId, set rotation 0, place above the device and compare against a larger device alone.",
+      "Center linked cards over their projected source using previewMeasurement or projectedCapture. Allow overflow across seams and check both panels. Recompute after pose changes. Keep standalone cards clear of the source.",
     ],
     presets: [
       { id: "card", label: "Card", changes: { presentation: "flat", cornerRadius: 42, borderWidth: 4, borderColor: "#ffffff", shadowEnabled: true, fadeBottom: 0 } },
@@ -348,10 +350,11 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
       backgroundColor: "Solid background.",
       backgroundGradient: "{type: linear|radial, colors[], direction} background.",
       colorRefs: "Theme links for backgroundColor / gradient stops.",
-      backgroundImage: "{url, storagePath, blur, ...}; use storagePath.",
+      backgroundImage: "Single-screen backdrop. Use upload_asset fileType background. In raw preview drafts set url to the empty string and storagePath to the project path. Use panoramaBackground for a shared scene.",
     },
     internal: {
       autoFitGeometry: "Editor fit cache. Leave untouched.",
+      autoFitCaptionGeometry: "Editor caption fit cache. Leave untouched.",
       pendingMagnifier: "Magnifier suggestions the editor offers before one is placed. Leave untouched.",
     },
     dependencies: ["A backgroundImage or backgroundGradient on a screen hides the panorama behind it."],
@@ -380,7 +383,7 @@ export const EDITOR_OPTIONS: Record<OptionNodeType, NodeOptions> = {
     summary: "One image spanning all (or selected) screens.",
     symbols: ["PanoramaBackground"],
     fields: {
-      imageUrl: "Legacy; use storagePath.",
+      imageUrl: "Set to the empty string in raw preview drafts. Use storagePath from upload_asset fileType panorama or an imported photo.",
       storagePath: "Project-relative image (import_stock_photo or upload_asset).",
       verticalOffset: "Vertical shift of the image.",
       fitMode: "How the image fills the strip.",

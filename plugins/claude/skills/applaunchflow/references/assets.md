@@ -4,7 +4,7 @@ If `list_assets` returns a truncated page, pass `nextOffset` as `offset` before 
 
 # Find before uploading
 
-Use `list_assets` and `list_source_screenshots` to find reusable sources; `list_screenshots`/`view_screenshot` inspect uploaded screenshots, not the rendered marketing layout. `list_illustrations` lists illustration assets. Keep returned relative paths for edits; never invent storage paths or treat signed display URLs as durable references.
+Use `list_assets` and `list_source_screenshots` to find reusable sources; `view_screenshot` inspects an uploaded screenshot, not the rendered marketing layout. `list_illustrations` lists illustration assets. Keep returned relative paths for edits; never invent storage paths or treat signed display URLs as durable references.
 
 An ordinary upload stores a new asset. It doesn't put it into a screenshot, graphic, or video scene. After upload, bind it through that feature's edit workflow using the returned path and the correct target frame/scene. Explicit screenshot recapture/overwrite is a separate workflow below.
 

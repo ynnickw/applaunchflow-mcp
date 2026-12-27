@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
 import type { AppLaunchFlowClient } from "../client/api.js";
+import { upstreamSignal } from "../request-context.js";
 import {
   buildTemplatePreviewUrl,
   decorateTemplatePayload,
@@ -15,6 +16,8 @@ import {
 } from "./data.js";
 import { EDITOR_FEATURES, getFullEditorReference } from "./editor-reference.js";
 
+const serializedStaticResources = new Map<string, string>();
+
 function asJsonResource(uri: string, payload: unknown) {
   return {
     contents: [
@@ -22,6 +25,27 @@ function asJsonResource(uri: string, payload: unknown) {
         uri,
         mimeType: "application/json",
         text: JSON.stringify(payload, null, 2),
+      },
+    ],
+  };
+}
+
+function asCachedStaticJsonResource(
+  uri: string,
+  cacheKey: string,
+  payloadFactory: () => unknown,
+) {
+  let text = serializedStaticResources.get(cacheKey);
+  if (text === undefined) {
+    text = JSON.stringify(payloadFactory(), null, 2);
+    serializedStaticResources.set(cacheKey, text);
+  }
+  return {
+    contents: [
+      {
+        uri,
+        mimeType: "application/json",
+        text,
       },
     ],
   };
@@ -48,7 +72,7 @@ export function registerResources(
       title: `${feature} complete editing reference`,
       description: "Complete current editor contracts, validators, catalogs, coordinate units and safe editing workflow. For smaller targeted responses use get_editing_reference.",
       mimeType: "application/json",
-    }, async uri => asJsonResource(uri.href, getFullEditorReference(feature)));
+    }, async uri => asCachedStaticJsonResource(uri.href, `editing:${feature}`, () => getFullEditorReference(feature)));
   }
   server.registerResource(
     "layout-schema",
@@ -59,7 +83,7 @@ export function registerResources(
         "Full field-level reference for the layout JSON used by BOTH screenshots and social graphics: every node type, its properties and valid value ranges. Read before hand-writing or editing layout JSON.",
       mimeType: "application/json",
     },
-    async (uri) => asJsonResource(uri.href, getFullEditorReference("screenshots")),
+    async (uri) => asCachedStaticJsonResource(uri.href, "editing:screenshots", () => getFullEditorReference("screenshots")),
   );
 
   server.registerResource(
@@ -71,7 +95,7 @@ export function registerResources(
         "Full field-level reference for the Remotion VideoConfig: scene types and their content shapes, theme, text styles, ken burns, choreography preset ids, audio. Read before editing a promo video config.",
       mimeType: "application/json",
     },
-    async (uri) => asJsonResource(uri.href, getFullEditorReference("promoVideo")),
+    async (uri) => asCachedStaticJsonResource(uri.href, "editing:promoVideo", () => getFullEditorReference("promoVideo")),
   );
 
   server.registerResource(
@@ -83,7 +107,7 @@ export function registerResources(
         "Supported transform_layout operations, the selector syntax and scoped edits, and the valid node types. Read before calling transform_layout.",
       mimeType: "application/json",
     },
-    async (uri) => asJsonResource(uri.href, TRANSFORM_SCHEMA_RESOURCE),
+    async (uri) => asCachedStaticJsonResource(uri.href, "schema:transforms", () => TRANSFORM_SCHEMA_RESOURCE),
   );
 
   server.registerResource(
@@ -143,6 +167,7 @@ export function registerResources(
       );
       const response = await fetch(previewUrl, {
         headers,
+        signal: upstreamSignal(30_000),
       });
 
       if (!response.ok) {
@@ -168,7 +193,7 @@ export function registerResources(
         "How to create a project with create_project (App Store import or name + platform) and what to do next.",
       mimeType: "application/json",
     },
-    async (uri) => asJsonResource(uri.href, PROJECT_CREATION_RESOURCE),
+    async (uri) => asCachedStaticJsonResource(uri.href, "wizard:project-creation", () => PROJECT_CREATION_RESOURCE),
   );
 
   server.registerResource(
@@ -180,7 +205,7 @@ export function registerResources(
         "Preferred MCP workflows for every area: project setup, screenshots, social graphics, promo and device videos, localization, export, assets, store listing text, keyword tracking",
       mimeType: "application/json",
     },
-    async (uri) => asJsonResource(uri.href, WORKFLOW_GUIDE_RESOURCE),
+    async (uri) => asCachedStaticJsonResource(uri.href, "guide:workflows", () => WORKFLOW_GUIDE_RESOURCE),
   );
 
   server.registerResource(
@@ -192,7 +217,7 @@ export function registerResources(
         "3D devices, finishes and calibrated handheld guidance. Classic IDs are for reading saved layouts.",
       mimeType: "application/json",
     },
-    async (uri) => asJsonResource(uri.href, SUPPORTED_DEVICES),
+    async (uri) => asCachedStaticJsonResource(uri.href, "devices", () => SUPPORTED_DEVICES),
   );
 
   server.registerResource(

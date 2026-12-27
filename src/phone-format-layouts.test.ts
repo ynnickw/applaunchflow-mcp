@@ -62,10 +62,8 @@ test("focused widget previews preserve complete edit data and reject malformed s
   const target = {generationId:project, language:"en"};
   try {
     const read = await client.callTool({name:"get_layout", arguments:{...target,previewLayout:"tablet",previewScreens:[8,7]}});
-    const preview = read._meta?.layoutResult as any;
-    assert.deepEqual(Object.keys(preview.layouts), ["tablet"]);
-    assert.deepEqual(preview.previewScreens, [7,8]);
-    assert.equal(preview.layouts.tablet.screens.length, 10);
+    assert.equal(read._meta?.layoutResult,undefined);
+    assert.deepEqual((read.structuredContent as any).data.previewTarget.previewScreens,[7,8]);
     assert.equal((read.structuredContent as any).data.layout.mobile_layout.screens.length,10);
     const edit = (selector: string) => client.callTool({name:"transform_layout",arguments:{...target, layouts:["tablet"],operations:[{type:"update_node",target:{nodeType:"screen",selector},changes:{backgroundColor:"#FFFFFF"}}]}});
     assert.equal((await edit("#slide-8")).isError,true);
@@ -76,7 +74,7 @@ test("focused widget previews preserve complete edit data and reject malformed s
     }
     assert.equal(writes.length,0);
     const updated = await edit("screenId:slide-8");
-    assert.deepEqual((updated._meta?.layoutResult as any).previewScreens,[8]);
+    assert.deepEqual((updated.structuredContent as any).data.previewTarget.previewScreens,[8]);
     assert.match((updated.structuredContent as any).data.editorUrl,/device=tablet/);
     assert.equal(writes.length,1);
     assert.equal((await client.callTool({name:"get_layout",arguments:{...target,previewScreens:[12]}})).isError,true);

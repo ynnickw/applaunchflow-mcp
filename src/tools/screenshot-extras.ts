@@ -1,17 +1,16 @@
+import { previewChecks } from "./design-review.js";
+import { previewAdvice } from "./session-preview.js";
 import {
-  browserPreviewInstructions,
+
   browserPreviewLink,
   browserPreviewOption,
-  layoutReview,
-  layoutReviewInstructions,
-  layoutReviewOption,
 } from "./review-snapshot.js";
-import { compactLayout, draftSchema, expandComposition } from "./screenshot-composition.js";
+import {
+  compactLayout,
+  draftSchema,
+  expandComposition,
+} from "./screenshot-composition.js";
 import { ToolInputError } from "../telemetry.js";
-import { createHash } from "node:crypto";
-import { packCatalogPayload } from "../ui/catalog-payload.js";
-import { LAYOUT_RESULT_URI } from "../ui/layout-result.js";
-import { pickerToolMeta } from "../ui/picker-resource.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -32,11 +31,11 @@ export const PREVIEW_DISPLAY_SIZES = [
   "preview",
 ] as const;
 
-import {draftRef,readDraft} from "./studio.js";
+import { draftRef, loadDraft } from "./studio.js";
 const previewSchema = z.strictObject({
-  draft:draftRef.optional(),
+  draft: draftRef.optional(),
   browserPreview: browserPreviewOption,
-  review: layoutReviewOption,
+  review: z.boolean().optional().describe("The server JPEG is returned directly for inspection, including when true."),
   projectId: z.string().uuid(),
   variantId: z
     .string()
@@ -86,21 +85,146 @@ export function registerScreenshotExtraTools(
   server: McpServer,
   client: AppLaunchFlowClient,
 ): void {
+  async function inspect({draft, layout, previewId, ...args}: Omit<z.infer<typeof previewSchema>, "review" | "browserPreview"> & {previewId?:string}, ctx: Parameters<typeof startProgressHeartbeat>[0]) {
+      const stop = startProgressHeartbeat(ctx, "Rendering screenshot preview…");
+      try {
+        if (
+          [draft, layout, previewId, args.variantId].filter(Boolean).length >
+            1 ||
+          (previewId && Object.keys(args).some((k) => k !== "projectId")) ||
+          (args.screens && new Set(args.screens).size !== args.screens.length)
+        )
+          throw new ToolInputError(
+            "INVALID_TOOL_INPUT",
+            "Choose one layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
+          );
+        if (draft) layout = await loadDraft(client, args.projectId, draft);
+        if (layout && "composition" in layout) {
+          const expanded = await expandComposition(client, layout, {
+            device: args.device,
+            platform: args.platform,
+          });
+          layout = expanded.layout;
+          args.platform = expanded.platform;
+          args.device = expanded.device;
+        }
+        const count = layout && "screens" in layout ? layout.screens.length : undefined;
+        if (count !== undefined && args.screens?.some(i => i >= count))
+          throw new ToolInputError("INVALID_TOOL_INPUT", "Screen out of range.");
+        const deadline = Date.now() + 18000;
+        let id = previewId;
+        let delay = 750;
+        for (;;) {
+          const result = await client.renderScreenshotPreview(
+            id
+              ? { projectId: args.projectId, previewId: id }
+              : { ...args, layout },
+          );
+          if (
+            !result.previewId ||
+            !/^[a-f0-9]{64}$/.test(result.previewId) ||
+            (id && id !== result.previewId)
+          )
+            throw new Error(
+              "The dashboard did not return a server preview. Retry the preview without repeating the edit.",
+            );
+          id = result.previewId;
+          if (result.status === "ready") {
+            const image = result.image;
+            if (
+              !image ||
+              image.length > 1800000 ||
+              !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image) ||
+              !result.screens?.length
+            )
+              throw new Error("Missing or invalid preview JPEG.");
+            return {
+              structuredContent: { success: true, data: { status: "ready", screens: result.screens, ...(layout ? previewChecks(layout, result.screens) : {}) } },
+              content: [
+                { type: "image" as const, mimeType: "image/jpeg", data: image },
+                {
+                  type: "text" as const,
+                  text:
+                    "Preview of screens " +
+                    result.screens.map((i) => i + 1).join(", ") +
+                    " in design order. No export or design change. Inspect the JPEG at store size. Check line breaks, clearance around text, phone edges, crop alignment and seams. For design requests, fix concrete defects in the draft and recheck the affected panels before presenting. Preserve intentional crops and untouched panels. Gallery visibility depends on the host. Do not invent image links.",
+                },
+              ],
+            };
+          }
+          if (result.status !== "pending") {
+            const failure = fail(new Error(previewAdvice(result)));
+            const { status, reason, screen, elementId, assetType } = result;
+            return {
+              ...failure,
+              structuredContent: {
+                ...failure.structuredContent,
+                preview: { status, reason, screen, elementId, assetType },
+              },
+            };
+          }
+          if (Date.now() + delay >= deadline)
+            return ok(
+              { status: "pending", projectId: args.projectId, previewId: id },
+              "Call preview_screenshot_set again with projectId and previewId only. Wait for the JPEG before approving.",
+            );
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          delay = Math.min(3000, delay * 2);
+        }
+      } catch (error) {
+        return fail(error);
+      } finally {
+        stop();
+      }
+  }
+  server.registerTool(
+    "preview_screenshot_set",
+    {
+      title: "Inspect screenshot set",
+      description:
+        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
+      inputSchema: previewSchema
+        .omit({ review: true, browserPreview: true })
+        .extend({
+          screens: z
+            .array(z.number().int().nonnegative())
+            .min(1)
+            .max(10)
+            .optional()
+            .describe(
+              "Distinct zero-based indices. Defaults to the first ten. Include neighbors to check shared edges.",
+            ),
+          previewId: z
+            .string()
+            .regex(/^[a-f0-9]{64}$/)
+            .optional()
+            .describe("Resume a pending render for this project."),
+        }),
+    },
+    inspect,
+  );
+
   server.registerTool(
     "preview_layout",
     {
       title: "Preview Screenshots",
-      _meta: pickerToolMeta(LAYOUT_RESULT_URI),
-      description:
-        "Prepares a saved screenshot variant or an unsaved draft for low-resolution rendering in the client widget. Requires project access. With review:true, returns a reference for visual inspection of the client image. Use browserPreview:true instead for a private single-use browser link without a widget. No server rendering, saves or exports.",
+      description: "Server-rendered JPEG of a saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.",
       inputSchema: previewSchema,
     },
-    async ({ review, ...args }) => {
+    async ({ review, ...args }, ctx) => {
+      if (!args.browserPreview) {
+        const { browserPreview, ...input } = args;
+        return inspect(input, ctx);
+      }
       try {
-        if(args.draft){
-          if(args.layout||args.variantId)throw new ToolInputError("INVALID_TOOL_INPUT","Choose only one draft, layout or variant.")
-          args.layout=readDraft(client,args.projectId,args.draft)
-          delete args.draft
+        if (args.draft) {
+          if (args.layout || args.variantId)
+            throw new ToolInputError(
+              "INVALID_TOOL_INPUT",
+              "Choose only one draft, layout or variant.",
+            );
+          args.layout = await loadDraft(client, args.projectId, args.draft);
+          delete args.draft;
         }
         if (review && args.browserPreview)
           throw new ToolInputError(
@@ -172,10 +296,11 @@ export function registerScreenshotExtraTools(
           ...(assetIssues.length ? { assetIssues } : {}),
           ...(warnings.length ? { warnings } : {}),
         };
+        const browserPreviewInstructions = 'Open previewUrl privately once. Never share this bearer link or send it to another service. Wait for main[data-preview-state="ready"] and inspect the image. Request a fresh link if needed, never repeat an edit.';
         if (args.browserPreview) {
           return ok(
             {
-              ...browserPreviewLink(client, result.browserPreview),
+              ...browserPreviewLink(client, result.browserPreview, "screenshots"),
               draft,
               screens: result.screens,
               screenCount: count,
@@ -190,78 +315,7 @@ export function registerScreenshotExtraTools(
               : browserPreviewInstructions,
           );
         }
-        const key =
-          result.formatId ??
-          (result.device === "phone" ? "mobile" : result.device);
-        const params = new URLSearchParams({
-          projectId: args.projectId,
-          language: result.language,
-          device: result.device,
-        });
-        if (result.variantId) params.set("variantId", result.variantId);
-        if (result.formatId) params.set("format", result.formatId);
-        const editorUrl = draft
-          ? undefined
-          : client.credentials.baseUrl + "/editor?" + params;
-        const previewTarget = draft
-          ? undefined
-          : {
-              generationId: args.projectId,
-              variantId: result.variantId,
-              language: result.language,
-              previewLayout: key,
-              previewScreens: result.screens,
-              ...(result.size !== "canvas"
-                ? { platform: result.platform, displaySize: result.size }
-                : {}),
-            };
-        const handoff = review ? layoutReview(args.projectId) : undefined;
-        const layoutResult = previewPayload(result, handoff, editorUrl);
-        const message = [
-          draft
-            ? "Unsaved draft prepared. Nothing was saved."
-            : "Saved layout prepared for client preview.",
-          assetIssues.length
-            ? `NOT READY: ${assetIssues.length} referenced asset(s) are missing and will render blank (${assetIssues.slice(0, 3).join("; ")}). Fix them before any visual approval.`
-            : "",
-          warnings.length
-            ? `Configuration warnings: ${warnings.slice(0, 4).join(" ")}`
-            : "",
-          handoff
-            ? layoutReviewInstructions
-            : "Inspect the image in context if available. Use view_review_snapshot for a supplied snapshotId. Do not wait for a follow-up or claim an unseen image was reviewed.",
-          editorUrl ? "Open the saved design in the editor: " + editorUrl : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return {
-          _meta: { layoutResult },
-          content: [
-            {
-              type: "text" as const,
-              text: handoff
-                ? message + "\n\n" + JSON.stringify({ review: handoff.review })
-                : message,
-            },
-          ],
-          structuredContent: {
-            success: true,
-            message,
-            data: {
-              draft,
-              ...(handoff ? { review: handoff.review } : {}),
-              editorUrl,
-              previewTarget,
-              screens: result.screens,
-              screenCount: count,
-              device: result.device,
-              platform: result.platform,
-              language: result.language,
-              size: result.size,
-              ...readiness,
-            },
-          },
-        };
+        throw new Error("Missing browser preview request.");
       } catch (error) {
         return fail(error);
       }
@@ -416,25 +470,4 @@ export function registerScreenshotExtraTools(
       }
     },
   );
-}
-
-export function previewPayload(
-  result: Awaited<ReturnType<AppLaunchFlowClient["prepareScreenshotPreview"]>>,
-  handoff?: ReturnType<typeof layoutReview>,
-  editorUrl?: string,
-) {
-  const key = result.formatId ?? (result.device === "phone" ? "mobile" : result.device);
-        return packCatalogPayload({
-          previewReview: handoff?.widget,
-          mode: result.draft ? "draft" : "current",
-          revision: createHash("sha256")
-            .update(JSON.stringify(result.clientLayout))
-            .digest("hex"),
-          projectId: result.projectId,
-          language: result.language,
-          variantId: result.variantId ?? "draft",
-          editorUrl,
-          previewScreens: result.screens,
-          layouts: { [key]: result.clientLayout },
-        });
 }

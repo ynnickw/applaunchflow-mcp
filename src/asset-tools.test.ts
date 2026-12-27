@@ -154,7 +154,7 @@ test("hosted upload schemas omit local paths while local schemas retain them", a
   }
 });
 
-test("list_assets isolates account data, strips private preview URLs from model output and exposes read-only UI", async (t) => {
+test("browse_assets isolates account data, strips private preview URLs from model output and exposes read-only UI", async (t) => {
   t.mock.method(
     globalThis,
     "fetch",
@@ -183,15 +183,18 @@ test("list_assets isolates account data, strips private preview URLs from model 
     const { client, close } = await connect(token);
     try {
       const tool = (await client.listTools()).tools.find(
-        (tool) => tool.name === "list_assets",
+        (tool) => tool.name === "browse_assets",
       )!;
       assert.equal(tool.annotations?.readOnlyHint, true);
       assert.equal(tool._meta?.["openai/outputTemplate"], ASSET_LIST_URI);
       const result = await client.callTool({
-        name: "list_assets",
+        name: "browse_assets",
         arguments: { projectId },
       });
       assert.notEqual(result.isError, true);
+      const refresh = await client.callTool({name:"list_assets", arguments:{projectId}});
+      assert.deepEqual(refresh.structuredContent, result.structuredContent);
+      assert.deepEqual(refresh._meta?.assetList, result._meta?.assetList);
       assert.doesNotMatch(
         JSON.stringify({
           content: result.content,

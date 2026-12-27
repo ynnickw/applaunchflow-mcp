@@ -368,7 +368,6 @@ export function toSafeProjectState(
     assets: {
       ...screenshotSummary(assets),
       hasLogo: typeof assets.logo === "string" && assets.logo.length > 0,
-      qrCodeCount: asArray(assets.qrCodes).length,
     },
     content: safeContent,
     progress: stripUndefined({
@@ -401,38 +400,41 @@ export function registerProjectTools(
     description:
       "AppLaunchFlow project list with app icons and explicit project selection. Selection continues the chat; it does not create a design.",
   });
-  server.registerTool(
-    "list_projects",
-    {
-      title: "List Projects",
-      description:
-        "Lists the authenticated user's existing AppLaunchFlow projects and returns an embedded project list with icons. Choosing a project supplies its ID to the chat without creating or changing a design.",
-      _meta: {
-        ...pickerToolMeta(PROJECT_LIST_URI),
-        "openai/widgetAccessible": true,
+  for (const name of ["list_projects", "browse_projects"] as const) {
+    const interactive = name === "browse_projects";
+    server.registerTool(
+      name,
+      {
+        title: interactive ? "Browse Projects" : "List Projects",
+        description: interactive
+          ? "Only if explicitly asked for a visual project picker. Ordinary project searches use the quiet project list."
+          : "List project summaries and IDs for lookups.",
+        ...(interactive ? { _meta: pickerToolMeta(PROJECT_LIST_URI) } : {}),
       },
-    },
-    async () => {
-      try {
-        const result = await client.listProjects();
-        return {
-          ...ok(
+      async () => {
+        try {
+          const result = await client.listProjects();
+          const summary = ok(
             { projects: asArray(result.projects).map(toProjectSummary) },
             "Fetched projects",
-          ),
-          _meta: {
-            projectList: {
-              projects: asArray(result.projects).flatMap((project) =>
-                toProjectListItem(project, client.credentials.baseUrl),
-              ),
+          );
+          if (!interactive) return summary;
+          return {
+            ...summary,
+            _meta: {
+              projectList: {
+                projects: asArray(result.projects).flatMap((project) =>
+                  toProjectListItem(project, client.credentials.baseUrl),
+                ),
+              },
             },
-          },
-        };
-      } catch (error) {
-        return fail(error);
-      }
-    },
-  );
+          };
+        } catch (error) {
+          return fail(error);
+        }
+      },
+    );
+  }
 
   server.registerTool(
     "get_project",

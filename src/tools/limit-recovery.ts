@@ -194,7 +194,7 @@ export function limitRecovery(
         wait,
         "Do not retry in a loop.",
         daily
-          ? "For screenshots use the client widget with preview_layout. Open saved designs in the dashboard if widgets are unavailable."
+          ? "Open saved designs in the dashboard. Screenshot previews share the server allowance."
           : "",
       ]
         .join(" ")

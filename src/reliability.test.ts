@@ -448,7 +448,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
         const text = read.content
           .map((c: { text: string }) => c.text)
           .join("\n");
-        const data = JSON.parse(text.slice(text.indexOf("{\n")));
+        const data = JSON.parse(text.slice(text.indexOf("{")));
         assert.equal(data.layout.language, "en");
         assert.ok(data.readReceipt);
         assert.equal(text.includes("secret-access-token"), false);
@@ -507,7 +507,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
           await client.connect(transport);
           const { tools } = await client.listTools();
           const result = await client.callTool({
-            name: "list_projects",
+            name: "browse_projects",
             arguments: {},
           });
           assert.notEqual(result.isError, true);
@@ -519,6 +519,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
           for (const tool of tools) {
             if (
               [
+                "edit_design","preview_design","preview_layout","preview_screenshot_set",
                 "view_review_snapshot",
                 "compare_screenshot_designs",
   "review_screenshot_design",
@@ -562,7 +563,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
               jsonrpc: "2.0",
               id: 1,
               method: "tools/call",
-              params: { name: "list_projects", arguments: {} },
+              params: { name: "browse_projects", arguments: {} },
             },
             "widget-fallback",
             { "user-agent": userAgent },

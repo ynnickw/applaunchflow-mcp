@@ -4,6 +4,26 @@ import type { McpClientName } from "./mcp-analytics.js";
 
 const requestSignalStorage = new AsyncLocalStorage<AbortSignal>();
 const widgetFallbackStorage = new AsyncLocalStorage<boolean>();
+interface HostedDispatchContext {
+  baseUrl: string;
+  token: string;
+  notifyCatalogChange: boolean;
+  reader: boolean;
+  compact: boolean;
+  onError: (error: unknown) => void;
+}
+const hostedDispatchStorage = new AsyncLocalStorage<HostedDispatchContext>();
+
+export function runWithHostedDispatch<T>(
+  context: HostedDispatchContext,
+  run: () => T,
+): T {
+  return hostedDispatchStorage.run(context, run);
+}
+
+export function currentHostedDispatch(): HostedDispatchContext | undefined {
+  return hostedDispatchStorage.getStore();
+}
 
 export function withWidgetFallback<T>(enabled: boolean, run: () => T): T {
   return widgetFallbackStorage.run(enabled, run);

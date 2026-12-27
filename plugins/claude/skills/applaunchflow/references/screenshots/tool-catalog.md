@@ -50,6 +50,10 @@ Apply Per-Language Screenshots (projectId, variantId)
 
 Sync Layout to Translations
 
+## preview_screenshot_set
+
+Inspect screenshot set (projectId)
+
 ## preview_layout
 
 Preview Screenshots (projectId)
@@ -129,3 +133,27 @@ Fit Headline (text, width, height, maxSize, font)
 ## suggest_magnifier
 
 Suggest Magnifier (crop, width, height, screenshotId, targetWidth)
+
+## open_design
+
+Open Design (variantId, language, projectId)
+
+## inspect_design
+
+Inspect Design (projectId, sessionId, revision)
+
+## edit_design
+
+Edit Design (projectId, sessionId, revision)
+
+## save_design
+
+Save Design (projectId, sessionId, revision, target)
+
+## review_design
+
+Review Design (projectId, sessionId, revision)
+
+## preview_design
+
+Preview Design (projectId, sessionId, revision)

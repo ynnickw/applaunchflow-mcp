@@ -70,8 +70,8 @@ export function startProgressHeartbeat(
   message: string,
   intervalMs = 8000,
 ): () => void {
-  const progressToken = context?.mcpReq._meta?.progressToken;
-  const notify = context?.mcpReq.notify;
+  const progressToken = context?.mcpReq?._meta?.progressToken;
+  const notify = context?.mcpReq?.notify;
   if (progressToken === undefined || typeof notify !== "function") {
     return () => {};
   }
@@ -226,14 +226,8 @@ export function hostedMcpEnabled(): boolean {
 }
 
 export function ok(data: unknown, message?: string) {
-  const text =
-    typeof data === "string"
-      ? message
-        ? `${message}\n\n${data}`
-        : data
-      : message
-        ? `${message}\n\n${JSON.stringify(data, null, 2)}`
-        : JSON.stringify(data, null, 2);
+  const serialized = typeof data === "string" ? data : JSON.stringify(data);
+  const text = message ? `${message}\n\n${serialized}` : serialized;
 
   return {
     content: [

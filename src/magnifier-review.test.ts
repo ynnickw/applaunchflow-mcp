@@ -46,3 +46,19 @@ test("the Takeoff card regression is surfaced without changing the draft", () =>
   screen.screenshots = [];
   assert.ok(checks().some((f) => f.code === "missing-anchor"));
 });
+
+test("a linked magnifier can be obscured and inherits perspective by default", () => {
+  const card = {
+    screenshotId: "d", zIndex: 1, rotation: 14, scale: 1,
+    sourceRegion: { x: 0, y: 0, width: 0.5, height: 0.2 },
+    position: { x: 645, y: 1200 },
+  };
+  const codes = (changes: object) => reviewLayout({
+    screens: [{ screenshots: [{ id: "d", zIndex: 2, model3D: { rotationY: 0.3 } }],
+      magnifiers: [{ ...card, ...changes }] }],
+  }, { brand: [], status: [] }).findings.map(f => f.code);
+  assert.ok(codes({}).includes("magnifier-behind-device"));
+  assert.ok(codes({}).includes("extra-rotation"));
+  assert.ok(!codes({ presentation: "flat" }).includes("extra-rotation"));
+  assert.ok(!codes({ zIndex: 3 }).includes("magnifier-behind-device"));
+});

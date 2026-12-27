@@ -1,3 +1,4 @@
+import catalog from "./editor-catalog.generated.json" with { type: "json" };
 import { DEVICE_FRAME_GUIDANCE } from "./device-frames.js";
 export const TRANSFORM_SCHEMA_RESOURCE = {
   operations: [
@@ -88,13 +89,13 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
     "The backend validates the resulting layout before saving. Incomplete nodes such as text without position or screenshot without placement will be rejected.",
     "Add a screen with a unique id and populate it in the same ordered operations array using selector 'screenId:<id>'. The resulting layout is validated after the batch.",
     "Ensure added or moved elements do not overlap other elements on the same screen. Text must not cover screenshots and vice versa.",
-    "Verify the rendered result visually via the client-side preview widget (view_review_snapshot when snapshotId is provided). Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
+    "Check preview_screenshot_set for a stitched JPEG. Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
   ],
 };
 
 export const SUPPORTED_DEVICES = {
   note: DEVICE_FRAME_GUIDANCE +
-    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; watches and TVs have no 3D model. Call browse_editor_catalog and preview_editor_catalog to inspect all 82/164 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
+    " Calibrated handheld frames use phoneId ('iphone17' for iPhone/Duo, 'googlepixel' for Android) + variant3D 'handheld-<id>[-mirrored]' + optional handheldFinish. model3D (a real 3D device) overrides 2D/handheld/TV frames; TV uses a dedicated frame. Call browse_editor_catalog and preview_editor_catalog to inspect all 100/200 handheld poses, 3D pose recipes, finishes, and Widescreen TV visually, or get_editing_reference (feature screenshots).",
   tv: [{ id: "tv-flat", label: "Widescreen TV 16:9 (1920x1080 screen)", variants: ["flat", "none"] }],
   phone: [
     {
@@ -123,54 +124,7 @@ export const SUPPORTED_DEVICES = {
     { id: "apple-watch-42", label: "Apple Watch 42 mm" },
     { id: "apple-watch-46", label: "Apple Watch 46 mm" },
   ],
-  models3D: [
-    {
-      modelId: "iphone-17-pro",
-      label: "iPhone 17 Pro",
-      editorLabel: "iPhone 18 Pro",
-      notes: "The editor shows the newer finish family on the shared iPhone 17 Pro chassis. Use iphone-17-pro for both finish families.",
-      kind: "phone",
-      finishes: [
-        "silver",
-        "black",
-        "glacier",
-        "burgundy",
-        "cosmic-orange",
-        "deep-blue",
-      ],
-      defaultFinish: "black",
-    },
-    {
-      modelId: "google-pixel-10-pro",
-      label: "Google Pixel 10 Pro",
-      kind: "phone",
-      finishes: ["pixel-obsidian", "pixel-porcelain", "pixel-moonstone"],
-      defaultFinish: "pixel-obsidian",
-    },
-    {
-      modelId: "iphone-duo",
-      label: "iPhone Duo (foldable)",
-      kind: "phone",
-      finishes: ["duo-night-sky", "duo-star-white"],
-      defaultFinish: "duo-night-sky",
-      notes: "lidOpen 0 folded .. 1 unfolded",
-    },
-    {
-      modelId: "ipad-pro",
-      label: "iPad Pro",
-      kind: "tablet",
-      finishes: ["silver"],
-      defaultFinish: "silver",
-    },
-    {
-      modelId: "macbook-pro-14",
-      label: "MacBook Pro 14",
-      kind: "laptop",
-      finishes: ["silver"],
-      defaultFinish: "silver",
-      notes: "lidOpen 0 closed .. 1 open",
-    },
-  ],
+  models3D: catalog.devices3d.models,
   model3DFields:
     "model3D {modelId, finish, rotationX, rotationY, rotationZ (radians, required), lidOpen?, devicesByPlatform?: {ios|android: {modelId, finish}}}. Device size is ScreenshotNode.scale.",
 };
@@ -233,13 +187,13 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     },
     {
       name: "Custom store screenshots",
-      preferredSteps: ["get_editing_reference", "list_source_screenshots", "view_screenshot", "compose_screenshot_layout", "preview_layout"],
+      preferredSteps: ["get_editing_reference", "list_source_screenshots", "view_screenshot", "compose_screenshot_layout", "preview_screenshot_set", "preview_layout"],
       notes: "Use compose_screenshot_layout with {} for dashboard templates and gallery directions on iOS or Android phone, tablet or desktop. Pass templateId with sources, direction with panels, or layout with unsaved transform operations. Use matching captures. Bind dashboard artwork via list_illustrations (sharedPath or project path) or browse_editor_catalog (annotationId or curatedElementId). Inspect the returned Layout with preview_layout on its device and platform.",
     },
     {
       name: "Preview unsaved screenshots",
-      preferredSteps: ["get_editing_reference", "preview_layout"],
-      notes: "Pass a single complete draft Layout, projectId and optionally screens. Compare up to six screens locally in widget hosts. For a saved design supply the variantId instead of a layout. Drafts do not modify the saved design or issue an edit receipt.",
+      preferredSteps: ["get_editing_reference", "preview_screenshot_set", "preview_layout"],
+      notes: "Pass a single complete draft Layout, projectId and optionally screens. Inspect the returned JPEG for up to ten screens. Resume pending jobs with projectId and previewId. The fallback widget supports six. For a saved design supply the variantId instead of a layout. Drafts do not modify the saved design or issue an edit receipt.",
     },
     {
       name: "Edit screenshots",
@@ -251,7 +205,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "preview_layout",
       ],
       notes:
-        "Choose an exact saved language for get_layout. Without it the response only lists translations. Inspect saved edits with preview_layout. A fresh get_layout read is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. In widget hosts, get_layout, transform_layout and save_layout render client-side in the preview widget and supply a snapshotId for view_review_snapshot (default, zero server rendering). Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
+        "Choose an exact saved language for get_layout. Without it the response only lists translations. Inspect saved edits with preview_screenshot_set or the preview_layout widget. A fresh get_layout read is mandatory before every transform_layout. Default layouts ['mobile']; scope with screens. Use formatId for one phone size. save_layout replaces the whole layout; prefer transform_layout. Re-read after composition edits and check for overlaps. Reads and writes do not render screenshots. Without a widget, use preview_layout with browserPreview:true and inspect previewUrl privately in a browser. Otherwise share the saved editor link and report missing visual inspection.",
     },
     {
       name: "New social graphics (picker)",
@@ -337,7 +291,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
       name: "Assets",
       preferredSteps: ["list_assets", "upload_asset", "upload_screenshots"],
       notes:
-        "list_source_screenshots = generation inputs; list_screenshots = paths by device/platform; list_assets = every uploaded file. Uploading stores a file; apply it by editing a design with the returned path.",
+        "list_source_screenshots = uploaded screenshots by device/platform for generation inputs; list_assets = every uploaded file. Uploading stores a file; apply it by editing a design with the returned path.",
     },
     {
       name: "Store listing text",

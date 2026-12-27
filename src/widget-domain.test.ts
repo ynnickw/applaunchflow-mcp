@@ -39,9 +39,9 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
     const widgets = resources.filter(
       (resource) => resource.mimeType === MCP_APP_MIME_TYPE,
     );
-    assert.equal(widgets.length, 13);
+    assert.equal(widgets.length, 19);
     assert.ok(
-      widgets.some((widget) => widget.uri.endsWith("layout-result-v10.html")),
+      widgets.some((widget) => widget.uri.endsWith("layout-result-v12.html")),
     );
     assert.ok(
       widgets.some((widget) => widget.uri.endsWith("layout-result-v1.html")),
@@ -69,7 +69,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
         return uri ? [uri] : [];
       }),
     );
-    assert.equal(linkedUris.size, 6);
+    assert.equal(linkedUris.size, 7);
     for (const uri of linkedUris) {
       assert.ok(uri.includes(`-ui-${widgetMetadataFingerprint()}.html`), uri);
       assert.ok(
@@ -93,6 +93,7 @@ test("every widget keeps OpenAI's dedicated domain without overriding other host
       "ui://applaunchflow/layout-result-v3.html",
       "ui://applaunchflow/layout-result-v4.html",
       "ui://applaunchflow/layout-result-v5.html",
+      "ui://applaunchflow/layout-result-v10.html",
     ];
     for (const uri of retainedUris) {
       const result = await client.readResource({ uri });

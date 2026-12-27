@@ -12,6 +12,8 @@ test("a new deployment nudges an old connection once and leaves fresh discovery 
   assert.equal(notify("a", "tools/call", false), false);
   assert.equal(notify("b", "tools/call", false), true);
   assert.equal(notify("b", "tools/call", false), false);
+  assert.equal(notify("a", "tools/call", false, "compact"), true);
+  assert.equal(notify("a", "tools/call", false, "compact"), false);
   assert.equal(notify("a", "tools/call", true), true);
   assert.equal(notify("a", "tools/call", true), false);
   assert.equal(createCatalogRefresh()("a", "tools/call", false), true);

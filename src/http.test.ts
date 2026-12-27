@@ -220,7 +220,15 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 111);
+        assert.equal(tools.length, 121);
+        const compact = new Client({name:"compact",version:"1"});
+        await compact.connect(new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp?profile=compact`),{requestInit:{headers:{authorization:"Bearer test-access-token"}}}));
+        try{
+          const list=await compact.listTools();
+          assert.equal(list.tools.length,75);
+          assert.ok(list.tools.some(t=>t.name==="asset_catalog"));
+          assert.ok(!list.tools.some(t=>t.name==="list_assets"));
+        }finally{await compact.close()}
         const preview = tools.find(tool => tool.name === "preview_layout")!;
         assert.deepEqual(preview.inputSchema.required, ["projectId"]);
         assert.ok(!("maxEdge" in preview.inputSchema.properties!));
@@ -300,7 +308,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
       await client.connect(transport);
       try {
         const catalog = await client.listTools();
-        assert.equal(catalog.tools.length, 111);
+        assert.equal(catalog.tools.length, 121);
         assert.equal(catalog.ttlMs, 0);
         assert.equal(catalog.cacheScope, "private");
         assert.ok(observedProtocolVersions.includes("2026-07-28"));
@@ -318,7 +326,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
   }
 });
 
-test("a client with a cached catalog rediscovers the current tools and old previews stay client-side", async () => {
+test("a client with a cached catalog rediscovers the current tools and old preview names return server images", async () => {
   const projectId = "00000000-0000-4000-8000-000000000001";
   const variantId = "00000000-0000-4000-8000-000000000002";
   const requests: unknown[] = [];
@@ -326,7 +334,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
     res.setHeader("content-type", "application/json");
     if (req.url === "/api/auth/mcp/introspect") {
       res.end(JSON.stringify({ active: true, userId: projectId, clientId: "fixture",
-        scopes: ["projects:read", "projects:write", "assets:write", "generations:write"] }));
+        scopes: req.headers.authorization==="Bearer reader"?["projects:read"]:["projects:read", "projects:write", "assets:write", "generations:write"] }));
       return;
     }
     if (req.url === "/api/v1/screenshots/preview") {
@@ -335,7 +343,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
       requests.push(JSON.parse(raw));
       res.end(JSON.stringify({ projectId, variantId, draft: false, device: "phone", language: "en",
         platform: "android", size: "play-high", formatId: "android-play-high",
-        clientLayout: { screens: [{ id: "one" }] }, screens: [0] }));
+        status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==", screens: [0] }));
       return;
     }
     res.writeHead(404).end();
@@ -345,6 +353,15 @@ test("a client with a cached catalog rediscovers the current tools and old previ
   process.env.APPLAUNCHFLOW_BASE_URL = `http://127.0.0.1:${(dashboard.address() as AddressInfo).port}`;
   try {
     await withServer(async (baseUrl) => {
+      const reader = new Client({name:"reader",version:"1"});
+      await reader.connect(new StreamableHTTPClientTransport(new URL(baseUrl+"/mcp?profile=compact"),{requestInit:{headers:{authorization:"Bearer reader"}}}));
+      try{
+        const listed=(await reader.listTools()).tools;
+        assert.ok(listed.some(t=>t.name==="preview_screenshot_set"));
+        assert.ok(listed.some(t=>t.name==="get_layout"));
+        assert.ok(!listed.some(t=>["save_design","open_design","edit_design","render_screenshots","save_layout"].includes(t.name)));
+        assert.ok(listed.every(t=>JSON.stringify(t._meta?.securitySchemes)===JSON.stringify([{type:"oauth2",scopes:["projects:read"]}])));
+      }finally{await reader.close()}
       const events: string[] = [];
       const transport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
         requestInit: { headers: { authorization: "Bearer cached-catalog-test" } },
@@ -361,8 +378,8 @@ test("a client with a cached catalog rediscovers the current tools and old previ
           projectId, variantId, platform: "android", screens: [0], maxEdge: 1400,
         } });
         assert.ok(!result.isError, JSON.stringify(result.content));
-        assert.ok(result._meta?.layoutResult);
-        assert.deepEqual(requests, [{projectId, variantId, platform: "android", screens: [0], clientPreview: true}]);
+        assert.ok(result._meta?.previewGallery);
+        assert.deepEqual(requests, [{projectId, variantId, platform: "android", screens: [0], clientPreview: true,serverPreview:true}]);
         for (let i = 0; i < 50 && !events.length; i++)
           await new Promise(resolve => setTimeout(resolve, 25));
         for (const name of ["compose_screenshot_layout", "review_promo_video", "plan_promo_motion", "preview_layout", "rename_variant"])
@@ -370,7 +387,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.ok(!events.includes("preview_screenshots"));
         const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
         assert.ok(!caps.isError);
-        assert.equal(events.length, 111);
+        assert.equal(events.length, 121);
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);
@@ -393,8 +410,8 @@ test("a client with a cached catalog rediscovers the current tools and old previ
           const preview = () => modern.callTool({ name: "preview_screenshots", arguments: {
             projectId, variantId, platform: "ios", screens: [0], maxEdge: 1400,
           } });
-          assert.ok((await preview())._meta?.layoutResult);
-          assert.deepEqual(requests[1], {projectId, variantId, platform: "ios", screens: [0], clientPreview: true});
+          assert.ok((await preview())._meta?.previewGallery);
+          assert.deepEqual(requests[1], {projectId, variantId, platform: "ios", screens: [0], clientPreview: true,serverPreview:true});
           mismatch = true;
           await assert.rejects(preview, /headers and body disagree/);
         } finally {

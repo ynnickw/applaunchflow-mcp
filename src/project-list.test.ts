@@ -4,7 +4,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createAppLaunchFlowServer } from "./index.js";
 import { PROJECT_LIST_URI } from "./tools/projects.js";
 
-test("list_projects exposes a read-only widget, keeps private icons out of model summaries and isolates accounts", async (t) => {
+test("browse_projects exposes a read-only widget, keeps private icons out of model summaries and isolates accounts", async (t) => {
   const projectId = "00000000-0000-4000-8000-000000000001";
   const origin = "https://dashboard.applaunchflow.com";
   const requests: string[] = [];
@@ -45,14 +45,17 @@ test("list_projects exposes a read-only widget, keeps private icons out of model
     await client.connect(ct);
     try {
       const tools = await client.listTools();
-      const tool = tools.tools.find((tool) => tool.name === "list_projects")!;
+      const tool = tools.tools.find((tool) => tool.name === "browse_projects")!;
       assert.equal(tool.annotations?.readOnlyHint, true);
       assert.equal(tool._meta?.["openai/outputTemplate"], PROJECT_LIST_URI);
       assert.deepEqual(tool._meta?.ui, { resourceUri: PROJECT_LIST_URI });
+      const lookup = await client.callTool({ name: "list_projects", arguments: {} });
+      assert.equal(lookup._meta?.projectList, undefined);
       const result = await client.callTool({
-        name: "list_projects",
+        name: "browse_projects",
         arguments: {},
       });
+      assert.deepEqual(lookup.structuredContent, result.structuredContent);
       const modelOutput = JSON.stringify({
         content: result.content,
         structuredContent: result.structuredContent,
@@ -89,7 +92,7 @@ test("list_projects exposes a read-only widget, keeps private icons out of model
   }
   assert.equal(
     requests.length,
-    2,
+    4,
     "only one authenticated API call per list, no per-project fetches in MCP",
   );
 });

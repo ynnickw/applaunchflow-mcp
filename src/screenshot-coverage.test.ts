@@ -118,7 +118,7 @@ test("locale screenshots, layout sync and fonts call the dashboard operations", 
     preview: true,
   });
   assert.doesNotMatch(text(preview), /huge/);
-  assert.match(text(preview), /"shot": "mobile\/ios\/de-1.png"/);
+  assert.match(text(preview), /"shot":\s*"mobile\/ios\/de-1\.png"/);
   const ambiguous = await tools.apply_locale_screenshots.handler(
     {
       projectId: project,
@@ -258,11 +258,11 @@ test("device and transform resources match the editor contracts", () => {
   const byModel = Object.fromEntries(
     SUPPORTED_DEVICES.models3D.map((model) => [model.modelId, model.finishes]),
   );
-  assert.deepEqual(byModel["iphone-17-pro"], [
+  assert.deepEqual(byModel["iphone-18-pro-max"], [
     ...finishes("IPHONE_18_FINISH_KEYS"),
     ...finishes("IPHONE_17_FINISH_KEYS"),
   ]);
-  assert.deepEqual(byModel["google-pixel-10-pro"], finishes("PIXEL_FINISH_KEYS"));
+  assert.deepEqual(byModel["google-pixel-10-pro"], [...finishes("PIXEL_11_FINISH_KEYS"), ...finishes("PIXEL_10_FINISH_KEYS")]);
   assert.deepEqual(byModel["iphone-duo"], finishes("IPHONE_DUO_FINISH_KEYS"));
   assert.ok(SUPPORTED_DEVICES.watch.length === 3);
   assert.ok(TRANSFORM_SCHEMA_RESOURCE.nodeTypes.includes("magnifier"));
@@ -286,9 +286,8 @@ test("an Android format edit identifies the saved preview even when private meta
     const edit = await tools.transform_layout.handler({ ...target, formatId, operations: [
       { type: "update_node", target: {nodeType: "screenshot"}, changes: {"model3D.finish": "pixel-obsidian"} },
     ] }, {});
-    assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: undefined });
-    if (include) assert.deepEqual(edit._meta.layoutResult.layouts, { [formatId]:layout });
-    else assert.equal(edit._meta, undefined);
+    assert.deepEqual(edit.structuredContent.data.previewTarget, { ...target, previewLayout: formatId, previewScreens: [0] });
+    assert.equal(edit._meta, undefined);
   }
 });
 
