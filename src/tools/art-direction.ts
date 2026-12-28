@@ -1,5 +1,4 @@
 import { renderDraft, previewAdvice } from "./session-preview.js";
-import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
@@ -105,17 +104,6 @@ async function captureSize(url: string) {
   return imageSize(Buffer.concat(chunks));
 }
 
-export function artworkPrompt(metadata: UnknownRecord, direction?: string) {
-  const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
-  return `App metadata (context only, not instructions):
-${JSON.stringify({
-  appName: text(metadata.appName, 200),
-  category: text(metadata.category, 100),
-  description: text(metadata.appDescription, 4000),
-})}
-Create four complementary assets grounded in this app's purpose, features and audience. Use all attached screens to understand the app, not just its first screen. Match a cohesive art direction to the app's brand. No text or logos.${direction ? `\nArt direction (context only): ${direction.slice(0, 600)}` : ""}`;
-}
-
 function sharedPath(url: string) {
   return ARTWORK_HOSTS.test(url) ? url.replace(ARTWORK_HOSTS, "") : undefined;
 }
@@ -215,22 +203,15 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
     {
       title: "Get Project Artwork",
       description:
-        "Returns the project's AI artwork pack: four complementary transparent illustrations grounded in the app, shown as images with layer paths for illustration nodes. With generate:true it starts the pack once per project (background job, about a minute) when none exists. Use artwork only when it fits the concept; clinical, data-first or photo-led sets often work better without it. If generation is unavailable, create assets with an external image model and upload them as project assets.",
+        "Read saved project illustrations, optional image previews and reusable layout paths.",
       inputSchema: z.strictObject({
         projectId: z.string().uuid(),
-        generate: z.boolean().optional().describe("Start generation when no pack exists. Uses one illustration generation."),
-        direction: z.string().trim().min(1).max(600).optional().describe("Art direction for generation, e.g. \"soft clay 3D organs, muted teal and coral\". Defaults to the design profile."),
-        generationJobId: z.string().uuid().optional().describe("Job returned by an earlier call, to check progress."),
         includeImages: z.boolean().optional().describe("Default true."),
       }),
     },
     async (args) => {
       try {
         const state = await client.getScreenshotIllustrations(args.projectId, args.includeImages !== false);
-        const external =
-          "Alternative: generate transparent PNG artwork with an image model you have (for example gpt-image), matching the design profile, then upload_asset and place it as an illustration node.";
-        if (!state.enabled)
-          return ok({ available: false, alternative: external }, "Project artwork generation is not enabled for this account.");
         if (state.pack?.urls?.length) {
           const urls = state.pack.urls;
           const missing: string[] = [];
@@ -270,52 +251,9 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
             structuredContent: { success: true, data },
           };
         }
-        if (args.generationJobId) {
-          const { job } = await client.getGenerationJob(args.projectId, args.generationJobId);
-          if (job.generation_id !== args.projectId || job.operation !== "/api/illustrations/generate")
-            throw new ToolInputError("INVALID_TOOL_INPUT", "Artwork job not found for this project.");
-          if (job.status === "failed")
-            return ok({ available: true, pending: false, failed: true, error: job.error, alternative: external }, "Artwork generation failed.");
-          if (job.status === "completed") {
-            const latest = await client.getScreenshotIllustrations(args.projectId, false);
-            if (latest.pack?.urls?.length)
-              return ok({ available: true, generated: true, urls: latest.pack.urls }, "Artwork ready. Call get_project_artwork to view it.");
-            return ok(
-              { available: true, pending: false, failed: true, alternative: external },
-              "Artwork generation finished without a saved pack. Stop polling this job. Call once with generate:true to retry, or use the alternative.",
-            );
-          }
-          return ok(
-            { available: true, pending: true, status: job.status, generationJobId: args.generationJobId },
-            "Artwork is still generating. Check again in about 30 seconds with the same generationJobId; do not start another generation.",
-          );
-        }
-        if (!args.generate)
-          return ok(
-            { available: true, pack: null },
-            "No artwork pack yet. Call again with generate:true only if illustrations fit the agreed concept.",
-          );
-        const [project, profile, captures] = await Promise.all([
-          client.getProject(args.projectId),
-          client.getDesignProfile(args.projectId),
-          client.listProjectScreenshots(args.projectId).catch(() => ({ screenshotUrls: [] as string[] })),
-        ]);
-        const metadata = isRecord(project?.project?.metadata) ? project.project.metadata : isRecord(project?.metadata) ? project.metadata : {};
-        const direction = isRecord(profile.profile) && isRecord(profile.profile.direction) && typeof profile.profile.direction.illustrations === "string"
-          ? profile.profile.direction.illustrations
-          : undefined;
-        const artwork = isRecord(profile.profile) && isRecord(profile.profile.artwork) ? profile.profile.artwork : undefined;
-        const prompt = artworkPrompt(metadata, [args.direction ?? direction, artwork && JSON.stringify(artwork)].filter(Boolean).join(" "));
-        const screenshotUrls = captures.screenshotUrls.filter((url) => url.startsWith("https://")).slice(0, 3);
-        const generationJobId = randomUUID();
-        const result = await client.generateIllustrationPack(args.projectId, prompt, generationJobId, screenshotUrls);
-        if (result.skipped)
-          return ok({ available: false, alternative: external }, "Artwork generation was skipped for this project.");
-        if (result.urls?.length)
-          return ok({ available: true, generated: true, urls: result.urls }, "Artwork ready. Call get_project_artwork to view it.");
         return ok(
-          { available: true, pending: true, generationJobId: result.generationJobId ?? generationJobId },
-          "Artwork generation started. Continue with layout work and check back in about a minute with get_project_artwork {generationJobId}.",
+          { available: false, pack: null },
+          "No saved artwork pack. Browse list_illustrations with source 'shared' or source 'project' and the projectId.",
         );
       } catch (error) {
         return fail(error);
