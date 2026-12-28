@@ -205,3 +205,26 @@ test("hosted tools emit privacy-safe structured outcome logs", async () => {
     );
   }
 });
+
+test("export metadata distinguishes locale eligibility and identical retries in both catalogs", async () => {
+  for (const compact of [false, true]) {
+    const { client, close } = await connectTestClient(
+      { baseUrl: "https://eval.invalid", token: "fixture" },
+      { hosted: true, compact },
+    );
+    try {
+      const { tools } = await client.listTools();
+      const render = tools.find((tool) => tool.name === "render_screenshots");
+      assert.ok(render);
+      assert.match(JSON.stringify(render.inputSchema), /one unsupported locale rejects the entire batch/i);
+      const guidance = render.description;
+      assert.ok(guidance);
+      assert.match(guidance, /export format catalog.*target store/i);
+      assert.match(guidance, /unsupported store locales/i);
+      assert.match(guidance, /identical retries.*original idempotencyKey/i);
+      assert.match(guidance, /changing inputs.*new key/i);
+    } finally {
+      await close();
+    }
+  }
+});

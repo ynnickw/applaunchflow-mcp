@@ -115,6 +115,10 @@ requested jobs, link the exact saved design and ask the user to choose
 needed. Do the same after an export plan or quota rejection. Do not retry,
 recreate the design locally, or deliver previews as final files.
 
+Before `render_screenshots`, verify every locale for that store in
+`list_export_formats`. Report omissions. Queue a supported subset if
+authorized. Otherwise confirm before spending the last export on fewer locales.
+
 ## Recovery and delivery
 
 - On a missing tool, unsupported format, plan limit or validation error, explain

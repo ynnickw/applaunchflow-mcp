@@ -31,7 +31,7 @@ export function registerReleaseTools(
     {
       title: "Render Screenshots",
       description:
-        "Starts a render of saved screenshot translations for the active or specified variant. Supports preset or custom dimensions, independent phone-format layouts and at most ten screens per validated iOS package. Uses API export allowance. Plan or quota rejections include a dashboard link for manual export. Repeated requests with the same idempotencyKey reuse the original request.",
+        "Starts one screenshot export for the active or specified variant. Requires available API export allowance and prior validation of every language against the export format catalog for the target store. Saved translations can include unsupported store locales. Supports preset or custom dimensions, independent phone layouts and up to ten screens per validated iOS package. Identical retries after an uncertain outcome reuse the original idempotencyKey. Changing inputs after a definitive rejection requires a new key. Plan and quota rejections include a dashboard link for manual export.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -50,7 +50,8 @@ export function registerReleaseTools(
             ]),
           )
           .optional(),
-        languages: z.array(z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/, "Use the exact saved locale, e.g. en-US. The editor default language requires a localized translation before API export.")),
+        languages: z.array(z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/, "Use the exact saved locale, e.g. en-US. The editor default language requires a localized translation before API export."))
+          .describe("Saved locale codes verified against the target store in the export formats catalog. One unsupported locale rejects the entire batch, even for an existing translation."),
         idempotencyKey: z.string().min(8).max(128),
       }),
     },
