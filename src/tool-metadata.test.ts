@@ -49,6 +49,7 @@ test("all registered tools expose submission safety metadata and output schemas"
         ?.destructiveHint,
       true,
     );
+    assert.equal(tools.find((tool) => tool.name === "get_project_artwork")?.annotations?.readOnlyHint, true);
     const applyPromo = tools.find(
       (tool) => tool.name === "apply_promo_video_candidate",
     );

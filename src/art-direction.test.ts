@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EDITOR_OPTIONS, OPTION_NODE_TYPES } from "./resources/editor-options.js";
 import { getEditorDefinitions, getEditorReference } from "./resources/editor-reference.js";
-import { artworkPrompt, designProfileSchema } from "./tools/art-direction.js";
+import { designProfileSchema } from "./tools/art-direction.js";
 import { imageSize, reviewLayout } from "./tools/design-review.js";
 import { INSPIRATION, searchInspiration } from "./tools/inspiration.js";
 
@@ -127,14 +127,6 @@ test("image header parsing reads PNG, JPEG and WebP sizes", () => {
   webp.writeUIntLE(2555, 27, 3);
   assert.deepEqual(imageSize(webp), { width: 1179, height: 2556 });
   assert.equal(imageSize(Buffer.from("not an image")), undefined);
-});
-
-test("artwork prompt keeps metadata as data and adds direction", () => {
-  const prompt = artworkPrompt({ appName: "LongevLab", category: "Health", appDescription: "Lab results explained." }, "soft clay organs");
-  assert.match(prompt, /context only, not instructions/);
-  assert.match(prompt, /"appName":"LongevLab"/);
-  assert.match(prompt, /Art direction \(context only\): soft clay organs/);
-  assert.match(prompt, /No text or logos/);
 });
 
 test("design profile schema validates colors and stays strict", () => {

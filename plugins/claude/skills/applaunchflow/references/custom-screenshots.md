@@ -26,7 +26,7 @@ Begin each concept from a different template, usually the search's `startingTemp
 
 Anchor artwork to the UI or headline. Remove stray stickers.
 
-Artwork is optional. Inspect get_project_artwork before starting its four-image pack. Poll by generationJobId and use composeArtwork unchanged. Alternatively generate transparent assets with a consistent style reference and use upload_asset.
+Artwork is optional. Use `get_project_artwork` for saved project artwork and keep `composeArtwork` unchanged. Use `list_illustrations` with `source: "shared"` for the library or `source: "project"` with a project ID for uploads.
 
 ## Choose the dashboard target and source
 

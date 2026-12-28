@@ -790,22 +790,18 @@ test("usage distinguishes plan eligibility from quota and directs rejected expor
   }
 });
 
-test("artwork generation does not start when the design profile cannot be read", async () => {
+test("project artwork rejects generation and polling before any dashboard request", async () => {
   await withDashboard(
-    ({ method, path }) => {
-      if (path.endsWith("/design-profile")) return { status: 500, body: { error: "unavailable" } };
-      if (method === "GET" && path.endsWith("/screenshot-illustrations")) return { body: { enabled: true, pack: null } };
-      if (method === "GET") return { body: { project: { metadata: {} }, screenshotUrls: [] } };
-      return { body: { urls: ["https://example.com/a.png"] } };
-    },
+    () => undefined,
     async (client, calls) => {
-      const result = await client.callTool({
-        name: "get_project_artwork",
-        arguments: { projectId: PROJECT, generate: true },
-      });
-      assert.equal(result.isError, true);
-      assert.ok(calls.some((call) => call.path.endsWith("/design-profile")));
-      assert.ok(!calls.some((call) => call.method === "POST"));
+      for (const legacy of [{ generate: true }, { direction: "blue" }, { generationJobId: VARIANT }]) {
+        const result = await client.callTool({
+          name: "get_project_artwork",
+          arguments: { projectId: PROJECT, ...legacy },
+        });
+        assert.equal(result.isError, true);
+      }
+      assert.equal(calls.length, 0);
     },
   );
 });
@@ -849,38 +845,23 @@ test("icon variant labels are scoped to the project and change without activatio
   );
 });
 
-test("an artwork job that completed without a saved pack stops the polling", async () => {
-  let status = "running";
-  let packReads = 0;
-  let packSavedAfter = Infinity;
+test("saved artwork stays readable without generation, including when packs are disabled", async () => {
+  let saved = false;
   await withDashboard(
-    ({ path }) => {
-      if (path === `/api/v1/projects/${PROJECT}/screenshot-illustrations`)
-        return {
-          body: {
-            enabled: true,
-            pack: ++packReads > packSavedAfter ? { urls: ["https://x.test/a.png"] } : null,
-          },
-        };
-      if (path === "/api/v1/generation-jobs")
-        return { body: { job: { generation_id: PROJECT, operation: "/api/illustrations/generate", status } } };
+    ({ method, path }) => {
+      if (method === "GET" && path === `/api/v1/projects/${PROJECT}/screenshot-illustrations`)
+        return { body: { enabled: false, pack: saved ? {
+          urls: ["https://example.com/a.png"], layerPaths: ["illustrations/a.png"],
+        } : null } };
     },
-    async (client) => {
-      const check = async () =>
-        data(await client.callTool({
-          name: "get_project_artwork",
-          arguments: { projectId: PROJECT, generationJobId: VARIANT },
-        }));
-      assert.equal((await check()).pending, true);
-      status = "completed";
-      const finished = await check();
-      assert.equal(finished.pending, false);
-      assert.equal(finished.failed, true);
-
-      packSavedAfter = packReads + 1;
-      const saved = await check();
-      assert.equal(saved.failed, undefined);
-      assert.equal(saved.generated, true);
+    async (client, calls) => {
+      const read = async () => data(await client.callTool({
+        name: "get_project_artwork", arguments: { projectId: PROJECT, includeImages: false },
+      }));
+      assert.equal((await read()).pack, null);
+      saved = true;
+      assert.equal((await read()).assets[0].composeArtwork, "illustrations/a.png");
+      assert.deepEqual(calls.map(call => call.method), ["GET", "GET"]);
     },
   );
 });

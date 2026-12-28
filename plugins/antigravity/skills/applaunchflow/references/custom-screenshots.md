@@ -100,14 +100,9 @@ Anchor artwork to the UI or headline. Remove stray stickers. For linked 3D crops
 
 Artwork is optional. Use it when the concept needs it, not by default.
 Clinical, data-first and photo-led sets often work better without it.
-`get_project_artwork` shows the project's four-asset AI pack and can start it
-once with `generate: true` and a `direction` that matches the profile. It runs
-in the background; keep composing and check back with the returned
-`generationJobId`. Use the returned `composeArtwork` unchanged, one hero asset per screen at
-most. If the pack is unavailable or does not fit, generate assets with the
-host's image model as described below and upload them.
+Use `get_project_artwork` for saved project artwork and keep `composeArtwork` unchanged. Use `list_illustrations` with `source: "shared"` for the library or `source: "project"` with a project ID for uploads.
 
-Use a consistent character, palette and style across scenes. Reuse the first chosen transparent asset as a visual reference. Keep this brief under artwork in the profile when persistence is authorized. Check existing packs before requesting generation. Hosted uploads accept HTTPS or base64. Only stdio accepts local paths. Compare concepts at the same scale and rerender the complete sequence after type changes. Save only the selected result when requested. Full export uses allowance and is separate from review.
+Use a consistent character, palette and style across scenes. Reuse the first chosen transparent asset as a visual reference. Keep this brief under artwork in the profile when persistence is authorized. Hosted uploads accept HTTPS or base64. Only stdio accepts local paths. Compare concepts at the same scale and rerender the complete sequence after type changes. Save only the selected result when requested. Full export uses allowance and is separate from review.
 
 ## Choose the dashboard target and source
 

@@ -2177,7 +2177,7 @@ Input schema:
 
 ## get_project_artwork
 
-Returns the project's AI artwork pack: four complementary transparent illustrations grounded in the app, shown as images with layer paths for illustration nodes. With generate:true it starts the pack once per project (background job, about a minute) when none exists. Use artwork only when it fits the concept; clinical, data-first or photo-led sets often work better without it. If generation is unavailable, create assets with an external image model and upload them as project assets.
+Read saved project illustrations, optional image previews and reusable layout paths.
 
 Input schema:
 
@@ -2186,21 +2186,6 @@ Input schema:
   "type": "object",
   "properties": {
     "projectId": {
-      "type": "string",
-      "format": "uuid"
-    },
-    "generate": {
-      "description": "Start generation when no pack exists. Uses one illustration generation.",
-      "type": "boolean"
-    },
-    "direction": {
-      "description": "Art direction for generation, e.g. \"soft clay 3D organs, muted teal and coral\". Defaults to the design profile.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 600
-    },
-    "generationJobId": {
-      "description": "Job returned by an earlier call, to check progress.",
       "type": "string",
       "format": "uuid"
     },

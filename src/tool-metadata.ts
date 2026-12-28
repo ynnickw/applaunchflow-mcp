@@ -54,7 +54,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   get_screenshot_inspiration: { ...readOnly, openWorldHint: true },
   get_design_profile: readOnly,
   save_design_profile: { ...overwriteOrDelete, idempotentHint: true },
-  get_project_artwork: { ...createOrAppend, idempotentHint: true },
+  get_project_artwork: readOnly,
   review_screenshot_design: readOnly,
   fit_device:readOnly, fit_headline:readOnly,suggest_magnifier:readOnly,
   screenshot_draft:createOrAppend, compare_screenshot_designs:{...readOnly,idempotentHint:false},
