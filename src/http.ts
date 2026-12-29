@@ -549,6 +549,8 @@ async function handleMcp(
           widgetOrigin: process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL
             ? new URL(publicBaseUrl()).origin
             : "https://mcp.applaunchflow.com",
+          builder: /^https:\/\/(?:api\.lovable\.dev|lovable\.dev|replit\.com)\//i.test(auth.clientId) ||
+            /\b(?:lovable|replit)\b/i.test(request.headers["user-agent"] ?? ""),
           claude: auth.clientId.startsWith("https://claude.ai/") ||
             /claude|anthropic/i.test(request.headers["user-agent"] ?? ""),
           onError: (error) => {

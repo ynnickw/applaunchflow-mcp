@@ -1,3 +1,4 @@
+import { buildTemplateGalleryUrl } from "../template-previews.js";
 import { previewChecks } from "./design-review.js";
 import { previewAdvice } from "./session-preview.js";
 import {
@@ -86,6 +87,18 @@ const previewSchema = z.strictObject({
     ),
 });
 
+function preparedGallery(client: AppLaunchFlowClient, args: z.infer<typeof previewSchema>) {
+  if (!args.style) return undefined;
+  return buildTemplateGalleryUrl(client.credentials.baseUrl, {
+    generationId: args.projectId,
+    deviceType: args.device ?? "phone",
+    selectedTemplateId: args.style.templateId,
+    catalogKey: args.style.catalogKey,
+    paletteMode: args.style.paletteMode ?? "v1",
+    applySelection: true,
+  });
+}
+
 export function registerScreenshotExtraTools(
   server: McpServer,
   client: AppLaunchFlowClient,
@@ -116,6 +129,7 @@ export function registerScreenshotExtraTools(
         const count = layout && "screens" in layout ? layout.screens.length : undefined;
         if (count !== undefined && args.screens?.some(i => i >= count))
           throw new ToolInputError("INVALID_TOOL_INPUT", "Screen out of range.");
+        const galleryUrl = preparedGallery(client, args);
         const deadline = Date.now() + 18000;
         let id = previewId;
         let delay = 750;
@@ -144,7 +158,7 @@ export function registerScreenshotExtraTools(
             )
               throw new Error("Missing or invalid preview JPEG.");
             return {
-              structuredContent: { success: true, data: { status: "ready", screens: result.screens, ...(layout ? previewChecks(layout, result.screens) : {}) } },
+              structuredContent: { success: true, data: { status: "ready", screens: result.screens, ...(galleryUrl ? {galleryUrl} : {}), ...(layout ? previewChecks(layout, result.screens) : {}) } },
               content: [
                 { type: "image" as const, mimeType: "image/jpeg", data: image },
                 {
@@ -152,7 +166,8 @@ export function registerScreenshotExtraTools(
                   text:
                     "Preview of screens " +
                     result.screens.map((i) => i + 1).join(", ") +
-                    " in design order. No export or design change. Inspect the JPEG at store size. Check line breaks, clearance around text, phone edges, crop alignment and seams. For design requests, fix concrete defects in the draft and recheck the affected panels before presenting. Preserve intentional crops and untouched panels. Gallery visibility depends on the host. Do not invent image links.",
+                    " in design order. No export or design change. Inspect the JPEG at store size. Check line breaks, clearance around text, phone edges, crop alignment and seams. For design requests, fix concrete defects in the draft and recheck the affected panels before presenting. Preserve intentional crops and untouched panels. Gallery visibility depends on the host. Do not invent image links." +
+                    (galleryUrl ? "\nFor this choice share this exact gallery link. Confirmation saves a new variant. " + galleryUrl : ""),
                 },
               ],
             };
@@ -170,8 +185,8 @@ export function registerScreenshotExtraTools(
           }
           if (Date.now() + delay >= deadline)
             return ok(
-              { status: "pending", projectId: args.projectId, previewId: id },
-              "Call preview_screenshot_set again with projectId and previewId only. Wait for the JPEG before approving.",
+              { status: "pending", projectId: args.projectId, previewId: id, ...(galleryUrl ? {galleryUrl} : {}) },
+              "Call preview_screenshot_set again with projectId and previewId only. Wait for the JPEG before approving." + (galleryUrl ? " Keep this galleryUrl for the chosen style." : ""),
             );
           await new Promise((resolve) => setTimeout(resolve, delay));
           delay = Math.min(3000, delay * 2);
@@ -307,6 +322,7 @@ export function registerScreenshotExtraTools(
         return ok(
           {
             ...browserPreviewLink(client, result.browserPreview, "screenshots"),
+            ...(args.style ? {galleryUrl: preparedGallery(client,args)} : {}),
             draft,
             screens: result.screens,
             screenCount: count,

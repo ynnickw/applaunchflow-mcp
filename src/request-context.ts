@@ -10,6 +10,7 @@ interface HostedDispatchContext {
   notifyCatalogChange: boolean;
   reader: boolean;
   claude: boolean;
+  builder?: boolean;
   widgetOrigin?: string;
   onError: (error: unknown) => void;
 }

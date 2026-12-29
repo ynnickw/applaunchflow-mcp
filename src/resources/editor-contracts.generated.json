@@ -110,10 +110,10 @@
     {
       "group": "layout",
       "path": "src/shared/validation/screenAppearance.ts",
-      "sha256": "c540dfe1a2ca307caf10429a55583e9eb959f0ff472a3c1dc362ce64771249f3",
+      "sha256": "9c26a38b0f4d7f1e542b4602128264248fec75b808db0a2d76dac1670a2fb522",
       "declarations": {
         "hexColorSchema": "export const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);",
-        "statusBarSettingSchema": "export const statusBarSettingSchema = z.union([\n  z.boolean(),\n  z.literal(\"hidden\"),\n]);",
+        "statusBarSettingSchema": "export const statusBarSettingSchema = z.union([\n  z.boolean(),\n  z.literal(\"hidden\"),\n  z.enum(addedStatusBars),\n]);",
         "screenBorderSchema": "export const screenBorderSchema = z.object({\n  enabled: z.boolean(),\n  color: hexColorSchema,\n  width: z.number().min(0).max(10),\n  opacity: z.number().min(0).max(100),\n  radius: z.number().min(0).max(50),\n});"
       }
     },

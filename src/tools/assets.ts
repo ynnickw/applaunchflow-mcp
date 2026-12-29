@@ -351,9 +351,9 @@ export function registerAssetTools(
   server.registerTool(
     "prepare_asset_upload",
     {
-      title: "Prepare Asset Upload",
+      title: "Asset widget only",
       description:
-        "App-only: authorizes one explicitly selected file upload to the project and returns its upload permission as private widget metadata. Does not transfer file bytes, replace files, apply a design or change the project icon.",
+        "Private widget only. Returns upload permission for one selected file in widget metadata. For chat or builder captures use the screenshot uploader with directFiles.",
       inputSchema: assetUploadRequestSchema,
       _meta: {
         ui: { visibility: ["app"] },
@@ -392,9 +392,9 @@ export function registerAssetTools(
   server.registerTool(
     "upload_screenshots",
     {
-      title: "Upload Screenshots",
+      title: "Upload Screenshots and Builder Captures",
       description:
-        "Store screenshots from sources (HTTPS, base64, local paths on stdio). Alternatively directFiles grants temporary private PUT destinations for captures in a builder shell. Overwrite affects existing designs.",
+        "Lovable, Replit and hosted shells: use directFiles for private PUT uploads of freshly captured screens. Or use sources (HTTPS, base64, stdio paths). Overwrite affects existing designs.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         deviceType: z.enum(["mobile", "tablet", "desktop", "watch"]),

@@ -381,6 +381,7 @@ export function installToolMetadataPolicy(
   server: McpServer,
   options: { hosted?: boolean; notifyCatalogChange?: boolean; reader?:boolean } = {},
 ) {
+  const builder = options.hosted && currentHostedDispatch()?.builder;
   const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
 
@@ -389,6 +390,7 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
+    if (builder && name === "prepare_asset_upload") return;
     if(options.reader&&!readerTools.has(name))return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {
@@ -496,7 +498,7 @@ export function installToolMetadataPolicy(
   }) as typeof server.registerTool;
   const claude = options.hosted && !options.reader && currentHostedDispatch()?.claude;
   const host = claude ? "claude" : options.hosted ? "hosted" : "local";
-  const cacheKey = options.reader ? `${host}:reader` : host;
+  const cacheKey = `${host}${options.reader ? ":reader" : ""}${builder ? ":builder" : ""}`;
   return {
     agentTools,
     finish: () => {
