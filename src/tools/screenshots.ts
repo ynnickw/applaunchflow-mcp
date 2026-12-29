@@ -23,7 +23,7 @@ export function registerScreenshotTools(
     {
       title: "Prepare Personalized Screenshot Styles",
       description:
-        "Generates or reuses personalized screenshot-layout candidates for every phone, tablet and desktop template. Returns a catalogKey, templateIds and galleryUrl for cached V1/V2 picker display. Matching app context and source paths reuse cached candidates. Preparation does not create a variant or open a picker.",
+        "Default for new store screenshots, including delegated choices. Personalize all dashboard templates from real captures. Returns cached V1/V2 gallery, no saved variant.",
       inputSchema: z.object({
         generationId: z.string().uuid().describe("Project/generation UUID."),
         selectedScreenshotPaths: z
@@ -80,6 +80,7 @@ export function registerScreenshotTools(
             templateIds,
             galleryUrl,
             displayTool: "browse_templates",
+            next: "Call browse_templates with this generationId, catalogKey and deviceType for the personalized picker and ordered choices. Without widgets, share galleryUrl. If asked to choose, preview a matching cached style. Do not recreate the design from sample copy.",
             cacheHit: result.cacheHit === true,
             devices: ["phone", "tablet", "desktop"],
             selectedScreenshotPaths,
@@ -105,7 +106,7 @@ export function registerScreenshotTools(
       },
       title: "Apply Personalized Screenshot Style",
       description:
-        "Creates a new screenshot variant from a prepared personalized catalog and the specified template/palette selection. Reuses cached candidate layouts without another generation and returns the editor link. Existing variants are preserved.",
+        "Create one editable variant for a user-selected or delegated template and palette. Reuses the prepared catalog. Picker confirmation already creates a variant.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         catalogKey: z.string().min(1).max(128),
@@ -165,7 +166,14 @@ export function registerScreenshotTools(
             {
               type: "text" as const,
               text: [
-                `Applied screenshot style ${templateId} without another AI generation.`,
+                "Created an editable design from the selected dashboard style. Use this variant for subsequent edits.",
+                JSON.stringify({
+                  projectId: generationId,
+                  variantId: result.variantId,
+                  language: result.detectedLanguage ?? "en",
+                  deviceType,
+                  paletteMode,
+                }),
                 `Editor URL: ${editorUrl}`,
                 "IMPORTANT: Paste this exact editor URL in the reply so the user can open it.",
               ].join("\n"),
@@ -177,6 +185,10 @@ export function registerScreenshotTools(
               generationId,
               variantId: result.variantId,
               templateId,
+              paletteMode,
+              deviceType,
+              language: result.detectedLanguage ?? "en",
+              next: "Open this variant in its source language for edits. Preserve its layout and artwork unless asked to change them.",
               editorUrl,
             },
             message: "Applied personalized screenshot style",
@@ -211,6 +223,10 @@ export function registerScreenshotTools(
           {
             projectId,
             defaultPlatform: result.defaultPlatform,
+            next:
+              screenshots.length >= 3
+                ? "For new sets use prepare_screenshot_styles with 3–7 paths, then browse_templates. Verify intended files and order first."
+                : "For missing captures, use the host's authorized app preview and private PNG transfer via upload_screenshots directFiles if available.",
             screenshots,
           },
           `Listed ${screenshots.length} template source screenshots`,

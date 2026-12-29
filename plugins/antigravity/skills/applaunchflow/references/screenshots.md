@@ -8,7 +8,11 @@ For a custom composition, an illustrated design or an adaptation of a gallery
 example, follow [custom screenshots](custom-screenshots.md). Work from the
 real captures and revise unsaved drafts before creating any variant.
 
-For personalized template choices, call `prepare_screenshot_styles` with 3–7 selected project-relative paths and the supported creative inputs. Immediately call `browse_templates` with its returned generationId and catalogKey plus the requested deviceType to display the cached picker; do not ask an extra question between those steps. Then stop and let the user choose. Reopen with `browse_templates` and the same catalogKey, never another preparation just to view the choices. Don't turn browsing into a saved variant or ask the user to relay an ID. Picker confirmation creates the variant itself: resolve that result instead of applying it twice. Use `apply_screenshot_style` only when the user/API supplies an explicit catalog/template/palette choice. Device families require appropriate source uploads; a phone source is not a tablet capture.
+For new screenshots, default to the dashboard templates. In a builder with a private preview and a shell, capture missing screens at mobile size with the host browser or headless Chromium. Verify the app states and use demo data. Use `upload_screenshots` with `directFiles` (filename and sizeBytes for each capture), then PUT each original binary from the same shell with its content type. Keep destinations out of messages, logs and app code. Verify stored paths before proceeding or retrying. Never publish the app or image files for transfer.
+
+Call `prepare_screenshot_styles` once with 3–7 paths in story order, then immediately call `browse_templates` with generationId, catalogKey and deviceType. Show the picker or share the returned galleryUrl. Reuse the catalog. Picker confirmation creates a variant, so never apply that choice twice.
+
+For a choice in chat, use the returned display positions. If the user delegates, select a suitable design and palette from the choices by comparing personalized previews. Pass `style: {catalogKey, templateId, paletteMode}` to `preview_screenshot_set`. Keep internal IDs private. With creation approval use `apply_screenshot_style` once with that exact choice, then edit the returned variant in its language. Preserve the template except for requested edits. Preview-only requests stop before saving.
 
 # Edit an existing design
 

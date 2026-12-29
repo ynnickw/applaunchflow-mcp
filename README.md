@@ -312,7 +312,22 @@ For App Store screenshots:
 3. `browse_templates` with the returned generationId/catalogKey and requested deviceType displays the cached picker. Compare V1/V2, then confirm the choice; the picker creates the new variant and opens the editor.
 
 `browse_templates` can reopen a prepared catalog, and `apply_screenshot_style`
-remains available when an API client supplies a template id directly.
+accepts a direct chat selection or an explicitly delegated choice. Match ordinals
+to the ordered `choices`. Compare exact cached designs with `preview_screenshot_set`
+or `preview_layout` using `style: {catalogKey, templateId, paletteMode}` and the
+target device. Preview is read-only. When authorized, apply the same selection
+once and edit the returned variant in its original language. A confirmed picker
+already created the variant. Only use custom composition on explicit request.
+
+In Lovable, Replit or an IDE with a browser, the **host** can capture the authorized
+running preview. Use 3–7 distinct states, demo data and the target viewport. For a
+hosted shell call `upload_screenshots` with project, platform, device and
+`directFiles: [{filename: "today.png", sizeBytes: 86134}]` instead of sources.
+The response contains temporary write-only destinations for new objects.
+Send the raw bytes from the same process with PUT and the specified Content-Type,
+without redirects, other credentials, public hosting or logging these capabilities.
+Check the returned paths against `list_source_screenshots` before generation or
+retry. Grant issuance does not transfer files. Stdio can use local paths directly.
 
 For social graphics:
 
@@ -325,7 +340,7 @@ For social graphics:
 `apply_social_graphics_style` is for an API client or user that supplies a
 template id directly. Agents do not call it after preparing styles.
 
-The screenshot result includes phone, tablet, and desktop. The social result includes every supported social, store-listing, and mobile-ad format. New screenshot and social-graphics variants always go through their visual pickers so the user explicitly chooses the template and palette.
+The screenshot result includes phone, tablet, and desktop. The social result includes every supported social, store-listing, and mobile-ad format. Social graphics use the visual picker. For screenshots, users may also delegate the choice to chat.
 
 ## Connected stores
 

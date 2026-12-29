@@ -544,3 +544,46 @@ test("upload failures preserve safe categories without exposing signed URLs or A
     await close();
   }
 });
+
+test("direct transfers reject mixed modes, invalid captures and untrusted grants", async (t) => {
+  let grants = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    grants++;
+    return Response.json({
+      path: "mobile/ios/one.png",
+      fullPath: projectId + "/mobile/ios/one.png",
+      uploadUrl: "https://invalid.test/file?token=private-upload-token",
+    });
+  });
+  const { client, close } = await connect("user-a", true);
+  const directFiles = [{ filename: "one.png", sizeBytes: 12 }];
+  try {
+    for (const input of [
+      { overwrite: true },
+      { targetPath: "old.png" },
+      { folderId: projectId },
+      { sources: [{ base64: "YWJj" }] },
+      { directFiles: Array(8).fill(directFiles[0]) },
+      { directFiles: [{ filename: "../a.png", sizeBytes: 1 }] },
+      { directFiles: [{ filename: "a.png", sizeBytes: 26 * 1024 * 1024 }] },
+      { directFiles: [] },
+      {},
+    ]) {
+      const result = await client.callTool({
+        name: "upload_screenshots",
+        arguments: {
+          projectId,
+          deviceType: "mobile",
+          platform: "ios",
+          directFiles,
+          ...input,
+        },
+      });
+      assert.equal(result.isError, true);
+      assert.doesNotMatch(JSON.stringify(result), /private-upload-token/);
+    }
+    assert.equal(grants, 1);
+  } finally {
+    await close();
+  }
+});

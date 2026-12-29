@@ -58,7 +58,7 @@ Input schema:
 
 ## upload_screenshots
 
-Uploads screenshot images to a project from HTTPS URLs or base64 data; local files are supported only by the npm/stdio transport. Results identify completed and failed files. Overwrite mode changes the bytes at existing paths and can affect saved designs that reference those paths.
+Store screenshots from sources (HTTPS, base64, local paths on stdio). Alternatively directFiles grants temporary private PUT destinations for captures in a builder shell. Overwrite affects existing designs.
 
 Input schema:
 
@@ -105,6 +105,32 @@ Input schema:
         }
       }
     },
+    "directFiles": {
+      "description": "New files only. PUT bytes privately from the capture process, then verify paths.",
+      "minItems": 1,
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 140,
+            "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9._ -]*\\.(png|jpe?g|webp)$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 26214400
+          }
+        },
+        "required": [
+          "filename",
+          "sizeBytes"
+        ],
+        "additionalProperties": false
+      }
+    },
     "overwrite": {
       "description": "Explicit opt-in: replace same-name screenshot bytes in place, updating ALL designs bound to that path. Previous bytes are backed up. Reload open editors afterwards.",
       "type": "boolean"
@@ -122,8 +148,7 @@ Input schema:
   "required": [
     "projectId",
     "deviceType",
-    "platform",
-    "sources"
+    "platform"
   ]
 }
 ```

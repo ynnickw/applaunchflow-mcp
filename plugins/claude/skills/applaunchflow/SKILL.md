@@ -64,7 +64,7 @@ An App Store header is a graphics format. Use the Videos workflow for AI concept
    once, then immediately display the returned catalog with `browse_templates`
    or `browse_social_templates`; no extra question is needed between those steps.
    Preparing options does not select one. Stop for the user's choice unless they already supplied an exact
-   choice. Widget confirmation creates the variant: don't apply it again or
+   choice or delegated the screenshot choice to you. Widget confirmation creates the variant: don't apply it again or
    generate another set to reopen an existing picker. `create_variant` alone
    makes an empty variant, so it isn't a prerequisite to generation.
 3. **Read before editing.** Read `get_editing_reference` for the feature and the

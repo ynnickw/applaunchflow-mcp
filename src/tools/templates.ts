@@ -90,20 +90,6 @@ export function registerTemplateTools(
         }
         const { filteredTemplateIds } = resolved;
 
-        const galleryUrl = buildTemplateGalleryUrl(client.credentials.baseUrl, {
-          deviceType,
-          templateIds:
-            filteredTemplateIds.length > 0 ? filteredTemplateIds : undefined,
-          selectedTemplateId:
-            selectedTemplateId && availableIds.has(selectedTemplateId)
-              ? selectedTemplateId
-              : undefined,
-          title,
-          generationId,
-          catalogKey,
-          applySelection: Boolean(generationId && catalogKey),
-        });
-
         const pickerResult =
           generationId && catalogKey
             ? await createScreenshotPickerResult(client, {
@@ -115,6 +101,33 @@ export function registerTemplateTools(
                 title,
               })
             : undefined;
+        const galleryUrl =
+          pickerResult?.galleryUrl ??
+          buildTemplateGalleryUrl(client.credentials.baseUrl, {
+            deviceType,
+            templateIds: filteredTemplateIds.length
+              ? filteredTemplateIds
+              : undefined,
+            selectedTemplateId:
+              selectedTemplateId && availableIds.has(selectedTemplateId)
+                ? selectedTemplateId
+                : undefined,
+            title,
+          });
+        const shown = pickerResult?.templateIds ?? filteredTemplateIds;
+        const choices = payload.templates
+          .filter((t) => shown.includes(t.id))
+          .map((t, index) => ({
+            position: index + 1,
+            templateId: t.id,
+            description: t.description,
+            categories: t.categories,
+            font: t.typography?.fontFamily,
+          }));
+        const personalized = Boolean(pickerResult);
+        const guidance = personalized
+          ? "Show the picker or share the exact gallery URL. Confirmation creates the variant once. If asked to choose, use the ordered choices to match the app and preview the cached style with preview_screenshot_set using projectId, device and style {catalogKey, templateId, paletteMode}. Apply that same choice only when authorized. Keep internal IDs private."
+          : "Static discovery mode copies the chosen template id.";
         return {
           _meta: pickerResult?._meta || {
             picker: { mode: "discovery", galleryUrl },
@@ -127,9 +140,17 @@ export function registerTemplateTools(
                   ? "Choose a screenshot style in the picker."
                   : "Browse screenshot styles in the gallery.",
                 `Template gallery URL: ${galleryUrl}`,
-                generationId && catalogKey
-                  ? "The gallery shows the personalized v1/v2 renders. Confirming a style creates the variant and opens the editor directly."
-                  : "Static discovery mode copies the chosen template id.",
+                guidance,
+                ...(personalized
+                  ? [
+                      JSON.stringify({
+                        generationId,
+                        catalogKey,
+                        deviceType,
+                        choices,
+                      }),
+                    ]
+                  : []),
               ].join("\n"),
             },
           ],
@@ -139,11 +160,18 @@ export function registerTemplateTools(
               galleryUrl,
               userFacingUrl: galleryUrl,
               deviceType,
-              templateIds:
-                pickerResult?.templateIds ??
-                filteredTemplateIds,
+              templateIds: shown,
+              ...(personalized
+                ? {
+                    generationId,
+                    catalogKey,
+                    choices,
+                    palettes: ["v1", "v2"],
+                    guidance,
+                  }
+                : {}),
               browserOpened: false,
-              personalized: Boolean(generationId && catalogKey),
+              personalized,
             },
             message: "Prepared template gallery",
           },

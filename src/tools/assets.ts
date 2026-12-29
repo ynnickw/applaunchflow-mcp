@@ -394,12 +394,32 @@ export function registerAssetTools(
     {
       title: "Upload Screenshots",
       description:
-        "Uploads screenshot images to a project from HTTPS URLs or base64 data; local files are supported only by the npm/stdio transport. Results identify completed and failed files. Overwrite mode changes the bytes at existing paths and can affect saved designs that reference those paths.",
+        "Store screenshots from sources (HTTPS, base64, local paths on stdio). Alternatively directFiles grants temporary private PUT destinations for captures in a builder shell. Overwrite affects existing designs.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         deviceType: z.enum(["mobile", "tablet", "desktop", "watch"]),
         platform: z.enum(["ios", "android"]),
-        sources: z.array(exposedUploadSourceSchema).min(1),
+        sources: z.array(exposedUploadSourceSchema).min(1).optional(),
+        directFiles: z
+          .array(
+            z.strictObject({
+              filename: z
+                .string()
+                .max(140)
+                .regex(/^[a-zA-Z0-9_-][a-zA-Z0-9._ -]*\.(png|jpe?g|webp)$/i),
+              sizeBytes: z
+                .number()
+                .int()
+                .positive()
+                .max(MAX_ASSET_UPLOAD_BYTES),
+            }),
+          )
+          .min(1)
+          .max(7)
+          .optional()
+          .describe(
+            "New files only. PUT bytes privately from the capture process, then verify paths.",
+          ),
         overwrite: z
           .boolean()
           .optional()
@@ -426,10 +446,73 @@ export function registerAssetTools(
       deviceType,
       platform,
       sources,
+      directFiles,
       folderId,
       overwrite,
       targetPath,
     }) => {
+      if (directFiles) {
+        if (sources || overwrite || targetPath !== undefined || folderId)
+          return fail(
+            new ToolInputError(
+              "INVALID_UPLOAD_INPUT",
+              "Use directFiles alone for new captures, without sources, overwrites or folders.",
+            ),
+          );
+        try {
+          const destinations = [];
+          for (const [index, file] of directFiles.entries()) {
+            const contentType = inferMimeType(file.filename);
+            const request = {
+              ...file,
+              kind: "screenshots" as const,
+              projectId,
+              deviceType,
+              platform,
+              contentType,
+            };
+            const uniqueId = randomUUID();
+            const signed = await client.createSignedUpload({
+              ...assetUploadMetadata(request),
+              filename: uniqueId + "-" + file.filename,
+            });
+            const grant = validateAssetUploadGrant(
+              { projectId, path: signed.path, uploadUrl: signed.uploadUrl },
+              request,
+              client.credentials.baseUrl,
+            );
+            if (
+              signed.upsert ||
+              !grant.path.includes(uniqueId) ||
+              signed.fullPath !== projectId + "/" + grant.path
+            )
+              throw new Error("Invalid direct upload scope");
+            destinations.push({
+              index,
+              ...file,
+              contentType,
+              path: grant.path,
+              putUrl: grant.uploadUrl,
+            });
+          }
+          return ok(
+            { projectId, status: "awaiting_upload", destinations },
+            "No images transferred yet. From the private capture process PUT each original binary to its putUrl with the indicated Content-Type. Check byte length first. No auth header, multipart, redirects or public hosting. Never print links, log them, commit them or put them in app code. Verify exact paths with list_source_screenshots before generation or retry. Preserve index order, retry only missing files.",
+          );
+        } catch (error) {
+          return safeFail(
+            error,
+            "Could not authorize private screenshot uploads. No files transferred.",
+          );
+        }
+      }
+      if (!sources)
+        return fail(
+          new ToolInputError(
+            "INVALID_UPLOAD_INPUT",
+            "Supply sources or directFiles.",
+          ),
+        );
       let pendingOverwrite:
         | { operationId: string; sourcePath: string; targetPath?: string }
         | undefined;
