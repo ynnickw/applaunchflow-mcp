@@ -2,13 +2,11 @@ Check that the workflow's named tools are exposed by this host. If one is absent
 
 # Build a coherent screenshot story
 
-For a new set, resolve the project and inspect `list_source_screenshots`. Reuse the user's existing uploads; don't request another upload merely because this chat has none. Select images in story order: the main benefit first, then distinct supporting features. Preserve requested copy and avoid inventing app capabilities.
+Default to dashboard templates. Reuse real project captures. In builders, capture missing PNGs from an authorized preview using demo data. Use `upload_screenshots` directFiles (filename, sizeBytes), PUT raw bytes privately from the shell and verify paths before retrying. Never log grants or publish files.
 
-For a custom composition, an illustrated design or an adaptation of a gallery
-example, follow [custom screenshots](custom-screenshots.md). Work from the
-real captures and revise unsaved drafts before creating any variant.
+Call `prepare_screenshot_styles` once with 3–7 paths in story order, then `browse_templates`. Show the picker or galleryUrl. Confirmation creates the variant. Never apply twice.
 
-For personalized template choices, call `prepare_screenshot_styles` with 3–7 selected project-relative paths and the supported creative inputs. Immediately call `browse_templates` with its returned generationId and catalogKey plus the requested deviceType to display the cached picker; do not ask an extra question between those steps. Then stop and let the user choose. Reopen with `browse_templates` and the same catalogKey, never another preparation just to view the choices. Don't turn browsing into a saved variant or ask the user to relay an ID. Picker confirmation creates the variant itself: resolve that result instead of applying it twice. Use `apply_screenshot_style` only when the user/API supplies an explicit catalog/template/palette choice. Device families require appropriate source uploads; a phone source is not a tablet capture.
+For a chat choice use choices.position. When delegated, compare candidates and choose. Preview via `preview_screenshot_set` with style {catalogKey,templateId,paletteMode}. With creation approval call `apply_screenshot_style` on that choice and edit the returned variant. Keep IDs private. Use [custom composition](custom-screenshots.md) only on request.
 
 # Edit an existing design
 

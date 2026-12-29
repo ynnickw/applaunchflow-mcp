@@ -1,3 +1,4 @@
+import { CAPTURE_FLOW, TEMPLATE_FLOW } from "../tools/template-flow.js";
 import catalog from "./editor-catalog.generated.json" with { type: "json" };
 import { COMPOSE_LAYOUT_GUIDANCE, DEVICE_FRAME_GUIDANCE } from "./device-frames.js";
 export const TRANSFORM_SCHEMA_RESOURCE = {
@@ -146,8 +147,7 @@ export const PROJECT_CREATION_RESOURCE = {
     {
       id: "inputs",
       tool: "upload_screenshots",
-      prompt:
-        "Upload real app screenshots next. They are the input for screenshots, social graphics and promo videos. A custom logo can be uploaded with upload_asset fileType logo.",
+      prompt: CAPTURE_FLOW + " Captures are the input for screenshots, social graphics and promo videos. A custom logo can be uploaded with upload_asset fileType logo.",
     },
   ],
   defaults: { platform: "ios", defaultDeviceType: "phone" },
@@ -182,8 +182,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
         "prepare_screenshot_styles",
         "browse_templates",
       ],
-      notes:
-        "Pick 3-7 real screenshots in story order. Prepare once, then immediately display the cached V1/V2 picker with browse_templates using the returned generationId, catalogKey and requested deviceType. No question is needed between these steps. Stop for the user's choice; confirmation creates the variant. Reopen with the same catalogKey rather than generating again. apply_screenshot_style is only for an explicit user/API-supplied choice.",
+      notes: TEMPLATE_FLOW,
     },
     {
       name: "Custom store screenshots",

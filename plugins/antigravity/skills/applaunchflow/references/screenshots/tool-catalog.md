@@ -122,7 +122,7 @@ Input schema:
 
 ## prepare_screenshot_styles
 
-Generates or reuses personalized screenshot-layout candidates for every phone, tablet and desktop template. Returns a catalogKey, templateIds and galleryUrl for cached V1/V2 picker display. Matching app context and source paths reuse cached candidates. Preparation does not create a variant or open a picker.
+Default for new store screenshots, including delegated choices. Personalize all dashboard templates from real captures. Returns cached V1/V2 gallery, no saved variant.
 
 Input schema:
 
@@ -222,7 +222,7 @@ Input schema:
 
 ## apply_screenshot_style
 
-Creates a new screenshot variant from a prepared personalized catalog and the specified template/palette selection. Reuses cached candidate layouts without another generation and returns the editor link. Existing variants are preserved.
+Create one editable variant for a user-selected or delegated template and palette. Reuses the prepared catalog. Picker confirmation already creates a variant.
 
 Input schema:
 
@@ -864,7 +864,7 @@ Input schema:
 
 ## preview_screenshot_set
 
-Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.
+Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Personalized style, saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.
 
 Input schema:
 
@@ -872,6 +872,33 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "style": {
+      "description": "Exact personalized dashboard style before saving.",
+      "type": "object",
+      "properties": {
+        "catalogKey": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "paletteMode": {
+          "type": "string",
+          "enum": [
+            "v1",
+            "v2"
+          ]
+        }
+      },
+      "required": [
+        "catalogKey",
+        "templateId"
+      ],
+      "additionalProperties": false
+    },
     "draft": {
       "type": "object",
       "properties": {
@@ -1026,7 +1053,7 @@ Input schema:
 
 ## preview_layout
 
-Server-rendered JPEG of a saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.
+Server-rendered JPEG of a personalized style, saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.
 
 Input schema:
 
@@ -1034,6 +1061,33 @@ Input schema:
 {
   "type": "object",
   "properties": {
+    "style": {
+      "description": "Exact personalized dashboard style before saving.",
+      "type": "object",
+      "properties": {
+        "catalogKey": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "paletteMode": {
+          "type": "string",
+          "enum": [
+            "v1",
+            "v2"
+          ]
+        }
+      },
+      "required": [
+        "catalogKey",
+        "templateId"
+      ],
+      "additionalProperties": false
+    },
     "draft": {
       "type": "object",
       "properties": {
@@ -1354,7 +1408,7 @@ Input schema:
 
 ## compose_screenshot_layout
 
-Compose an unsaved layout for a device or formatId from templateId and sources, a native layout or direction and panels. Empty input lists templates and directions. Use model3D for devices. No render, upload or save.
+Explicit custom design only. Compose an unsaved layout for a device or formatId from templateId and sources, a native layout or direction and panels. Empty input lists templates and directions. Use model3D for devices. No render, upload or save.
 
 Input schema:
 

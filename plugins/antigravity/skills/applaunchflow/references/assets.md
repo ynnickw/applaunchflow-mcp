@@ -12,7 +12,7 @@ An ordinary upload stores a new asset. It doesn't put it into a screenshot, grap
 
 Use `upload_screenshots` for ordered app captures and `upload_asset` for other supported file types. Fetch their current input schemas for accepted fileType, scope, mime/filename metadata and transfer mechanisms.
 
-A hosted service can't read a local path on the user's machine. Use a supported HTTPS source, provided file bytes when the tool supports them, or the asset widget's upload action. A local stdio client can use local paths. `prepare_asset_upload` prepares a signed grant for a client able to transfer bytes; use precisely its returned upload fields and completion flow. Don't claim an upload completed because a grant was created.
+Use local paths with stdio. Hosted builders may use `upload_screenshots` with directFiles for private binary PUTs from their shell. Verify paths after transfer. Never share grants. Other inputs include HTTPS, base64 and the asset widget (its own private `prepare_asset_upload` flow).
 
 The audited hosted fetch limit is 25MB. For recordings retain the returned duration/trim metadata. Use font upload to register supported font files, then `list_fonts` to resolve the exact family name.
 

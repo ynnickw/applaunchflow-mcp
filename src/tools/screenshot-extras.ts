@@ -33,6 +33,11 @@ export const PREVIEW_DISPLAY_SIZES = [
 
 import { draftRef, loadDraft } from "./studio.js";
 const previewSchema = z.strictObject({
+  style: z.strictObject({
+    catalogKey: z.string().regex(/^[a-f0-9]{64}$/i),
+    templateId: z.string().min(1).max(100),
+    paletteMode: z.enum(["v1", "v2"]).optional(),
+  }).optional().describe("Exact personalized dashboard style before saving."),
   draft: draftRef.optional(),
   browserPreview: browserPreviewOption,
   review: z.boolean().optional().describe("The server JPEG is returned directly for inspection, including when true."),
@@ -89,14 +94,14 @@ export function registerScreenshotExtraTools(
       const stop = startProgressHeartbeat(ctx, "Rendering screenshot preview…");
       try {
         if (
-          [draft, layout, previewId, args.variantId].filter(Boolean).length >
+          [args.style, draft, layout, previewId, args.variantId].filter(Boolean).length >
             1 ||
           (previewId && Object.keys(args).some((k) => k !== "projectId")) ||
           (args.screens && new Set(args.screens).size !== args.screens.length)
         )
           throw new ToolInputError(
             "INVALID_TOOL_INPUT",
-            "Choose one layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
+            "Choose one style, layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
           );
         if (draft) layout = await loadDraft(client, args.projectId, draft);
         if (layout && "composition" in layout) {
@@ -182,7 +187,7 @@ export function registerScreenshotExtraTools(
     {
       title: "Inspect screenshot set",
       description:
-        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
+        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Personalized style, saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
       inputSchema: previewSchema
         .omit({ review: true, browserPreview: true })
         .extend({
@@ -208,7 +213,7 @@ export function registerScreenshotExtraTools(
     "preview_layout",
     {
       title: "Preview Screenshots",
-      description: "Server-rendered JPEG of a saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.",
+      description: "Server-rendered JPEG of a personalized style, saved layout or private draft. Optional browserPreview creates a private single-use link. No save or export.",
       inputSchema: previewSchema,
     },
     async ({ review, ...args }, ctx) => {
@@ -217,6 +222,8 @@ export function registerScreenshotExtraTools(
         return inspect(input, ctx);
       }
       try {
+        if (args.style && (args.layout || args.draft || args.variantId))
+          throw new ToolInputError("INVALID_TOOL_INPUT", "Choose only one style, layout, draft or variant.");
         if (args.draft) {
           if (args.layout || args.variantId)
             throw new ToolInputError(
@@ -266,7 +273,7 @@ export function registerScreenshotExtraTools(
               }
             : args,
         );
-        const draft = !!args.layout;
+        const draft = Boolean(args.layout || args.style);
         const count = result.clientLayout?.screens?.length;
         if (
           result.draft !== draft ||

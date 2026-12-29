@@ -10,7 +10,7 @@ List Assets (projectId)
 
 ## upload_screenshots
 
-Upload Screenshots (projectId, deviceType, platform, sources)
+Upload Screenshots (projectId, deviceType, platform)
 
 ## upload_asset
 

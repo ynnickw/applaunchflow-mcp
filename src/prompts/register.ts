@@ -104,7 +104,7 @@ export function registerPrompts(server: McpServer): void {
               "Otherwise ask for the app name and platform (iOS or Android) in one short question, unless both are already known. Default platform to iOS.",
               "Autofill category and description from context — do not ask the user for these.",
               "Call create_project immediately after getting the name and platform.",
-              "After creation, recommend uploading screenshots as the next step.",
+              "After creation, reuse existing screenshots or offer to capture and privately transfer screens from an available app preview.",
               userGoal ? `User goal: ${userGoal}` : null,
             ]
               .filter(Boolean)

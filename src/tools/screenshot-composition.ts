@@ -140,7 +140,7 @@ export function registerScreenshotComposition(
     {
       title: "Compose Screenshot Layout",
       description:
-        "Compose an unsaved layout for a device or formatId from templateId and sources, a native layout or direction and panels. Empty input lists templates and directions. Use model3D for devices. No render, upload or save.",
+        "Explicit custom design only. Compose an unsaved layout for a device or formatId from templateId and sources, a native layout or direction and panels. Empty input lists templates and directions. Use model3D for devices. No render, upload or save.",
       inputSchema: composeToolSchema,
     },
     async (args) => {

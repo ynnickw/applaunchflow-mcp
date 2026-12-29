@@ -1,3 +1,4 @@
+import { CAPTURE_FLOW, TEMPLATE_FLOW } from "./tools/template-flow.js";
 import {registerDesignSessions} from "./tools/design-sessions.js";
 import { CREATIVE_FLOW } from "./tools/creative-flow.js";
 import { DEVICE_FRAME_GUIDANCE } from "./resources/device-frames.js";
@@ -40,7 +41,7 @@ const packageJson = createRequire(import.meta.url)("../package.json") as {
 };
 
 export const SERVER_INSTRUCTIONS = `
-Presentation: find projects silently with list_projects. If ambiguous ask a short question with matching names and platforms. Only use browse_assets on explicit request. Skip style browsing when the user already chose an available style. Keep lookups, status checks, and intermediate edits silent. Show one final preview, one concise sentence about the change and one Open design link using the returned editor URL. Show multiple designs only for a requested comparison. Report failures clearly.
+Presentation: find projects silently with list_projects. If ambiguous ask a short question with matching names and platforms. Only use browse_assets on explicit request. Skip style browsing when the user already chose an available style. Keep lookups, status checks, and intermediate edits silent. Show one final preview, one concise sentence about the change and one Open design link using the returned editor URL. Use the personalized picker for new screenshot sets. Otherwise show multiple designs only for a requested comparison. Report failures clearly.
 For iterative edits prefer open_design with the exact variant and language. Use inspect_design for selected elements, edit_design with a batch and affected preview, then save_design only for the chosen revision. Branch with fork after undo, compare with preview_design, and translate with dedicated translation tools. Keep explicit export and approval steps separate. Use direct legacy tools only if sessions are unavailable.
 
 AppLaunchFlow MCP edits app store screenshots, social graphics, Videos (including animated device demos), keyword tracking, store listing text, websites, projects, assets, variants, and translations.
@@ -66,11 +67,12 @@ Resources (read on demand; not auto-loaded): applaunchflow://schema/layout, appl
 
 Screenshots:
 - Without a project: ask whether to create a new app or edit an existing one.
-- Template browsing: call list_source_screenshots (3–7 real screenshots in story order) → prepare_screenshot_styles → immediately call browse_templates with generationId, catalogKey, and deviceType to display the V1/V2 picker (or share galleryUrl if widgets aren't supported; never list templates as text bullets). Use apply_screenshot_style only when a templateId was given directly; never overwrite an existing variant.
-- Custom composition: call compose_screenshot_layout with {} for templates/directions, bind artwork via list_illustrations or browse_editor_catalog, inspect via preview_layout / preview_screenshot_set, replace sample copy, and save only on authorization with explicit variantId + language.
+- ${CAPTURE_FLOW}
+- ${TEMPLATE_FLOW}
+- Only for explicit custom composition: call compose_screenshot_layout with {} for templates/directions, bind artwork via list_illustrations or browse_editor_catalog, inspect via preview_layout / preview_screenshot_set, replace sample copy, and save only on authorization with explicit variantId + language.
 - Direct edits: prefer open_design → edit_design → preview_design → save_design (fallback: screenshot_draft + preview_screenshot_set). Reserve transform_layout for explicit direct saves after a fresh get_layout (defaults to layouts:["mobile"]; scope single screens via target.screens; null removes fields; nodeType:"layout" edits themeColors/themePaletteMode/orientation/backgrounds; zIndex is unified per screen). Setting screenshot.path updates both platforms unless platform is passed. Use list_fonts for exact families, upload_asset (fileType:"font") for custom fonts, search_stock_photos + import_stock_photo for backgrounds, and view_screenshot for visual context.
 
-Art direction (default for open-ended original sets; full sequence in art-direct-screenshots prompt):
+Art direction (only for explicit custom or original concepts; full sequence in art-direct-screenshots prompt):
 1. Analyze: get_project, list_source_screenshots, view_screenshot (note brand & status colors).
 2. Profile: get_design_profile; infer provisionally if empty, persist only when authorized via save_design_profile (source:"agent").
 3. Research: search_screenshot_inspiration + get_screenshot_inspiration (never copy another app's screens, copy, claims, or colors).
@@ -91,7 +93,7 @@ Localization, website, listing, variants, keywords & project creation:
 - Website: get_website (options, assets, draft) → generate_website for a new site or update_website with expectedUpdatedAt. Use translate_website for locales. Check preflight and obtain explicit approval for the exact slug and any replacement before publish_website. Use manage_website_campaigns for smart links and manage_website_visibility for Search Console and SEO suggestions. Use waitlist_count unless the user requests individual entries. Store listing: get_store_listing, generate_store_listing, update_store_listing, translate_store_listing.
 - Variants: create_variant (empty), duplicate_variant (clone), rename_variant, set_active_variant, delete_variant (explicit approval).
 - ASO: start with get_aso_overview. list_keywords (tracked ranks), research_keywords (ideas, gaps, scores, one keyword), get_competitors, research_apps, inspect_store_listing and get_aso_impact return data only, so use as many as the task needs. Use show_aso_view at most once for a final shortlist, keyword, listing draft or release. Skip it for simple facts. In text-only clients, summarize the data directly. Match store, country and language. A missing rank or score is unknown, not a loss. Ask before update_* tools, saving a listing revision, or analyze_app_fit (uses quota).
-- New project: if on the App Store, call create_project with appStore (id or URL); otherwise ask only for app name & platform (default iOS), infer category/description, create after authorization, and suggest uploading screenshots next.
+- New project: if on the App Store, call create_project with appStore (id or URL); otherwise ask only for app name & platform (default iOS), infer category/description, create after authorization, and offer automatic capture when available.
 `.trim();
 
 const HOSTED_SERVER_INSTRUCTIONS = `

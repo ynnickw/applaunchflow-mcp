@@ -1,3 +1,4 @@
+import { CAPTURE_FLOW, TEMPLATE_FLOW } from "./template-flow.js";
 import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -75,6 +76,7 @@ const AREAS: Area[] = [
     ],
     notes: [
       "Inspect list_assets and list_asset_folders before uploading. Follow nextOffset when truncated. Match platform, device and locale. Use list_fonts for exact family names and list_video_recordings for motion sources.",
+      CAPTURE_FLOW,
       "Uploads store files only. Edit a design to apply them. Replacing an existing asset can affect designs that reference it.",
     ],
     editor: "/app/{project}?section=assets",
@@ -115,7 +117,8 @@ const AREAS: Area[] = [
       "cancel_release_render",
     ],
     notes: [
-      CREATIVE_FLOW,
+      TEMPLATE_FLOW,
+      "Only for explicit custom art direction: " + CREATIVE_FLOW,
       COMPOSE_LAYOUT_GUIDANCE,
       "Prefer preview_screenshot_set for a stitched JPEG of a saved variant or unsaved draft. Resume pending jobs with projectId and previewId only. preview_layout uses the same server renderer. For stock panoramas use search_stock_photos (landscape), import_stock_photo and panoramaBackground with current screen IDs. For a private browser link use preview_layout with browserPreview:true. Open previewUrl privately once within five minutes.",
       "Use list_translations, then get_layout with the exact language and variant. Without a language it only lists translations. Read get_editing_reference for screenshots. Previewing does not grant an edit receipt.",

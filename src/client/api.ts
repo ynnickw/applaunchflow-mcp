@@ -234,6 +234,7 @@ export class AppLaunchFlowClient {
   }) {
     return this.requestJson<{
       uploadUrl: string;
+      upsert?: boolean;
       path: string;
       fullPath: string;
       filename: string;
@@ -391,7 +392,7 @@ export class AppLaunchFlowClient {
       screens?: number[];
     }>("/api/v1/screenshots/preview", {
       method: "POST",
-      headers: body.layout ? this.framePolicyHeaders() : undefined,
+      headers: body.layout || body.style ? this.framePolicyHeaders() : undefined,
       body: { ...body, clientPreview: true, serverPreview: true },
     });
   }
@@ -414,7 +415,7 @@ export class AppLaunchFlowClient {
       formatId: string | null;
     }>("/api/v1/screenshots/preview", {
       method: "POST",
-      headers: body.layout ? this.framePolicyHeaders() : undefined,
+      headers: body.layout || body.style ? this.framePolicyHeaders() : undefined,
       body: { ...body, clientPreview: true },
     });
   }

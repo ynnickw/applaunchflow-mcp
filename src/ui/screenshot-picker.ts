@@ -57,6 +57,7 @@ export async function createScreenshotPickerResult(
     applySelection: true,
   });
   return {
+    galleryUrl,
     templateIds,
     _meta: {
       picker: packCatalogPayload({
