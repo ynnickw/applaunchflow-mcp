@@ -238,6 +238,53 @@ async function withIntrospectedServer(
   }
 }
 
+async function discoverTools(baseUrl: string, token: string, userAgent: string) {
+  const client = new Client({ name: userAgent, version: "1" });
+  try {
+    await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", baseUrl), {
+      requestInit: { headers: { authorization: `Bearer ${token}`, "user-agent": userAgent } },
+    }));
+    return (await client.listTools()).tools;
+  } finally {
+    await client.close();
+  }
+}
+
+test("Claude discovery preserves tool contracts and fits the directory budget", async () => {
+  await withIntrospectedServer("directory-token", "registered-client", async baseUrl => {
+    const list = (agent: string) => discoverTools(baseUrl, "directory-token", agent);
+    const original = await list("OpenAI-Review-Test/1.0");
+    const tools = await list("Claude/1.0");
+    assert.equal(tools.length, 141);
+    assert.deepEqual(await list("Anthropic/1.0"), tools);
+    assert.deepEqual(await list("ChatGPT/1.0"), original);
+    assert.deepEqual(await list("unknown"), original);
+    const privateTools = [];
+    for (const [i, tool] of tools.entries()) {
+      const { _meta, ...definition } = tool;
+      const { _meta: originalMeta, ...expected } = original[i];
+      assert.deepEqual(definition, expected);
+      assert.ok(originalMeta?.securitySchemes);
+      assert.deepEqual(_meta?.ui, originalMeta.ui);
+      if (originalMeta["openai/visibility"] === "private") {
+        assert.deepEqual(_meta?.ui, { visibility: ["app"] });
+        privateTools.push(tool.name);
+      }
+      const store = ["inspect_store", "prepare_store_change", "apply_store_change"].includes(tool.name);
+      assert.deepEqual(_meta?.securitySchemes, store ? originalMeta.securitySchemes : undefined);
+      assert.ok(!Object.keys(_meta ?? {}).some(key => key.startsWith("openai/")));
+    }
+    assert.deepEqual(privateTools.sort(), ["load_aso_view", "prepare_asset_upload", "store_review_snapshot"]);
+    const escapedBytes = Buffer.byteLength(JSON.stringify(JSON.stringify(tools)));
+    const listingReserve = 20_000;
+    assert.ok(escapedBytes + listingReserve <= 250_000, `Escaped catalog uses ${escapedBytes} bytes`);
+    assert.ok(tools.every(t => Buffer.byteLength(JSON.stringify(t)) < 100_000));
+    await withIntrospectedServer("metadata-token", "https://claude.ai/oauth/client-metadata", async url => {
+      assert.deepEqual(await discoverTools(url, "metadata-token", "node"), tools);
+    });
+  });
+});
+
 test("authenticated Streamable HTTP clients can initialize and discover tools", async () => {
   const previousPublicUrl = process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL;
   try {
@@ -384,6 +431,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
       await reader.connect(new StreamableHTTPClientTransport(new URL(baseUrl+"/mcp"),{requestInit:{headers:{authorization:"Bearer reader"}}}));
       try{
         const listed=(await reader.listTools()).tools;
+        assert.deepEqual(await discoverTools(baseUrl, "reader", "Claude/1.0"), listed);
         assert.ok(listed.some(t=>t.name==="preview_screenshot_set"));
         assert.ok(listed.some(t=>t.name==="get_layout"));
         assert.ok(listed.some(t=>t.name==="get_website"));

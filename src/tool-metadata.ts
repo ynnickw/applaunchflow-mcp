@@ -5,6 +5,7 @@ import type {
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
+  currentHostedDispatch,
   requestTelemetry,
   requestErrorCategory,
   runWithRequestSignal,
@@ -353,6 +354,23 @@ export function compactJsonSchema(value: unknown, toolName?: string): unknown {
   return out;
 }
 
+type ListedTool = ListToolsResult["tools"][number];
+
+function claudeToolMetadata(tool: ListedTool): ListedTool {
+  const { _meta, ...definition } = tool;
+  if (!_meta) return tool;
+  const metadata = { ..._meta };
+  if (securitySchemeFor(tool.name) === OAUTH_SECURITY_SCHEME) {
+    delete metadata.securitySchemes;
+  }
+  delete metadata["openai/widgetAccessible"];
+  if (metadata.ui) {
+    delete metadata["openai/outputTemplate"];
+    delete metadata["openai/visibility"];
+  }
+  return Object.keys(metadata).length ? { ...definition, _meta: metadata } : definition;
+}
+
 const listedToolsCache = new Map<string, ListToolsResult["tools"]>();
 
 export function clearListedToolsCache(): void {
@@ -476,7 +494,9 @@ export function installToolMetadataPolicy(
       instrumentedCallback as never,
     );
   }) as typeof server.registerTool;
-  const cacheKey = `${options.hosted ? 1 : 0}:${options.reader ? 1 : 0}`;
+  const claude = options.hosted && !options.reader && currentHostedDispatch()?.claude;
+  const host = claude ? "claude" : options.hosted ? "hosted" : "local";
+  const cacheKey = options.reader ? `${host}:reader` : host;
   return {
     agentTools,
     finish: () => {
@@ -514,8 +534,9 @@ export function installToolMetadataPolicy(
                 }
               : {}),
           }));
-          listedToolsCache.set(cacheKey, compacted);
-          return { tools: compacted };
+          const tools = claude ? compacted.map(claudeToolMetadata) : compacted;
+          listedToolsCache.set(cacheKey, tools);
+          return { tools };
         },
       );
     },
