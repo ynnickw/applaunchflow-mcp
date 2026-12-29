@@ -46,6 +46,8 @@ test("HTTP server exposes health and protected-resource metadata", async () => {
       authorization_servers: string[];
     };
     assert.equal(payload.resource, `${baseUrl}/mcp`);
+    const compactMetadata = await fetch(`${baseUrl}/.well-known/oauth-protected-resource/mcp/compact`);
+    assert.deepEqual(await compactMetadata.json(), payload);
     assert.deepEqual(payload.authorization_servers, [
       "https://dashboard.applaunchflow.com",
     ]);
@@ -286,14 +288,22 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       try {
         const { tools } = await client.listTools();
         assert.equal(tools.length, 141);
-        const compact = new Client({name:"compact",version:"1"});
-        await compact.connect(new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp?profile=compact`),{requestInit:{headers:{authorization:"Bearer test-access-token"}}}));
-        try{
-          const list=await compact.listTools();
-          assert.equal(list.tools.length,78);
-          assert.ok(list.tools.some(t=>t.name==="asset_catalog"));
-          assert.ok(!list.tools.some(t=>t.name==="list_assets"));
-        }finally{await compact.close()}
+        const listCompact = async (path: string) => {
+          const compact = new Client({ name: "compact", version: "1" });
+          await compact.connect(new StreamableHTTPClientTransport(new URL(path, baseUrl), {
+            requestInit: { headers: { authorization: "Bearer test-access-token" } },
+          }));
+          try {
+            return (await compact.listTools()).tools;
+          } finally {
+            await compact.close();
+          }
+        };
+        const grouped = await listCompact("/mcp/compact");
+        assert.equal(grouped.length, 78);
+        assert.ok(grouped.some(t => t.name === "asset_catalog"));
+        assert.ok(!grouped.some(t => t.name === "list_assets"));
+        assert.deepEqual(grouped, await listCompact("/mcp?profile=compact"));
         const preview = tools.find(tool => tool.name === "preview_layout")!;
         assert.deepEqual(preview.inputSchema.required, ["projectId"]);
         assert.ok(!("maxEdge" in preview.inputSchema.properties!));
@@ -373,7 +383,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
   try {
     await withServer(async (baseUrl) => {
       const reader = new Client({name:"reader",version:"1"});
-      await reader.connect(new StreamableHTTPClientTransport(new URL(baseUrl+"/mcp?profile=compact"),{requestInit:{headers:{authorization:"Bearer reader"}}}));
+      await reader.connect(new StreamableHTTPClientTransport(new URL(baseUrl+"/mcp/compact"),{requestInit:{headers:{authorization:"Bearer reader"}}}));
       try{
         const listed=(await reader.listTools()).tools;
         assert.ok(listed.some(t=>t.name==="preview_screenshot_set"));
