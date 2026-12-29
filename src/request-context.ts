@@ -9,6 +9,7 @@ interface HostedDispatchContext {
   token: string;
   notifyCatalogChange: boolean;
   reader: boolean;
+  claude: boolean;
   onError: (error: unknown) => void;
 }
 const hostedDispatchStorage = new AsyncLocalStorage<HostedDispatchContext>();

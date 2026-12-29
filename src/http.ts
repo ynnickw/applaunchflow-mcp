@@ -545,6 +545,8 @@ async function handleMcp(
           token,
           notifyCatalogChange,
           reader: !auth.scopes.includes("projects:write"),
+          claude: auth.clientId.startsWith("https://claude.ai/") ||
+            /claude|anthropic/i.test(request.headers["user-agent"] ?? ""),
           onError: (error) => {
             const category = protocolErrorCategory(error);
             if (!diagnostics.errorCategory || category !== "transport_error") {
