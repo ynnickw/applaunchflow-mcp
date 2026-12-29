@@ -58,7 +58,7 @@ Input schema:
 
 ## upload_screenshots
 
-Store screenshots from sources (HTTPS, base64, local paths on stdio). Alternatively directFiles grants temporary private PUT destinations for captures in a builder shell. Overwrite affects existing designs.
+Lovable, Replit and hosted shells: use directFiles for private PUT uploads of freshly captured screens. Or use sources (HTTPS, base64, stdio paths). Overwrite affects existing designs.
 
 Input schema:
 

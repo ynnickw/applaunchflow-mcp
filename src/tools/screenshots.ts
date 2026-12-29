@@ -223,6 +223,7 @@ export function registerScreenshotTools(
           {
             projectId,
             defaultPlatform: result.defaultPlatform,
+            freshCaptures: "For fresh builder captures use upload_screenshots with directFiles, even when older files exist. Never use widget-only prepare_asset_upload.",
             next:
               screenshots.length >= 3
                 ? "For new sets use prepare_screenshot_styles with 3–7 paths, then browse_templates. Verify intended files and order first."

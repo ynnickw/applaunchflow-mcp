@@ -218,6 +218,17 @@ test("hosted capture, private PUT, dashboard order, selected preview and editabl
     };
     const preview = await call("preview_screenshot_set", { projectId, style });
     assert.equal(preview.status, "ready");
+    const linked = new URL(preview.galleryUrl);
+    assert.equal(linked.origin, baseUrl);
+    assert.equal(linked.pathname, "/template-gallery");
+    assert.deepEqual(Object.fromEntries(linked.searchParams), {
+      generationId: projectId,
+      device: "phone",
+      catalogKey,
+      selected: third.templateId,
+      palette: "v2",
+      action: "apply",
+    });
     for (const args of [
       { projectId, style: { ...style, catalogKey: "invalid" } },
       { projectId, style, variantId },

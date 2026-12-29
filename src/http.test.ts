@@ -250,6 +250,22 @@ async function discoverTools(baseUrl: string, token: string, userAgent: string) 
   }
 }
 
+test("builder discovery skips widget upload grants without leaking across clients", async () => {
+  await withIntrospectedServer("shell-token", "registered-client", async (url) => {
+    const normal = await discoverTools(url, "shell-token", "ChatGPT/1.0");
+    const builder = await discoverTools(url, "shell-token", "Replit/1.0");
+    assert.ok(normal.some(t => t.name === "prepare_asset_upload"));
+    assert.deepEqual(builder, normal.filter(t => t.name !== "prepare_asset_upload"));
+    assert.ok(builder.find(t => t.name === "upload_screenshots")?.inputSchema.properties?.directFiles);
+    assert.deepEqual(await discoverTools(url, "shell-token", "ChatGPT/1.0"), normal);
+  });
+  await withIntrospectedServer("lovable-token", "https://api.lovable.dev/oauth/client-metadata", async (url) => {
+    const tools = await discoverTools(url, "lovable-token", "node");
+    assert.equal(tools.some(t => t.name === "prepare_asset_upload"), false);
+    assert.ok(tools.some(t => t.name === "upload_screenshots"));
+  });
+});
+
 test("Claude discovery preserves tool contracts and fits the directory budget", async () => {
   await withIntrospectedServer("directory-token", "registered-client", async baseUrl => {
     const list = (agent: string) => discoverTools(baseUrl, "directory-token", agent);

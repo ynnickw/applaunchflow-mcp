@@ -48,6 +48,7 @@ export interface GalleryUrlOptions {
   generationId?: string;
   catalogKey?: string;
   applySelection?: boolean;
+  paletteMode?: "v1" | "v2";
 }
 
 export function buildGalleryUrl(
@@ -61,6 +62,7 @@ export function buildGalleryUrl(
     ...target,
     ids: options.templateIds?.join(","),
     selected: options.selectedTemplateId,
+    palette: personalized && options.selectedTemplateId ? options.paletteMode : undefined,
     title: options.title,
     generationId: personalized ? options.generationId : undefined,
     catalogKey: personalized ? options.catalogKey : undefined,
