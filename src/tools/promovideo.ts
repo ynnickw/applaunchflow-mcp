@@ -38,7 +38,7 @@ const languageField = z
   .min(2)
   .max(16)
   .describe(
-    "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages.",
+    "Translation locale. Omit for the source video.",
   );
 
 export const PROMO_EXPORT_SIZES = {
@@ -654,7 +654,7 @@ export function registerPromoVideoTools(
       title: "Plan Promo Video Motion",
       _meta: pickerToolMeta(PROMO_VIDEO_PICKER_URI),
       description:
-        "Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.",
+        "Plan motion for a promo scene and inspect a temporary PNG. Does not save changes.",
       inputSchema: reviewInput.extend({ plan: planInput }),
     },
     async ({ plan, ...args }) => review(args, plan),

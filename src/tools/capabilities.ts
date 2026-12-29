@@ -1,4 +1,3 @@
-import {groups} from "../compact-catalog.js";
 import { CREATIVE_FLOW } from "./creative-flow.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -293,7 +292,7 @@ export function buildCapabilities(
       return {
         id: area.id,
         label: area.label,
-        tools: [...new Set(area.tools.map(tool=>availableTools.has(tool)?tool:Object.keys(groups).find(g=>availableTools.has(g)&&groups[g].includes(tool))).filter(tool=>tool!==undefined))],
+        tools: area.tools.filter((tool) => availableTools.has(tool)),
         notes: area.notes,
         ...(editorUrl ? { editorUrl } : {}),
         ...(area.dashboardOnly ? { dashboardOnly: area.dashboardOnly } : {}),

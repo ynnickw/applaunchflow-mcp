@@ -1,5 +1,4 @@
 import { draftRef, loadDraft } from "./studio.js";
-import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -232,7 +231,7 @@ export function registerLayoutTools(
     {
       title: "Save Layout",
       description:
-        "Replaces complete saved screenshot layouts for the specified device sizes and language. Omitted formatLayouts preserves independent formats; an empty map resets them. Main layouts do not overwrite independent phone-format layouts. " + DEVICE_FRAME_GUIDANCE,
+        "Replace full screenshot layouts by device and language. Omitting formatLayouts preserves independent formats. An empty map resets them.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         language: z.string(),
@@ -305,7 +304,7 @@ export function registerLayoutTools(
     {
       title: "Transform Layout",
       description:
-        "Applies scoped operations to saved screenshot layouts. Put screens and selector inside each operation target. Hosted edits require a fresh same-target read receipt. Every target requires nodeType; missing nodeId matches all nodes of that type within the selected screens. Dot-notation preserves sibling fields; null removes a field. Defaults to mobile only. Independent formatId edits and resetFormat are supported. Layout, font, device and asset validation occurs before saving.",
+        "Apply scoped edits to saved screenshots. Each operation needs a target with nodeType and screen selection. Hosted edits require a fresh same-target read receipt.",
       inputSchema: z.strictObject({
         generationId: z.string().uuid(),
         language: z.string(),

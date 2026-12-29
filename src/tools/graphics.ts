@@ -6,7 +6,6 @@ import {
   layoutReviewInstructions,
   layoutReviewOption,
 } from "./review-snapshot.js";
-import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { ToolInputError } from "../telemetry.js";
 import { z } from "zod";
@@ -51,7 +50,7 @@ const graphicsLanguageSchema = z
   )
   .optional()
   .describe(
-    "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+    "Translation locale, e.g. pt-BR. Omit for source graphics.",
   );
 
 type SocialTemplateCatalogPayload = {
@@ -624,8 +623,7 @@ export function registerGraphicsTools(
     {
       title: "Save Social Graphics",
       description:
-        "Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. " +
-        DEVICE_FRAME_GUIDANCE,
+        "Replace complete social graphics for one language. Whole-document save. Preserve unrelated formats and use a fresh read receipt for hosted edits.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -671,8 +669,7 @@ export function registerGraphicsTools(
     {
       title: "Save One Social Graphics Format",
       description:
-        "Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. " +
-        DEVICE_FRAME_GUIDANCE,
+        "Save one complete graphics format for a variant and language. Use one screen at the authored canvas size. Hosted edits need a fresh same-format read receipt. Other formats are preserved.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),
@@ -942,7 +939,7 @@ export function registerGraphicsTools(
     {
       title: "Render Social Graphics",
       description:
-        "Server-renders saved or derived social/store-creative layouts deterministically. Preview mode is a fallback for hosts without client preview widgets or specific format checks and does not consume export allowance. Export mode uses export allowance and returns native-size artifacts with required opacity, file type and file-size limits, plus ZIP output where applicable. Download links are short-lived. Does not modify saved layouts.",
+        "Render saved or derived graphics. Preview is free. Export uses the allowance and returns native files with short-lived download links. Saved layouts stay unchanged.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z.string().uuid().optional(),

@@ -26,10 +26,10 @@ const context = {
   appName: "Demo",
   screenshots: [{ path: "mobile/a.png", device: "phone", url: "signed-url" }],
 };
-async function fixture(t: TestContext, compact = false) {
+async function fixture(t: TestContext) {
   const server = createAppLaunchFlowServer(
     { baseUrl: "https://test.invalid", token: "fixture" },
-    { hosted: true, compact },
+    { hosted: true },
   );
   const client = new Client({ name: "websites", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -222,23 +222,17 @@ test("Publication rejects stale, unavailable, unconfirmed or changed targets and
     isPublished: false,
   });
 });
-test("Compact management preserves approvals and keeps preview credentials in the URL fragment", async (t) => {
-  const { requests, data, call } = await fixture(t, true);
-  const manage = (action: string, input: Record<string, unknown>) => ({
-    action,
-    input: { ...target, ...input },
-  });
+test("Website management preserves approvals and keeps preview credentials in the URL fragment", async (t) => {
+  const { requests, data, call } = await fixture(t);
   const preview = await data(
-    "manage_website",
-    manage("manage_website_preview", { action: "issue", confirm: true }),
+    "manage_website_preview", { ...target, action: "issue", confirm: true },
   );
   assert.equal(
     preview.previewUrl,
     "https://test.invalid/website-preview#" + replaceId,
   );
   const info = await data(
-    "manage_website",
-    manage("manage_website_domain", { action: "search_status" }),
+    "manage_website_domain", { ...target, action: "search_status" },
   );
   assert.equal(info.hasVerificationToken, true);
   for (const change of [
@@ -246,26 +240,24 @@ test("Compact management preserves approvals and keeps preview credentials in th
     { action: "connect", domain: "new.example.com" },
   ])
     assert.ok(
-      (await call("manage_website", manage("manage_website_domain", change)))
+      (await call("manage_website_domain", { ...target, ...change }))
         .isError,
     );
   assert.equal(requests.filter((r) => r.path === "/domain").length, 0);
   await data(
-    "manage_website",
-    manage("manage_website_domain", {
+    "manage_website_domain", { ...target,
       action: "connect",
       domain: "new.example.com",
       confirm: true,
-    }),
+    },
   );
   assert.equal(requests.at(-1)?.body.includeForwarding, false);
   await data(
-    "manage_website",
-    manage("manage_website_domain", {
+    "manage_website_domain", { ...target,
       action: "disconnect",
       domain: project.custom_domain,
       confirm: true,
-    }),
+    },
   );
   assert.equal(requests.at(-1)?.method, "DELETE");
   assert.equal(requests.at(-1)?.body.expectedDomain, project.custom_domain);

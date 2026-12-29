@@ -260,8 +260,7 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
     controls
       .querySelectorAll("button")
       .forEach((e) => e.setAttribute("disabled", ""));
-    const { compact, ...target } = saved;
-    call("preview_screenshot_set", { ...target, ...changes }, (result) => {
+    call("preview_screenshot_set", { ...saved, ...changes }, (result) => {
       if (previous !== gallery) return;
       const next = parse(result);
       if (
@@ -318,8 +317,8 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
     languages.update([{ value: "", label: "Loading…" }]);
     const input = { generationId: saved.projectId, variantId: saved.variantId };
     call(
-      saved.compact ? "read_design" : "list_translations",
-      saved.compact ? { action: "list_translations", input } : input,
+      "list_translations",
+      input,
       (r) => {
         if (!languages.host.isConnected) return;
         const data = r?.structuredContent?.data ?? r?.data;

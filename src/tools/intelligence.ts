@@ -30,7 +30,7 @@ const storeProviderSchema = z
   .enum(["app_store", "google_play"])
   .optional()
   .describe(
-    "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+    "Defaults to the primary store, then app_store.",
   );
 
 const scoreFilters = {
@@ -243,7 +243,7 @@ export function registerIntelligenceTools(
     {
       title: "List Tracked Keywords",
       description:
-        "Review tracked keywords by market. Filter movers, declines, top 10 or missing observations. Compact pages include tracked IDs, rank, rank status, popularity, difficulty, opportunity and 7-day changes. Use detail=full for SERP and historical evidence. Filter by q and score thresholds, then sort before paging. Thresholds exclude unknown scores. App relevance is added when you sort or filter by it, which needs a country. The summary covers the selected country and language.",
+        "Read tracked keywords and rank changes by market. Filter movers, declines, top ten or missing observations. Summary covers the selected country and language.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         storeProvider: storeProviderSchema,
@@ -681,7 +681,7 @@ export function registerIntelligenceTools(
     {
       title: "Research Keywords",
       description:
-        "Research keywords by store, country and language. Modes: 'discover' (ideas scored for this app, by segment), 'ranked' (terms an app already ranks for), 'gap' (terms competitors rank for), 'inspect' (one keyword: scores, difficulty tiers, top apps, related terms), 'relevance' (app fit for up to 200 terms), 'scores' (up to 20 terms), 'suggest', 'typeahead', 'markets' (compare storefronts) and 'translate'. Compact inspect returns the first five apps. Discover filters by score, q and sort before paging.",
+        "Discover keyword ideas, ranked terms, competitor gaps and opportunities by store and market. Discover filters and sorts before paging.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         ...scoreFilters,
@@ -1356,7 +1356,7 @@ export function registerIntelligenceTools(
     {
       title: "Research Apps, Charts & Publishers",
       description:
-        "Research apps. Views: 'signals' (compare appIds by ratings, downloads and update evidence), 'catalog' (search app catalog by q), 'niche' (related niche apps from phrases), 'rising' (7d/30d movers by keyword rank gains, rating growth, or chart moves), 'charts' (Top Free/Paid/Grossing by country & genre), 'developer' (publisher portfolio + cross-store links for appId), 'chart_history' (chart rank history for appId). Read-only.",
+        "Research store apps, competitors, market charts and app chart rank history by market. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         view: z.enum([

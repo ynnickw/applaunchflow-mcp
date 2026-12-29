@@ -6,7 +6,6 @@ import {
   operation,
   type Doc,
 } from "./tools/design-operations.js";
-import { groups } from "./compact-catalog.js";
 const projectId = "00000000-0000-4000-8000-000000000001",
   variantId = "00000000-0000-4000-8000-000000000002";
 const target = { variantId, language: "en" };
@@ -52,10 +51,10 @@ const layout = {
   })),
 };
 const move = { action: "move_by", nodeId: "t", screen: 0, dx: 3 };
-async function connect(compact = false) {
+async function connect() {
   const { client: c, close } = await connectTestClient(
     { baseUrl: "https://test.invalid", token: "fixture" },
-    { hosted: true, compact },
+    { hosted: true },
   );
   return {
     c,
@@ -64,107 +63,68 @@ async function connect(compact = false) {
     close,
   };
 }
-test("compact profile preserves action validation, discoverability, read-only boundaries and reduces catalog size", async () => {
-  const a = await connect(),
-    b = await connect(true);
+test("direct catalog preserves action validation, discoverability and preview widgets", async () => {
+  const { c, call, close } = await connect();
   try {
-    const full = await a.c.listTools(),
-      small = await b.c.listTools();
-    assert.ok(JSON.stringify(small).length < 0.7 * JSON.stringify(full).length);
-    const visible = small.tools.filter(
+    const catalog = await c.listTools();
+    const visible = catalog.tools.filter(
       (t) => t._meta?.["openai/visibility"] !== "private",
     );
-    assert.ok(visible.length <= 75);
-    for (const catalog of [full, small]) {
-      for (const name of ["list_projects", "generate_promo_video", "get_promo_video_generation", "read_design", "edit_graphics", "inspect_jobs", "list_assets"]) {
-        const tool = catalog.tools.find(t=>t.name===name);
-        if (tool) assert.equal(tool._meta?.["openai/outputTemplate"], undefined, name);
-      }
-      for (const name of ["browse_assets","browse_templates","browse_social_templates","browse_promo_concepts","preview_graphics","review_promo_video","plan_promo_motion"]) {
-        assert.ok(catalog.tools.find(t=>t.name===name)?._meta?.["openai/outputTemplate"],name);
-      }
-      for (const name of [
-        "open_design",
-        "inspect_design",
-        "edit_design",
-        "preview_design",
-        "review_design",
-        "save_design",
-      ]) {
-        assert.ok(
-          catalog.tools.some(
-            (t) =>
-              t.name === name && t._meta?.["openai/visibility"] !== "private",
-          ),
-          name,
-        );
-      }
-      for (const name of [
-        "preview_design",
-        "compare_screenshot_designs",
-        "preview_screenshot_set",
-      ]) {
-        const meta = catalog.tools.find((t) => t.name === name)!._meta!;
-        assert.match(String(meta["openai/outputTemplate"]), /preview-gallery/);
-        assert.equal(
-          (meta.ui as Doc).resourceUri,
-          meta["openai/outputTemplate"],
-        );
-      }
+    assert.ok(visible.some((tool) => tool.name === "list_assets"));
+    for (const name of ["list_projects", "generate_promo_video", "get_promo_video_generation", "get_layout", "save_graphics", "list_assets"]) {
+      const tool = catalog.tools.find(t=>t.name===name);
+      if (tool) assert.equal(tool._meta?.["openai/outputTemplate"], undefined, name);
     }
-    const caps = (await b.call("get_capabilities", {})).structuredContent.data;
+    for (const name of ["browse_assets","browse_templates","browse_social_templates","browse_promo_concepts","preview_graphics","review_promo_video","plan_promo_motion"]) {
+      assert.ok(catalog.tools.find(t=>t.name===name)?._meta?.["openai/outputTemplate"],name);
+    }
+    for (const name of [
+      "open_design",
+      "inspect_design",
+      "edit_design",
+      "preview_design",
+      "review_design",
+      "save_design",
+    ]) {
+      assert.ok(
+        catalog.tools.some(
+          (t) =>
+            t.name === name && t._meta?.["openai/visibility"] !== "private",
+        ),
+        name,
+      );
+    }
+    for (const name of [
+      "preview_design",
+      "compare_screenshot_designs",
+      "preview_screenshot_set",
+    ]) {
+      const meta = catalog.tools.find((t) => t.name === name)!._meta!;
+      assert.match(String(meta["openai/outputTemplate"]), /preview-gallery/);
+      assert.equal(
+        (meta.ui as Doc).resourceUri,
+        meta["openai/outputTemplate"],
+      );
+    }
+    const caps = (await call("get_capabilities", {})).structuredContent.data;
     assert.deepEqual(
       new Set(caps.areas.flatMap((area: Doc) => area.tools)),
       new Set(visible.map((t) => t.name)),
     );
-    for (const [name, actions] of Object.entries(groups)) {
-      const group = small.tools.find((t) => t.name === name)!;
-      for (const action of actions) {
-        const original = full.tools.find((t) => t.name === action)!;
-        assert.equal(
-          group.annotations?.destructiveHint,
-          original.annotations?.destructiveHint,
-        );
-        assert.deepEqual(group._meta?.securitySchemes, original._meta?.securitySchemes, action);
-        const described = await b.call(name, { action, describe: true });
-        assert.equal(described.structuredContent?.success, true, action);
-      }
-    }
-    assert.equal(
-      (await b.call("measure_design", { action: "fit_device", input: {} }))
-        .isError,
-      true,
-    );
-    const fit = await b.call("measure_design", {
-      action: "fit_headline",
-      input: {
-        text: "Hello",
-        width: 300,
-        height: 200,
-        maxSize: 40,
-        font: "Inter",
-      },
+    assert.equal((await call("fit_device", {})).isError, true);
+    const fit = await call("fit_headline", {
+      text: "Hello", width: 300, height: 200, maxSize: 40, font: "Inter",
     });
-    assert.equal(
-      fit.structuredContent.data.richContent.attrs.defaultFontSize,
-      40,
-    );
-    const tall = await b.call("measure_design", {
-      action: "fit_headline",
-      input: {
-        text: "Track every single habit you want to build today and tomorrow",
-        width: 1000,
-        height: 1000,
-        maxSize: 200,
-        font: "Inter",
-      },
+    assert.equal(fit.structuredContent.data.richContent.attrs.defaultFontSize, 40);
+    const tall = await call("fit_headline", {
+      text: "Track every single habit you want to build today and tomorrow",
+      width: 1000, height: 1000, maxSize: 200, font: "Inter",
     });
     const { attrs, content } = tall.structuredContent.data.richContent;
     assert.ok(content.length > 2);
     assert.ok(attrs.defaultFontSize > 100);
   } finally {
-    await a.close();
-    await b.close();
+    await close();
   }
 });
 test("semantic batches preserve rich text, coordinates, source captures and overflow dependencies", () => {

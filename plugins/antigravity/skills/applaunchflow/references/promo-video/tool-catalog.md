@@ -394,7 +394,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project / generation UUID.",
+      "description": "Legacy alias of projectId. Project / generation UUID.",
       "type": "string",
       "format": "uuid"
     },
@@ -406,10 +406,10 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Translation locale. Omit for the source video."
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -439,7 +439,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Translation locale. Omit for the source video."
     },
     "config": {
       "type": "object",
@@ -529,7 +529,7 @@ Input schema:
 
 ## plan_promo_motion
 
-Generate an editable motion proposal and local preview for a saved video. Coordinates text, devices, light, camera, per-shape layouts and optional beat alignment for catalog or measured music. Focus in frame percentages, drawing paths in local 0–100 coordinates. Hints use original scene indexes. The widget automatically prepares a private temporary PNG for inspection. No video changes are saved.
+Plan motion for a promo scene and inspect a temporary PNG. Does not save changes.
 
 Input schema:
 
@@ -549,7 +549,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Translation locale. Omit for the source video."
     },
     "sceneIndex": {
       "description": "Zero-based scene index, outgoing scene for a transition.",
@@ -708,7 +708,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Translation locale. Omit for the source video."
     },
     "sceneIndex": {
       "description": "Zero-based scene index, outgoing scene for a transition.",
@@ -766,7 +766,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Translation locale. Omit for the source video."
     },
     "sceneIndex": {
       "type": "integer",
@@ -821,7 +821,7 @@ Input schema:
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
-      "description": "Language code of the promo-video translation (e.g. 'de'). Omit for the source language. get_promo_video lists availableLanguages."
+      "description": "Translation locale. Omit for the source video."
     },
     "category": {
       "type": "string",

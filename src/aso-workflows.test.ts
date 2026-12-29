@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createAppLaunchFlowServer } from "./index.js";
-import { groups } from "./compact-catalog.js";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
 const variantId = "00000000-0000-4000-8000-000000000002";
@@ -25,10 +24,10 @@ const tracked = (market: typeof apple, n: number, keyword = term) => ({
   fit: { relevance: 86 },
 });
 
-async function session(t: TestContext, compact: boolean) {
+async function session(t: TestContext) {
   const server = createAppLaunchFlowServer(
     { baseUrl: "https://fixture.invalid", token: "fixture" },
-    { hosted: true, compact },
+    { hosted: true },
   );
   const client = new Client({ name: "aso-workflow", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -249,14 +248,8 @@ async function session(t: TestContext, compact: boolean) {
   const tools = (await client.listTools()).tools.map((t) => t.name);
   const run = async (action: string, args: Row = {}) => {
     const input = { projectId, ...args };
-    const group =
-      compact &&
-      Object.keys(groups).find((name) => groups[name].includes(action));
-    assert.ok(tools.includes(group || action), action);
-    return client.callTool({
-      name: group || action,
-      arguments: group ? { action, input } : input,
-    });
+    assert.ok(tools.includes(action), action);
+    return client.callTool({ name: action, arguments: input });
   };
   const read = async (action: string, args: Row = {}) => {
     const result = await run(action, args);
@@ -269,303 +262,294 @@ async function session(t: TestContext, compact: boolean) {
   return { run, read, requests, rows: () => rows };
 }
 
-for (const compact of [false, true]) {
-  const profile = compact ? "compact" : "full";
-  test(
-    profile +
-      " • find a quick win, check intent, shortlist it, preview copy and save a separate draft",
-    async (t) => {
-      const { read, requests } = await session(t, compact);
-      assert.equal(
-        (await read("get_aso_overview", { ...apple })).state,
-        "missing",
-      );
-      const ideas = await read("research_keywords", {
-        ...apple,
-        mode: "discover",
-        segment: "quick_win",
-        minRelevance: 75,
-        minPopularity: 30,
-        maxDifficulty: 55,
-        sort: "opportunity",
-      });
-      assert.equal(ideas.total, 1);
-      const [pick] = ideas.rows as Row[];
-      const keyword = pick.keyword;
-      assert.equal(
-        (
-          await read("research_keywords", {
-            ...apple,
-            mode: "inspect",
-            keyword,
-          })
-        ).keyword,
-        keyword,
-      );
-      await read("update_keyword_shortlist", {
-        ...apple,
-        keyword,
-        action: "save",
-        source: "discover",
-        popularity: pick.popularity,
-        difficulty: pick.difficulty,
-        opportunity: pick.opportunity,
-      });
-      const list = await read("get_keyword_shortlist", apple);
-      assert.deepEqual(
-        (list.entries as Row[]).map((r) => r.keyword),
-        [keyword],
-      );
-      const first = await read("get_keyword_shortlist", {
-        storeProvider: "app_store",
-        limit: 1,
-      });
-      assert.equal(first.total, 2);
-      assert.equal(first.nextOffset, 1);
-      const second = await read("get_keyword_shortlist", {
-        storeProvider: "app_store",
-        limit: 1,
-        offset: first.nextOffset,
-      });
-      assert.equal(second.nextOffset, undefined);
-      assert.deepEqual(second.entries, list.entries);
-      const preview = await read("revise_store_listing", {
-        action: "preview",
-        variantId,
-        storeProvider: apple.storeProvider,
-        country: apple.country,
-        language: apple.lang,
-        keywords: [keyword],
-      });
-      const title = (preview.fields as Row[])[0].after;
-      const widget = await read("show_aso_view", {
-        ...apple,
-        view: "listing",
-        listing: { title },
-      });
-      assert.equal(widget.view, "listing");
-      assert.ok(!requests.some((r) => r.method === "PUT"));
-      const saved = await read("revise_store_listing", {
-        action: "save",
-        token: preview.token,
-      });
-      assert.notEqual(saved.variantId, variantId);
-      assert.deepEqual(requests.at(-1)?.input, { projectId, token: ticket });
-    },
-  );
-  test(
-    profile +
-      " • add tracking across stores, review a decline and remove just the US iOS row",
-    async (t) => {
-      const { read, rows, requests } = await session(t, compact);
-      const before = await read("get_aso_overview", { view: "coverage" });
-      assert.equal(before.keywordSlotsLeft, 18);
-      await read("update_keywords", {
-        addKeywords: ["rain"],
-        storeProviders: ["app_store", "google_play"],
-        country: "US",
-      });
-      assert.equal(
-        (await read("list_keywords", {})).storeProvider,
-        "google_play",
-      );
-      assert.equal(
-        (await read("get_aso_overview", { view: "coverage" })).keywordSlotsLeft,
-        17,
-      );
-      const report = await read("list_keywords", {
-        ...apple,
-        lang: "en",
-        view: "declines",
-      });
-      assert.equal(report.total, 2);
-      assert.equal(report.lang, "en-US");
-      const selected = (report.rows as Row[]).find((r) => r.keyword === term)!;
-      const history = await read("get_keyword_history", {
-        trackedKeywordId: selected.id,
-        view: "positions",
-        appId: "456",
-      });
-      assert.ok(Array.isArray(history.points));
-      assert.equal(history.ranking, undefined);
-      await read("update_keywords", {
-        ...apple,
-        removeKeywordIds: [selected.id],
-      });
-      assert.equal(requests.at(-2)?.input.detail, "identities");
-      assert.deepEqual(
-        rows()
-          .filter((r) => r.keyword === term)
-          .map((r) => r.id),
-        [tracked(german, 2).id, tracked(play, 3).id],
-      );
-      assert.equal((await read("list_keywords", apple)).total, 1);
-    },
-  );
-  test(
-    profile +
-      " • move a phrase between countries without losing it or mirroring every market",
-    async (t) => {
-      const { run, read, requests, rows } = await session(t, compact);
-      const destination = {
-        country: "gb",
-        lang: "en-GB",
-        storeProvider: "app_store",
-      };
-      const mirror = await run("update_keywords", {
-        country: "gb",
-        mirrors: [{ from: "app_store", to: "google_play" }],
-      });
-      assert.ok(mirror.isError);
-      assert.equal(requests.length, 0);
-      const both = await run("update_keywords", {
-        storeProvider: "app_store",
-        country: "gb",
-        addKeywords: [term],
+test(
+  "ASO · find a quick win, check intent, shortlist it, preview copy and save a separate draft",
+  async (t) => {
+    const { read, requests } = await session(t);
+    assert.equal(
+      (await read("get_aso_overview", { ...apple })).state,
+      "missing",
+    );
+    const ideas = await read("research_keywords", {
+      ...apple,
+      mode: "discover",
+      segment: "quick_win",
+      minRelevance: 75,
+      minPopularity: 30,
+      maxDifficulty: 55,
+      sort: "opportunity",
+    });
+    assert.equal(ideas.total, 1);
+    const [pick] = ideas.rows as Row[];
+    const keyword = pick.keyword;
+    assert.equal(
+      (
+        await read("research_keywords", {
+          ...apple,
+          mode: "inspect",
+          keyword,
+        })
+      ).keyword,
+      keyword,
+    );
+    await read("update_keyword_shortlist", {
+      ...apple,
+      keyword,
+      action: "save",
+      source: "discover",
+      popularity: pick.popularity,
+      difficulty: pick.difficulty,
+      opportunity: pick.opportunity,
+    });
+    const list = await read("get_keyword_shortlist", apple);
+    assert.deepEqual(
+      (list.entries as Row[]).map((r) => r.keyword),
+      [keyword],
+    );
+    const first = await read("get_keyword_shortlist", {
+      storeProvider: "app_store",
+      limit: 1,
+    });
+    assert.equal(first.total, 2);
+    assert.equal(first.nextOffset, 1);
+    const second = await read("get_keyword_shortlist", {
+      storeProvider: "app_store",
+      limit: 1,
+      offset: first.nextOffset,
+    });
+    assert.equal(second.nextOffset, undefined);
+    assert.deepEqual(second.entries, list.entries);
+    const preview = await read("revise_store_listing", {
+      action: "preview",
+      variantId,
+      storeProvider: apple.storeProvider,
+      country: apple.country,
+      language: apple.lang,
+      keywords: [keyword],
+    });
+    const title = (preview.fields as Row[])[0].after;
+    const widget = await read("show_aso_view", {
+      ...apple,
+      view: "listing",
+      listing: { title },
+    });
+    assert.equal(widget.view, "listing");
+    assert.ok(!requests.some((r) => r.method === "PUT"));
+    const saved = await read("revise_store_listing", {
+      action: "save",
+      token: preview.token,
+    });
+    assert.notEqual(saved.variantId, variantId);
+    assert.deepEqual(requests.at(-1)?.input, { projectId, token: ticket });
+  },
+);
+test(
+  "ASO · add tracking across stores, review a decline and remove just the US iOS row",
+  async (t) => {
+    const { read, rows, requests } = await session(t);
+    const before = await read("get_aso_overview", { view: "coverage" });
+    assert.equal(before.keywordSlotsLeft, 18);
+    await read("update_keywords", {
+      addKeywords: ["rain"],
+      storeProviders: ["app_store", "google_play"],
+      country: "US",
+    });
+    assert.equal(
+      (await read("list_keywords", {})).storeProvider,
+      "google_play",
+    );
+    assert.equal(
+      (await read("get_aso_overview", { view: "coverage" })).keywordSlotsLeft,
+      17,
+    );
+    const report = await read("list_keywords", {
+      ...apple,
+      lang: "en",
+      view: "declines",
+    });
+    assert.equal(report.total, 2);
+    assert.equal(report.lang, "en-US");
+    const selected = (report.rows as Row[]).find((r) => r.keyword === term)!;
+    const history = await read("get_keyword_history", {
+      trackedKeywordId: selected.id,
+      view: "positions",
+      appId: "456",
+    });
+    assert.ok(Array.isArray(history.points));
+    assert.equal(history.ranking, undefined);
+    await read("update_keywords", {
+      ...apple,
+      removeKeywordIds: [selected.id],
+    });
+    assert.equal(requests.at(-2)?.input.detail, "identities");
+    assert.deepEqual(
+      rows()
+        .filter((r) => r.keyword === term)
+        .map((r) => r.id),
+      [tracked(german, 2).id, tracked(play, 3).id],
+    );
+    assert.equal((await read("list_keywords", apple)).total, 1);
+  },
+);
+test(
+  "ASO · move a phrase between countries without losing it or mirroring every market",
+  async (t) => {
+    const { run, read, requests, rows } = await session(t);
+    const destination = {
+      country: "gb",
+      lang: "en-GB",
+      storeProvider: "app_store",
+    };
+    const mirror = await run("update_keywords", {
+      country: "gb",
+      mirrors: [{ from: "app_store", to: "google_play" }],
+    });
+    assert.ok(mirror.isError);
+    assert.equal(requests.length, 0);
+    const both = await run("update_keywords", {
+      storeProvider: "app_store",
+      country: "gb",
+      addKeywords: [term],
+      removeKeywords: [term],
+      removeCountries: ["us"],
+    });
+    assert.ok(both.isError);
+    assert.equal(requests.filter((r) => r.method === "POST").length, 0);
+    assert.equal(rows().length, 3);
+    await read("update_keywords", { ...destination, addKeywords: [term] });
+    assert.equal((await read("list_keywords", destination)).total, 1);
+    await read("update_keywords", {
+      ...apple,
+      removeKeywordIds: [tracked(apple, 1).id],
+    });
+    assert.deepEqual(
+      rows().map((r) => [r.storeProvider, r.country]),
+      [
+        ["app_store", "de"],
+        ["google_play", "us"],
+        ["app_store", "gb"],
+      ],
+    );
+  },
+);
+test(
+  "ASO · wrong or contradictory removal scopes never mutate tracking",
+  async (t) => {
+    const { run, requests, rows } = await session(t);
+    for (const scope of [
+      { store: "app_store" },
+      { appId: "456" },
+      { removeCountries: [] },
+      { country: "de", removeCountries: ["us"] },
+      { country: "us", countries: [{ country: "de", lang: "de-DE" }] },
+      { storeProvider: "app_store", storeProviders: ["google_play"] },
+      { storeProviders: ["google_play", "google_play"] },
+    ]) {
+      const result = await run("update_keywords", {
         removeKeywords: [term],
-        removeCountries: ["us"],
+        ...scope,
       });
-      assert.ok(both.isError);
-      assert.equal(requests.filter((r) => r.method === "POST").length, 0);
-      assert.equal(rows().length, 3);
-      await read("update_keywords", { ...destination, addKeywords: [term] });
-      assert.equal((await read("list_keywords", destination)).total, 1);
-      await read("update_keywords", {
-        ...apple,
-        removeKeywordIds: [tracked(apple, 1).id],
-      });
-      assert.deepEqual(
-        rows().map((r) => [r.storeProvider, r.country]),
-        [
-          ["app_store", "de"],
-          ["google_play", "us"],
-          ["app_store", "gb"],
-        ],
-      );
-    },
-  );
-  test(
-    profile + " • wrong or contradictory removal scopes never mutate tracking",
-    async (t) => {
-      const { run, requests, rows } = await session(t, compact);
-      for (const scope of [
-        { store: "app_store" },
-        { appId: "456" },
-        { removeCountries: [] },
-        { country: "de", removeCountries: ["us"] },
-        { country: "us", countries: [{ country: "de", lang: "de-DE" }] },
-        { storeProvider: "app_store", storeProviders: ["google_play"] },
-        { storeProviders: ["google_play", "google_play"] },
-      ]) {
-        const result = await run("update_keywords", {
-          removeKeywords: [term],
-          ...scope,
-        });
-        assert.ok(result.isError, JSON.stringify(scope));
-      }
-      assert.equal(rows().length, 3);
-      assert.equal(requests.length, 0);
-    },
-  );
-  test(
-    profile +
-      " • inspect one tracked keyword with shorthand locale, then check Play totals and digest settings",
-    async (t) => {
-      const { read, requests } = await session(t, compact);
-      const view = await read("show_aso_view", {
-        ...apple,
-        lang: "en",
-        keywords: [term],
-        view: "keywords",
-      });
-      assert.equal(view.lang, "en-US");
-      assert.ok(
-        requests.some(
-          (r) =>
-            r.path === "keywords/history" &&
-            r.input.trackedKeywordId === tracked(apple, 1).id,
-        ),
-      );
-      const performance = await read("get_aso_impact", {
-        view: "store_performance",
-      });
-      assert.equal(performance.storeProvider, "google_play");
-      assert.deepEqual((performance.metrics as Row[])[1], {
-        metric: "acquisitions",
-        total: 0,
-        reportedDays: 1,
-      });
-      await read("update_keyword_alerts", {
-        enabled: true,
-        weeklyDigest: true,
-      });
-      const { alert } = await read("get_keyword_alerts");
-      assert.equal((alert as Row).threshold, 7);
-      assert.equal((alert as Row).weeklyDigest, true);
-      assert.equal(requests.filter((r) => r.method === "PUT").length, 1);
-    },
-  );
+      assert.ok(result.isError, JSON.stringify(scope));
+    }
+    assert.equal(rows().length, 3);
+    assert.equal(requests.length, 0);
+  },
+);
+test(
+  "ASO · inspect one tracked keyword with shorthand locale, then check Play totals and digest settings",
+  async (t) => {
+    const { read, requests } = await session(t);
+    const view = await read("show_aso_view", {
+      ...apple,
+      lang: "en",
+      keywords: [term],
+      view: "keywords",
+    });
+    assert.equal(view.lang, "en-US");
+    assert.ok(
+      requests.some(
+        (r) =>
+          r.path === "keywords/history" &&
+          r.input.trackedKeywordId === tracked(apple, 1).id,
+      ),
+    );
+    const performance = await read("get_aso_impact", {
+      view: "store_performance",
+    });
+    assert.equal(performance.storeProvider, "google_play");
+    assert.deepEqual((performance.metrics as Row[])[1], {
+      metric: "acquisitions",
+      total: 0,
+      reportedDays: 1,
+    });
+    await read("update_keyword_alerts", {
+      enabled: true,
+      weeklyDigest: true,
+    });
+    const { alert } = await read("get_keyword_alerts");
+    assert.equal((alert as Row).threshold, 7);
+    assert.equal((alert as Row).weeklyDigest, true);
+    assert.equal(requests.filter((r) => r.method === "PUT").length, 1);
+  },
+);
 
-  test(
-    profile +
-      " • retry a competitor addition, inspect a gap and save a group without changing tracking",
-    async (t) => {
-      const { read, requests, rows } = await session(t, compact);
-      const storeProvider = "app_store";
-      const add = { action: "add", storeProvider, appIds: ["456", "456"] };
-      assert.equal((await read("update_competitors", add)).added, 1);
-      assert.equal((await read("update_competitors", add)).added, 0);
-      assert.equal(requests.filter((r) => r.method === "PUT").length, 1);
-      assert.deepEqual(
-        (await read("get_competitors", { storeProvider })).competitors,
-        [{ appId: "123" }, { appId: "456" }],
+test(
+  "ASO · retry a competitor addition, inspect a gap and save a group without changing tracking",
+  async (t) => {
+    const { read, requests, rows } = await session(t);
+    const storeProvider = "app_store";
+    const add = { action: "add", storeProvider, appIds: ["456", "456"] };
+    assert.equal((await read("update_competitors", add)).added, 1);
+    assert.equal((await read("update_competitors", add)).added, 0);
+    assert.equal(requests.filter((r) => r.method === "PUT").length, 1);
+    assert.deepEqual(
+      (await read("get_competitors", { storeProvider })).competitors,
+      [{ appId: "123" }, { appId: "456" }],
+    );
+    const gaps = await read("research_keywords", {
+      ...apple,
+      lang: "en",
+      mode: "gap",
+    });
+    assert.equal(requests.at(-1)?.input.lang, apple.lang);
+    const [gap] = gaps.rows as Row[];
+    assert.equal(gap.bucket, "missing");
+    assert.deepEqual(gap.competitorPositions, { "456": 4 });
+    const { group } = await read("update_aso_group", {
+      scope: "keywords",
+      action: "create",
+      name: "Missing terms",
+      members: [gap.keyword],
+    });
+    const groups = { view: "groups", scope: "keywords" };
+    assert.deepEqual((await read("get_aso_overview", groups)).groups, [
+      group,
+    ]);
+    await read("update_aso_group", {
+      scope: "keywords",
+      action: "delete",
+      id: (group as Row).id,
+    });
+    assert.deepEqual((await read("get_aso_overview", groups)).groups, []);
+    assert.equal(rows().length, 3);
+    assert.ok(!requests.some((r) => r.path === "keywords/changes"));
+  },
+);
+test(
+  "ASO · refuse to save a preview under a different market or silently reuse a token",
+  async (t) => {
+    const { run, requests } = await session(t);
+    const scope = {
+      variantId,
+      country: "de",
+      language: "de-DE",
+      storeProvider: "app_store",
+      token: ticket,
+    };
+    for (const action of ["preview", "save"])
+      assert.ok(
+        (await run("revise_store_listing", { ...scope, action })).isError,
       );
-      const gaps = await read("research_keywords", {
-        ...apple,
-        lang: "en",
-        mode: "gap",
-      });
-      assert.equal(requests.at(-1)?.input.lang, apple.lang);
-      const [gap] = gaps.rows as Row[];
-      assert.equal(gap.bucket, "missing");
-      assert.deepEqual(gap.competitorPositions, { "456": 4 });
-      const { group } = await read("update_aso_group", {
-        scope: "keywords",
-        action: "create",
-        name: "Missing terms",
-        members: [gap.keyword],
-      });
-      const groups = { view: "groups", scope: "keywords" };
-      assert.deepEqual((await read("get_aso_overview", groups)).groups, [
-        group,
-      ]);
-      await read("update_aso_group", {
-        scope: "keywords",
-        action: "delete",
-        id: (group as Row).id,
-      });
-      assert.deepEqual((await read("get_aso_overview", groups)).groups, []);
-      assert.equal(rows().length, 3);
-      assert.ok(!requests.some((r) => r.path === "keywords/changes"));
-    },
-  );
-  test(
-    profile +
-      " • refuse to save a preview under a different market or silently reuse a token",
-    async (t) => {
-      const { run, requests } = await session(t, compact);
-      const scope = {
-        variantId,
-        country: "de",
-        language: "de-DE",
-        storeProvider: "app_store",
-        token: ticket,
-      };
-      for (const action of ["preview", "save"])
-        assert.ok(
-          (await run("revise_store_listing", { ...scope, action })).isError,
-        );
-      assert.equal(requests.length, 0);
-    },
-  );
-}
+    assert.equal(requests.length, 0);
+  },
+);

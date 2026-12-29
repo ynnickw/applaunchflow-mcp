@@ -2,7 +2,7 @@
 
 ## get_aso_overview
 
-Start here for ASO work. Views: 'insights' (cached app fit analysis for the published or prelaunch app), 'access' (enabled, disabled or unknown for this project), 'coverage' (countries by store, keyword slots left and competitor limits), 'visibility' (primary-market visibility and tracked count), 'setup' (starter keywords the app already ranks for) and 'groups' (saved keyword groups or competitor sets, by scope). Never starts an analysis. Insights and setup default to US.
+Read cached app insights, access, coverage, setup and groups. Does not start analysis. Insights and setup default to US.
 
 Input schema:
 
@@ -170,7 +170,7 @@ Input schema:
 
 ## list_keywords
 
-Review tracked keywords by market. Filter movers, declines, top 10 or missing observations. Compact pages include tracked IDs, rank, rank status, popularity, difficulty, opportunity and 7-day changes. Use detail=full for SERP and historical evidence. Filter by q and score thresholds, then sort before paging. Thresholds exclude unknown scores. App relevance is added when you sort or filter by it, which needs a country. The summary covers the selected country and language.
+Read tracked keywords and rank changes by market. Filter movers, declines, top ten or missing observations. Summary covers the selected country and language.
 
 Input schema:
 
@@ -183,7 +183,7 @@ Input schema:
       "format": "uuid"
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -454,7 +454,7 @@ Input schema:
       "description": "Tracked keyword row UUID from list_keywords."
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -502,7 +502,7 @@ Input schema:
 
 ## research_keywords
 
-Research keywords by store, country and language. Modes: 'discover' (ideas scored for this app, by segment), 'ranked' (terms an app already ranks for), 'gap' (terms competitors rank for), 'inspect' (one keyword: scores, difficulty tiers, top apps, related terms), 'relevance' (app fit for up to 200 terms), 'scores' (up to 20 terms), 'suggest', 'typeahead', 'markets' (compare storefronts) and 'translate'. Compact inspect returns the first five apps. Discover filters by score, q and sort before paging.
+Discover keyword ideas, ranked terms, competitor gaps and opportunities by store and market. Discover filters and sorts before paging.
 
 Input schema:
 
@@ -584,7 +584,7 @@ Input schema:
       ]
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -747,7 +747,7 @@ Input schema:
       ]
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -863,7 +863,7 @@ Input schema:
       ]
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -961,7 +961,7 @@ Input schema:
       }
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -980,7 +980,7 @@ Input schema:
 
 ## research_apps
 
-Research apps. Views: 'signals' (compare appIds by ratings, downloads and update evidence), 'catalog' (search app catalog by q), 'niche' (related niche apps from phrases), 'rising' (7d/30d movers by keyword rank gains, rating growth, or chart moves), 'charts' (Top Free/Paid/Grossing by country & genre), 'developer' (publisher portfolio + cross-store links for appId), 'chart_history' (chart rank history for appId). Read-only.
+Research store apps, competitors, market charts and app chart rank history by market. Read-only.
 
 Input schema:
 
@@ -1005,7 +1005,7 @@ Input schema:
       ]
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -1153,7 +1153,7 @@ Input schema:
       ]
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -1208,7 +1208,7 @@ Input schema:
       "description": "Tracked keyword row UUID from list_keywords."
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -1360,7 +1360,7 @@ Input schema:
       ]
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -1453,7 +1453,7 @@ Input schema:
       "format": "uuid"
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -1482,7 +1482,7 @@ Input schema:
       "format": "uuid"
     },
     "storeProvider": {
-      "description": "Which store. Defaults to the project's primary store (get_project shows primaryStoreProvider), else app_store.",
+      "description": "Defaults to the primary store, then app_store.",
       "type": "string",
       "enum": [
         "app_store",
@@ -1529,7 +1529,7 @@ Input schema:
 
 ## show_aso_view
 
-Shows the user one small card with the result of ASO work. Call it once per answer, after the research, never per lookup. Views: 'keywords' lists the keywords you picked, in your order, with scores and ranks (set competitors to compare ranks, provide one keyword to show its details). 'listing' compares new store text with the published text. 'impact' shows what changed after a release. The card shows the numbers, so use your reply to explain them. Read-only. Returns what is on screen, not the data.
+Display one summary card after ASO research. Preserve selected keyword order. Returns the displayed content only. Read-only.
 
 Input schema:
 

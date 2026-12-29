@@ -30,7 +30,6 @@ export function galleryResult(
   name: string,
   result: unknown,
   args: RecordValue = {},
-  compact = false,
 ) {
   if (
     (name === "edit_design" && args.preview === "none") ||
@@ -155,7 +154,7 @@ export function galleryResult(
   const firstVisible = sameSession && !rows.at(-1)?.image ? rows.length - 1 : 0;
   const previewGallery = {
     rows: rows.slice(firstVisible),
-    saved: saved ? { ...saved, compact } : undefined,
+    saved: saved ?? undefined,
   };
   const manifest = legacy
     ? undefined

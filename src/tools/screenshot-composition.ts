@@ -140,7 +140,7 @@ export function registerScreenshotComposition(
     {
       title: "Compose Screenshot Layout",
       description:
-        "Create an unsaved dashboard Layout for iOS or Android phone, tablet (iPad), desktop or a specific formatId. Use templateId + sources for a dashboard template, layout for a native draft, or direction + panels for a gallery composition. Optional operations edit the draft before saving. {} lists dashboard templates and gallery directions, direction alone returns the phone reference brief. Use dashboard 3d_devices and model3D for framed phones, tablets and desktops. Use spotlights_and_effects for measured UI details. Classic frames in copied drafts are upgraded. For a screen backdrop use backgroundImage on the screen. For a continuous scene use panoramaBackground with screenIds. Keep movable subjects separate. No rendering, upload, save or export.",
+        "Compose an unsaved layout for a device or formatId from templateId and sources, a native layout or direction and panels. Empty input lists templates and directions. Use model3D for devices. No render, upload or save.",
       inputSchema: composeToolSchema,
     },
     async (args) => {

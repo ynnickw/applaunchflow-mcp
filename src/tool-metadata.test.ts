@@ -67,7 +67,7 @@ test("all registered tools expose submission safety metadata and output schemas"
     const workflowDirective = /\b(?:always call|never call|do not call|askuserquestion|read before|do not ask|you must|you should)\b/i;
     const otherToolReference = new RegExp(`\\b(?:${tools.map(tool => tool.name).join("|")})\\b`);
     for (const tool of tools) {
-      assert.deepEqual(tool.annotations, { ...TOOL_ANNOTATIONS[tool.name], title: tool.title });
+      assert.deepEqual(tool.annotations, TOOL_ANNOTATIONS[tool.name]);
       if (
         [
           "edit_design","preview_design","preview_layout","preview_screenshot_set",
@@ -80,7 +80,7 @@ test("all registered tools expose submission safety metadata and output schemas"
         ].includes(tool.name)
       ) {
         assert.equal(tool.outputSchema, undefined);
-      } else {
+      } else if (tool._meta?.ui || tool._meta?.["openai/outputTemplate"]) {
         assert.equal(tool.outputSchema?.type, "object");
       }
       assert.ok(tool.title, `${tool.name} must have a title`);
@@ -116,8 +116,8 @@ test("project creation advertises public App Store access in both transports", a
     try {
       const { tools } = await client.listTools();
       const createProject = tools.find((tool) => tool.name === "create_project");
+      assert.equal(createProject?.title, "Create Project");
       assert.deepEqual(createProject?.annotations, {
-        title: "Create Project",
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: false,
@@ -206,25 +206,23 @@ test("hosted tools emit privacy-safe structured outcome logs", async () => {
   }
 });
 
-test("export metadata distinguishes locale eligibility and identical retries in both catalogs", async () => {
-  for (const compact of [false, true]) {
-    const { client, close } = await connectTestClient(
-      { baseUrl: "https://eval.invalid", token: "fixture" },
-      { hosted: true, compact },
-    );
-    try {
-      const { tools } = await client.listTools();
-      const render = tools.find((tool) => tool.name === "render_screenshots");
-      assert.ok(render);
-      assert.match(JSON.stringify(render.inputSchema), /one unsupported locale rejects the entire batch/i);
-      const guidance = render.description;
-      assert.ok(guidance);
-      assert.match(guidance, /export format catalog.*target store/i);
-      assert.match(guidance, /unsupported store locales/i);
-      assert.match(guidance, /identical retries.*original idempotencyKey/i);
-      assert.match(guidance, /changing inputs.*new key/i);
-    } finally {
-      await close();
-    }
+test("export metadata distinguishes locale eligibility and identical retries", async () => {
+  const { client, close } = await connectTestClient(
+    { baseUrl: "https://eval.invalid", token: "fixture" },
+    { hosted: true },
+  );
+  try {
+    const { tools } = await client.listTools();
+    const render = tools.find((tool) => tool.name === "render_screenshots");
+    assert.ok(render);
+    assert.match(JSON.stringify(render.inputSchema), /one unsupported locale rejects the entire batch/i);
+    const guidance = render.description;
+    assert.ok(guidance);
+    assert.match(guidance, /export format catalog.*target store/i);
+    assert.match(guidance, /unsupported store locales/i);
+    assert.match(guidance, /identical retries.*original idempotencyKey/i);
+    assert.match(guidance, /changing inputs.*new key/i);
+  } finally {
+    await close();
   }
 });

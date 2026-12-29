@@ -349,7 +349,6 @@ async function handleMcp(
   response: ServerResponse,
   refreshCatalog: ReturnType<typeof createCatalogRefresh>,
   mcpHandler: McpHttpHandler,
-  isCompact: boolean,
 ) {
   response.setHeader("Cache-Control", "private, no-store");
   response.setHeader("X-AppLaunchFlow-MCP-Version", SERVICE_VERSION);
@@ -512,7 +511,6 @@ async function handleMcp(
               token,
               message.method,
               bodyChanged || message.params?.name === "screenshot_draft",
-              isCompact ? "compact" : "full",
             );
           }
           parsedBody = normalized;
@@ -547,7 +545,6 @@ async function handleMcp(
           token,
           notifyCatalogChange,
           reader: !auth.scopes.includes("projects:write"),
-          compact: isCompact,
           onError: (error) => {
             const category = protocolErrorCategory(error);
             if (!diagnostics.errorCategory || category !== "transport_error") {
@@ -614,7 +611,6 @@ export function createHttpServer() {
           hosted: true,
           notifyCatalogChange: dispatch.notifyCatalogChange,
           reader: dispatch.reader,
-          compact: dispatch.compact,
         },
       );
     },
@@ -670,8 +666,7 @@ export function createHttpServer() {
     if (
       request.method === "GET" &&
       (url.pathname === "/.well-known/oauth-protected-resource" ||
-        url.pathname === "/.well-known/oauth-protected-resource/mcp" ||
-        url.pathname === "/.well-known/oauth-protected-resource/mcp/compact")
+        url.pathname === "/.well-known/oauth-protected-resource/mcp")
     ) {
       json(response, 200, {
         resource: resourceIdentifier(request),
@@ -683,10 +678,8 @@ export function createHttpServer() {
       return;
     }
 
-    if (url.pathname === "/mcp" || url.pathname === "/mcp/compact") {
-      const isCompact =
-        url.pathname === "/mcp/compact" || url.searchParams.get("profile") === "compact";
-      await handleMcp(request, response, refreshCatalog, mcpHandler, isCompact);
+    if (url.pathname === "/mcp") {
+      await handleMcp(request, response, refreshCatalog, mcpHandler);
       return;
     }
 

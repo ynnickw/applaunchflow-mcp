@@ -22,7 +22,7 @@ export function registerIntelligenceWorkspace(
     {
       title: "Read ASO Overview",
       description:
-        "Start here for ASO work. Views: 'insights' (cached app fit analysis for the published or prelaunch app), 'access' (enabled, disabled or unknown for this project), 'coverage' (countries by store, keyword slots left and competitor limits), 'visibility' (primary-market visibility and tracked count), 'setup' (starter keywords the app already ranks for) and 'groups' (saved keyword groups or competitor sets, by scope). Never starts an analysis. Insights and setup default to US.",
+        "Read cached app insights, access, coverage, setup and groups. Does not start analysis. Insights and setup default to US.",
       inputSchema: z.object({
         projectId,
         view: z
