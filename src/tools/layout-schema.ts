@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { DEVICE_FRAME_GUIDANCE } from "../resources/device-frames.js";
 
 export const phoneFormatIds = [
   "ios-6.5",
@@ -25,19 +24,13 @@ export const transformOperationSchema = z
         "send_to_back",
       ])
       .describe(
-        "Operation type. update_node merges changes into every matched node (null removes a field). " +
-          "replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. " +
-          "Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). " +
-          "Use screens:'all' to replace across all screens, or screens:[6] for a single screen. " +
-          "For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. " +
-          "bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen).",
+        "update_node merges changes. replace_color uses {find, replace} across matches. reorder uses changes.order with screen IDs in reading order or layer IDs back to front. Layer order spans all node types.",
       ),
     target: z.strictObject({
       nodeType: z
         .string()
         .describe(
-          "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), " +
-            "'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'.",
+          "layout, screen, text, screenshot, illustration, magnifier, pill, badge, blob, rating, logo, emoji, header, panoramaBackground or backgroundImage.",
         ),
       nodeId: z
         .string()
@@ -45,7 +38,7 @@ export const transformOperationSchema = z
         .min(1)
         .optional()
         .describe(
-          "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
+          "Omit to affect every matching node in the targeted screens.",
         ),
       selector: z
         .string()
@@ -64,21 +57,19 @@ export const transformOperationSchema = z
         ])
         .optional()
         .describe(
-          "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
+          "Zero-based screen indices. Defaults to all screens.",
         ),
     }),
     changes: z
       .record(z.string(), z.any())
       .describe(
-        "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. " +
-          DEVICE_FRAME_GUIDANCE +
-          " Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets.",
+        "Nested dot paths allowed. Null removes a field. Use project-relative asset paths, storagePath for backgrounds and model3D for new devices.",
       ),
     platform: z
       .enum(["ios", "android"])
       .optional()
       .describe(
-        "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
+        "Screenshot path override. Omit to replace both platforms and clear overrides.",
       ),
   })
   .superRefine((operation, ctx) => {

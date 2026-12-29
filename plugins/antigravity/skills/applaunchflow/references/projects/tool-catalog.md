@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## get_editing_reference
 
-Returns the built-in editing reference for screenshots, social graphics, or promo videos. Includes a symbol index and complete field, enum, coordinate, validator and catalog definitions. Provide symbols with compact:true to fetch several definitions without the workflow notes. For one element's settings, presets and dependencies there is a separate editor options tool. Read-only and available without project access or external resource browsing.
+Read screenshot, graphics or video editing contracts by symbol. Use compact:true with symbols for definitions only. Omit symbols for the index. No project needed.
 
 Input schema:
 
@@ -194,7 +194,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -210,7 +210,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -232,7 +232,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -255,7 +255,7 @@ Input schema:
       "type": "boolean"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }

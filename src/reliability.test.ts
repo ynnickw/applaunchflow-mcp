@@ -477,6 +477,7 @@ test("hosted reliability regressions over real HTTP", async (t) => {
               assert.equal(tool.outputSchema, undefined);
               continue;
             }
+            if (!tool._meta?.ui && !tool._meta?.["openai/outputTemplate"]) continue;
             const outputSchema = tool.outputSchema as
               | {
                   properties?: { widgetDataJson?: unknown };

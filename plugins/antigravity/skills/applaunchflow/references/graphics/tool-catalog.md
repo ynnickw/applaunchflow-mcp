@@ -15,7 +15,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -57,7 +57,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -121,7 +121,7 @@ Input schema:
       "type": "string"
     },
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project UUID from prepare_social_graphics_styles. Provide together with catalogKey to show the real personalized previews.",
+      "description": "Legacy alias of projectId. Project UUID from prepare_social_graphics_styles. Provide together with catalogKey to show the real personalized previews.",
       "type": "string",
       "format": "uuid"
     },
@@ -132,7 +132,7 @@ Input schema:
       "maxLength": 128
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -151,7 +151,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -200,7 +200,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -223,7 +223,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -232,14 +232,14 @@ Input schema:
       "format": "uuid"
     },
     "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "description": "Translation locale, e.g. pt-BR. Omit for source graphics.",
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
       "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -258,7 +258,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -267,7 +267,7 @@ Input schema:
       "format": "uuid"
     },
     "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "description": "Translation locale, e.g. pt-BR. Omit for source graphics.",
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
@@ -304,7 +304,7 @@ Input schema:
       "type": "boolean"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -318,7 +318,7 @@ Input schema:
 
 ## save_graphics
 
-Replaces the supplied complete social-graphics layout data for one language. This is a whole-document save rather than a targeted field patch. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
+Replace complete social graphics for one language. Whole-document save. Preserve unrelated formats and use a fresh read receipt for hosted edits.
 
 Input schema:
 
@@ -327,7 +327,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -336,7 +336,7 @@ Input schema:
       "format": "uuid"
     },
     "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "description": "Translation locale, e.g. pt-BR. Omit for source graphics.",
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
@@ -417,7 +417,7 @@ Input schema:
       }
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -432,7 +432,7 @@ Input schema:
 
 ## save_graphics_format
 
-Saves one complete social or store-creative format layout for the specified variant and language. Hosted edits require a fresh same-format read receipt. The layout must contain exactly one screen at the format's authored canvas size. Other formats are preserved. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
+Save one complete graphics format for a variant and language. Use one screen at the authored canvas size. Hosted edits need a fresh same-format read receipt. Other formats are preserved.
 
 Input schema:
 
@@ -441,7 +441,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -450,7 +450,7 @@ Input schema:
       "format": "uuid"
     },
     "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "description": "Translation locale, e.g. pt-BR. Omit for source graphics.",
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
@@ -491,7 +491,7 @@ Input schema:
       "type": "string"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -514,7 +514,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -523,7 +523,7 @@ Input schema:
       "format": "uuid"
     },
     "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "description": "Translation locale, e.g. pt-BR. Omit for source graphics.",
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
@@ -579,17 +579,17 @@ Input schema:
               "bring_to_front",
               "send_to_back"
             ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+            "description": "update_node merges changes. replace_color uses {find, replace} across matches. reorder uses changes.order with screen IDs in reading order or layer IDs back to front. Layer order spans all node types."
           },
           "target": {
             "type": "object",
             "properties": {
               "nodeType": {
                 "type": "string",
-                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
+                "description": "layout, screen, text, screenshot, illustration, magnifier, pill, badge, blob, rating, logo, emoji, header, panoramaBackground or backgroundImage."
               },
               "nodeId": {
-                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
+                "description": "Omit to affect every matching node in the targeted screens.",
                 "type": "string",
                 "minLength": 1
               },
@@ -599,7 +599,7 @@ Input schema:
                 "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
               },
               "screens": {
-                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
+                "description": "Zero-based screen indices. Defaults to all screens.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -623,10 +623,10 @@ Input schema:
           },
           "changes": {
             "type": "object",
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+            "description": "Nested dot paths allowed. Null removes a field. Use project-relative asset paths, storagePath for backgrounds and model3D for new devices."
           },
           "platform": {
-            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
+            "description": "Screenshot path override. Omit to replace both platforms and clear overrides.",
             "type": "string",
             "enum": [
               "ios",
@@ -670,7 +670,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -690,7 +690,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -732,7 +732,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -751,7 +751,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -772,7 +772,7 @@ Input schema:
       "description": "Language codes, e.g. ['de','ja','pt-BR']. Unsupported codes are rejected with the list of issues."
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -794,7 +794,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -803,7 +803,7 @@ Input schema:
       "format": "uuid"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -813,7 +813,7 @@ Input schema:
 
 ## render_graphics
 
-Server-renders saved or derived social/store-creative layouts deterministically. Preview mode is a fallback for hosts without client preview widgets or specific format checks and does not consume export allowance. Export mode uses export allowance and returns native-size artifacts with required opacity, file type and file-size limits, plus ZIP output where applicable. Download links are short-lived. Does not modify saved layouts.
+Render saved or derived graphics. Preview is free. Export uses the allowance and returns native files with short-lived download links. Saved layouts stay unchanged.
 
 Input schema:
 
@@ -822,7 +822,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -888,7 +888,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -910,7 +910,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -919,7 +919,7 @@ Input schema:
       "format": "uuid"
     },
     "language": {
-      "description": "Graphics language (e.g. de, pt-BR). Omit for the source language. Use list_graphics_translations for the saved languages and translate_graphics to add one.",
+      "description": "Translation locale, e.g. pt-BR. Omit for source graphics.",
       "type": "string",
       "minLength": 2,
       "maxLength": 16,
@@ -956,7 +956,7 @@ Input schema:
       "type": "boolean"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }

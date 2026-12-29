@@ -196,7 +196,7 @@ export function registerEditorCatalogTools(
     {
       title: "Browse Editor Design Catalog",
       description:
-        "Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 7 3D device models & pose recipes, 100 calibrated handheld poses (200 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.",
+        "Find editor devices, poses, handhelds, artwork, effects and layout settings. Read-only.",
       inputSchema: z.object({
         section: z
           .enum(CATALOG_SECTIONS)

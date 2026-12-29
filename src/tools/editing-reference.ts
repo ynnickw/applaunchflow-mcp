@@ -13,7 +13,7 @@ export function registerEditingReferenceTool(server: McpServer) {
     {
       title: "Get Editor Configuration Reference",
       description:
-        "Returns the built-in editing reference for screenshots, social graphics, or promo videos. Includes a symbol index and complete field, enum, coordinate, validator and catalog definitions. Pass symbols with compact:true to fetch several definitions without the workflow notes. For one element's settings, presets and dependencies there is a separate editor options tool. Read-only and available without project access or external resource browsing.",
+        "Read screenshot, graphics or video editing contracts by symbol. Use compact:true with symbols for definitions only. Omit symbols for the index. No project needed.",
       inputSchema: z.object({
         feature: z.enum(EDITOR_FEATURES),
         symbol: z

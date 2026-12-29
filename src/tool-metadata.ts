@@ -1,4 +1,3 @@
-import {compactCatalog,grouped,type Member} from "./compact-catalog.js";
 import type {
   ListToolsResult,
   McpServer,
@@ -193,7 +192,7 @@ export function withProjectIdAlias(inputSchema: unknown): {
   const field = shape.generationId;
   const optional = field.safeParse(undefined).success;
   const note =
-    "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may pass projectId instead.";
+    "Legacy alias of projectId.";
   const base = (field as { description?: string }).description;
   const description = base && !/projectId/.test(base) ? `${note} ${base}` : base ?? note;
   const generationId = (optional ? field : field.optional()).describe(
@@ -203,7 +202,7 @@ export function withProjectIdAlias(inputSchema: unknown): {
     .string()
     .uuid()
     .optional()
-    .describe("Alias of generationId (the project id).");
+    .describe("Project UUID.");
   let schema = inputSchema.safeExtend({ generationId, projectId });
   if (!optional)
     schema = schema.refine(
@@ -362,9 +361,8 @@ export function clearListedToolsCache(): void {
 
 export function installToolMetadataPolicy(
   server: McpServer,
-  options: { hosted?: boolean; notifyCatalogChange?: boolean; compact?:boolean; reader?:boolean } = {},
+  options: { hosted?: boolean; notifyCatalogChange?: boolean; reader?:boolean } = {},
 ) {
-  const members=new Map<string,Member>();
   const agentTools = new Set<string>();
   const registerTool = server.registerTool.bind(server);
 
@@ -373,7 +371,6 @@ export function installToolMetadataPolicy(
     config: Record<string, unknown>,
     callback: unknown,
   ) => {
-    if (options.compact && name === "browse_projects") return;
     if(options.reader&&!readerTools.has(name))return;
     const annotations = TOOL_ANNOTATIONS[name];
     if (!annotations) {
@@ -429,7 +426,7 @@ export function installToolMetadataPolicy(
           durationMs: Math.round(performance.now() - startedAt),
           ...(isError ? { category: toolErrorCategory(result) } : {}),
         });
-        const displayed = galleryResult(name, result, args[0] as Record<string, unknown>, options.compact);
+        const displayed = galleryResult(name, result, args[0] as Record<string, unknown>);
         return needsWidgetFallback() ? cursorWidgetResult(displayed) : displayed;
       } catch (error) {
         console.error(
@@ -452,13 +449,6 @@ export function installToolMetadataPolicy(
       }
     };
 
-    if(options.compact&&grouped(name)&&agentTools.has(name)){
-      agentTools.delete(name);
-      const input=alias.schema??config.inputSchema;
-      const schema=input instanceof z.ZodType?input:z.object((input??{}) as z.ZodRawShape);
-      members.set(name,{schema,handler:instrumentedCallback,description:String(config.description),annotations});
-      return;
-    }
     return registerTool(
       name,
       {
@@ -468,12 +458,12 @@ export function installToolMetadataPolicy(
         annotations: {
           ...((config.annotations || {}) as ToolAnnotations),
           ...annotations,
-          title: typeof config.title === "string" ? config.title : name.replaceAll("_", " "),
         },
         // EXTERNAL(mcp-hosts): Structured-output clients can unwrap advertised JSON outputSchema and discard sibling image bytes.
-        ...(IMAGE_RESULT_TOOLS.has(name)
-          ? {}
-          : { outputSchema: config.outputSchema || GENERIC_OUTPUT_SCHEMA }),
+        ...(!IMAGE_RESULT_TOOLS.has(name) &&
+          (existingMeta.ui || existingMeta["openai/outputTemplate"] || galleryTools.has(name))
+          ? { outputSchema: config.outputSchema || GENERIC_OUTPUT_SCHEMA }
+          : {}),
         _meta: {
           ...existingMeta,
           ...(galleryTools.has(name) ? galleryToolMeta : {}),
@@ -486,17 +476,10 @@ export function installToolMetadataPolicy(
       instrumentedCallback as never,
     );
   }) as typeof server.registerTool;
-  const cacheKey = `${options.hosted ? 1 : 0}:${options.compact ? 1 : 0}:${options.reader ? 1 : 0}`;
+  const cacheKey = `${options.hosted ? 1 : 0}:${options.reader ? 1 : 0}`;
   return {
     agentTools,
     finish: () => {
-      if (options.compact)
-        compactCatalog(
-          registerTool,
-          agentTools,
-          members,
-          (action) => options.hosted ? { securitySchemes: [securitySchemeFor(action)] } : {},
-        );
       const handlers = (
         server.server as unknown as {
           _requestHandlers?: Map<

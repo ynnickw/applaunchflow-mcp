@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## browse_editor_catalog
 
-Discover what visual options, configurations, devices, presets, and design elements are possible in AppLaunchFlow Screenshot Studio and Social Graphics: 7 3D device models & pose recipes, 100 calibrated handheld poses (200 mirrored), Widescreen TV, 182 vector design elements, 31 curated illustration elements, 6 social proof presentations, standalone UI spotlights, artwork effects, and background/layout settings. Read-only.
+Find editor devices, poses, handhelds, artwork, effects and layout settings. Read-only.
 
 Input schema:
 
@@ -131,7 +131,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project/generation UUID.",
+      "description": "Legacy alias of projectId. Project/generation UUID.",
       "type": "string",
       "format": "uuid"
     },
@@ -155,7 +155,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -201,7 +201,7 @@ Input schema:
       "type": "string"
     },
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. Project UUID from prepare_screenshot_styles. Provide together with catalogKey to show the real personalized previews.",
+      "description": "Legacy alias of projectId. Project UUID from prepare_screenshot_styles. Provide together with catalogKey to show the real personalized previews.",
       "type": "string",
       "format": "uuid"
     },
@@ -212,7 +212,7 @@ Input schema:
       "maxLength": 128
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -231,7 +231,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -270,7 +270,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -293,7 +293,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -355,7 +355,7 @@ Input schema:
       }
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -365,7 +365,7 @@ Input schema:
 
 ## save_layout
 
-Replaces complete saved screenshot layouts for the specified device sizes and language. Omitted formatLayouts preserves independent formats; an empty map resets them. Main layouts do not overwrite independent phone-format layouts. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D.
+Replace full screenshot layouts by device and language. Omitting formatLayouts preserves independent formats. An empty map resets them.
 
 Input schema:
 
@@ -374,7 +374,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -425,7 +425,7 @@ Input schema:
       ]
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -440,7 +440,7 @@ Input schema:
 
 ## transform_layout
 
-Applies scoped operations to saved screenshot layouts. Put screens and selector inside each operation target. Hosted edits require a fresh same-target read receipt. Every target requires nodeType; missing nodeId matches all nodes of that type within the selected screens. Dot-notation preserves sibling fields; null removes a field. Defaults to mobile only. Independent formatId edits and resetFormat are supported. Layout, font, device and asset validation occurs before saving.
+Apply scoped edits to saved screenshots. Each operation needs a target with nodeType and screen selection. Hosted edits require a fresh same-target read receipt.
 
 Input schema:
 
@@ -449,7 +449,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -533,17 +533,17 @@ Input schema:
               "bring_to_front",
               "send_to_back"
             ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+            "description": "update_node merges changes. replace_color uses {find, replace} across matches. reorder uses changes.order with screen IDs in reading order or layer IDs back to front. Layer order spans all node types."
           },
           "target": {
             "type": "object",
             "properties": {
               "nodeType": {
                 "type": "string",
-                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
+                "description": "layout, screen, text, screenshot, illustration, magnifier, pill, badge, blob, rating, logo, emoji, header, panoramaBackground or backgroundImage."
               },
               "nodeId": {
-                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
+                "description": "Omit to affect every matching node in the targeted screens.",
                 "type": "string",
                 "minLength": 1
               },
@@ -553,7 +553,7 @@ Input schema:
                 "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
               },
               "screens": {
-                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
+                "description": "Zero-based screen indices. Defaults to all screens.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -577,10 +577,10 @@ Input schema:
           },
           "changes": {
             "type": "object",
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+            "description": "Nested dot paths allowed. Null removes a field. Use project-relative asset paths, storagePath for backgrounds and model3D for new devices."
           },
           "platform": {
-            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
+            "description": "Screenshot path override. Omit to replace both platforms and clear overrides.",
             "type": "string",
             "enum": [
               "ios",
@@ -601,7 +601,7 @@ Input schema:
       "type": "string"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -624,7 +624,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead. The project/generation UUID.",
+      "description": "Legacy alias of projectId. The project/generation UUID.",
       "type": "string",
       "format": "uuid"
     },
@@ -707,7 +707,7 @@ Input schema:
       }
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -729,7 +729,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -738,7 +738,7 @@ Input schema:
       "format": "uuid"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -839,7 +839,7 @@ Input schema:
   "type": "object",
   "properties": {
     "generationId": {
-      "description": "Project id: the same UUID as projectId from list_projects/get_project (generationId is its legacy name). You may provide projectId instead.",
+      "description": "Legacy alias of projectId.",
       "type": "string",
       "format": "uuid"
     },
@@ -854,7 +854,7 @@ Input schema:
       "type": "boolean"
     },
     "projectId": {
-      "description": "Alias of generationId (the project id).",
+      "description": "Project UUID.",
       "type": "string",
       "format": "uuid"
     }
@@ -1354,7 +1354,7 @@ Input schema:
 
 ## compose_screenshot_layout
 
-Create an unsaved dashboard Layout for iOS or Android phone, tablet (iPad), desktop or a specific formatId. Use templateId + sources for a dashboard template, layout for a native draft, or direction + panels for a gallery composition. Optional operations edit the draft before saving. {} lists dashboard templates and gallery directions, direction alone returns the phone reference brief. Use dashboard 3d_devices and model3D for framed phones, tablets and desktops. Use spotlights_and_effects for measured UI details. Classic frames in copied drafts are upgraded. For a screen backdrop use backgroundImage on the screen. For a continuous scene use panoramaBackground with screenIds. Keep movable subjects separate. No rendering, upload, save or export.
+Compose an unsaved layout for a device or formatId from templateId and sources, a native layout or direction and panels. Empty input lists templates and directions. Use model3D for devices. No render, upload or save.
 
 Input schema:
 
@@ -1581,17 +1581,17 @@ Input schema:
               "bring_to_front",
               "send_to_back"
             ],
-            "description": "Operation type. update_node merges changes into every matched node (null removes a field). replace_color is a find-and-replace for colors across the layout — use it for bulk color changes instead of updating each text node individually. Example: {type:'replace_color', target:{nodeType:'screen'}, changes:{find:'#F6EFE9', replace:'#7C3AED'}} replaces that color everywhere (text marks, icon colors, backgrounds). Use screens:'all' to replace across all screens, or screens:[6] for a single screen. For screens reorder takes changes.order as the screen IDs in reading order. For layers reorder takes changes.order (node ids back-to-front) and permutes the zIndex values those nodes already have. bring_to_front / send_to_back move the matched node(s) above / below every other element on their screen (all node types share one zIndex order per screen)."
+            "description": "update_node merges changes. replace_color uses {find, replace} across matches. reorder uses changes.order with screen IDs in reading order or layer IDs back to front. Layer order spans all node types."
           },
           "target": {
             "type": "object",
             "properties": {
               "nodeType": {
                 "type": "string",
-                "description": "REQUIRED. The node type to target: 'layout' (layout-level fields: backgroundColor, backgroundGradient, colorRefs, orientation, screenshotGap, phoneFormatImagesOnly, layerGroups, themeColors {role: hex} recoloring linked elements like the editor's Theme panel, themePaletteMode 'v1'|'v2'), 'screen', 'text', 'screenshot', 'illustration', 'magnifier', 'pill', 'badge', 'blob', 'rating', 'logo', 'emoji', 'header', 'panoramaBackground', 'backgroundImage'."
+                "description": "layout, screen, text, screenshot, illustration, magnifier, pill, badge, blob, rating, logo, emoji, header, panoramaBackground or backgroundImage."
               },
               "nodeId": {
-                "description": "Optional. Target a specific node by id. If omitted, the operation applies to ALL nodes of nodeType in the target screens.",
+                "description": "Omit to affect every matching node in the targeted screens.",
                 "type": "string",
                 "minLength": 1
               },
@@ -1601,7 +1601,7 @@ Input schema:
                 "pattern": "^(?:screen[_:]\\d+|screenId:\\S.*|all[_:](?:texts|headers))$"
               },
               "screens": {
-                "description": "Optional. Target specific screens by index array (e.g. [0, 1, 2]) or 'all' for every screen. If omitted, targets all screens.",
+                "description": "Zero-based screen indices. Defaults to all screens.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -1625,10 +1625,10 @@ Input schema:
           },
           "changes": {
             "type": "object",
-            "description": "Fields to set. Dot paths can edit a nested array entry such as richContent.content.0.content.0.text. A null value REMOVES that field: {backgroundGradient:null}, {shadow:null}, {iosPath:null}. For new screenshot and social graphic devices or frame changes, use model3D with a catalog modelId and finish. For a straight-on view set rotationX, rotationY and rotationZ to 0. A flat UI spotlight highlights a measured source region independently of the 3D device. When requested, phones can also use a calibrated handheld-<id> or its -mirrored variant from handheld_devices. Use variant3D 'none' for frameless UI. Use apple-watch or apple-watch-ultra for 3D watches. TV has a dedicated frame. Preserve existing Classic 2D frames on unrelated edits. Never create them via flat, left/right, old handheld presets, a bare device ID or clearing model3D. Asset fields: screenshot.path, illustration.path / logo.path, screen backgroundImage.storagePath, panoramaBackground.storagePath — relative project paths from upload_asset / list_assets."
+            "description": "Nested dot paths allowed. Null removes a field. Use project-relative asset paths, storagePath for backgrounds and model3D for new devices."
           },
           "platform": {
-            "description": "Screenshot path changes only. Omit to replace the image on BOTH platforms (clears iosPath/androidPath overrides, like the editor's Replace). Set to store changes.path as that platform's override only.",
+            "description": "Screenshot path override. Omit to replace both platforms and clear overrides.",
             "type": "string",
             "enum": [
               "ios",
@@ -1775,7 +1775,7 @@ Input schema:
 
 ## search_screenshot_inspiration
 
-Searches AppLaunchFlow's curated library of 341 real App Store screenshot sets (2647 screenshots, 19 categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched, followed by three startingTemplates with dashboard previews: AppLaunchFlow templates to begin concepts from and then reshape freely. Write the query in English: common purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.
+Search curated App Store screenshots by query, category, preferences or similar app. Returns a labeled contact sheet with app IDs and zero-based screen indices. Read-only, no project needed.
 
 Input schema:
 
@@ -2204,7 +2204,7 @@ Input schema:
 
 ## review_screenshot_design
 
-Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes a server-rendered JPEG by default. Set visual:false to perform layout checks without rendering. Visual judgment requires inspecting the returned pixels.
+Review a saved set or draft for repetition, readability, contrast and device framing. Inspect the returned pixels for visual quality. Set visual=false for diagnostics only.
 
 Input schema:
 

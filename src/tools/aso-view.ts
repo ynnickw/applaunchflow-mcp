@@ -412,7 +412,7 @@ export function registerAsoView(
       title: "Show ASO View",
       _meta: pickerToolMeta(uri),
       description:
-        "Shows the user one small card with the result of ASO work. Call it once per answer, after the research, never per lookup. Views: 'keywords' lists the keywords you picked, in your order, with scores and ranks (set competitors to compare ranks, pass one keyword to show its details). 'listing' compares new store text with the published text. 'impact' shows what changed after a release. The card shows the numbers, so use your reply to explain them. Read-only. Returns what is on screen, not the data.",
+        "Display one summary card after ASO research. Preserve selected keyword order. Returns the displayed content only. Read-only.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         view: z.enum(["keywords", "listing", "impact"]),

@@ -464,7 +464,7 @@ export function registerInspirationTools(server: McpServer, previewBaseUrl = DEF
     "search_screenshot_inspiration",
     {
       title: "Search Screenshot Inspiration",
-      description: `Searches AppLaunchFlow's curated library of ${INSPIRATION.apps.length} real App Store screenshot sets (${INSPIRATION.apps.reduce((n, a) => n + a.screens.length, 0)} screenshots, ${Object.keys(INSPIRATION.categories).length} categories, editorial design notes) and returns a labeled contact sheet: one image per app with its complete sequence in original store order, read left to right then top to bottom. matchedScreen is a zero-based pointer and never changes the order. Results include images plus category, styles, design note, the closest AppLaunchFlow template and why it matched, followed by three startingTemplates with dashboard previews: AppLaunchFlow templates to begin concepts from and then reshape freely. Write the query in English: common purpose and design terms map to offline image and text embeddings. reviewedDeviceExamples identifies specific zero-based screens with handheld, 3d perspective or tilted devices. Other style tags describe the whole app. Broad searches mix domain matches, visual analogies and a divergent idea. For a specific reference use similarTo. Use before designing new screenshots; open a full sequence with the inspiration detail tool. Read-only; needs no project.`,
+      description: "Search curated App Store screenshots by query, category, preferences or similar app. Returns a labeled contact sheet with app IDs and zero-based screen indices. Read-only, no project needed.",
       inputSchema: searchSchema,
     },
     async (args, context) => {

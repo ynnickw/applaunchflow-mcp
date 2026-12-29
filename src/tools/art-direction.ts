@@ -266,7 +266,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
     {
       title: "Review Screenshot Design",
       description:
-        "Critiques a saved screenshot set or an unsaved concept against art-direction rules: repeated compositions across the opening three screens, all-flat openings, wordy, small or low-contrast headlines, duplicate captures, busy or repeated artwork, off-brand and misused status colors, missing assets, broken anchors, clipped or oversized magnifiers, extra rotation, rotated artwork edges, configuration conflicts and low-resolution captures. Returns findings with fixes, a per-screen composition summary and a visual checklist to apply to the preview. Includes a server-rendered JPEG by default. Set visual:false to perform layout checks without rendering. Visual judgment requires inspecting the returned pixels.",
+        "Review a saved set or draft for repetition, readability, contrast and device framing. Inspect the returned pixels for visual quality. Set visual=false for diagnostics only.",
       inputSchema: reviewSchema,
     },
     async (args) => {
