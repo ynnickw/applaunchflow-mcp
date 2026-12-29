@@ -12,7 +12,11 @@ const PUBLIC_STORE_ICON_CDN_DOMAINS = [
   "https://play-lh.googleusercontent.com",
 ];
 
-export function widgetResourceMetadata(origin: string, description: string) {
+export function widgetResourceMetadata(
+  origin: string,
+  description: string,
+  assetOrigin?: string,
+) {
   const resourceDomains = [
     origin,
     // EXTERNAL(mcp-apps-chatgpt): Both MCP Apps and ChatGPT CSP require an exact Storage origin with no wildcard.
@@ -27,7 +31,12 @@ export function widgetResourceMetadata(origin: string, description: string) {
   return {
     ui: {
       prefersBorder: true,
-      csp: { resourceDomains, connectDomains: resourceDomains },
+      csp: {
+        resourceDomains: assetOrigin
+          ? [...resourceDomains, assetOrigin]
+          : resourceDomains,
+        connectDomains: resourceDomains,
+      },
     },
     "openai/widgetDescription": description,
     "openai/widgetDomain": MCP_WIDGET_DOMAIN,
