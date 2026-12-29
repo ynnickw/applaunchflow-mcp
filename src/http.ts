@@ -349,6 +349,7 @@ async function handleMcp(
   response: ServerResponse,
   refreshCatalog: ReturnType<typeof createCatalogRefresh>,
   mcpHandler: McpHttpHandler,
+  isCompact: boolean,
 ) {
   response.setHeader("Cache-Control", "private, no-store");
   response.setHeader("X-AppLaunchFlow-MCP-Version", SERVICE_VERSION);
@@ -465,10 +466,6 @@ async function handleMcp(
     return;
   }
 
-  const isCompact =
-    new URL(request.url ?? "/mcp", "https://localhost").searchParams.get(
-      "profile",
-    ) === "compact";
   let notifyCatalogChange = false;
   const abortController = new AbortController();
   const onClose = () => {
@@ -673,7 +670,8 @@ export function createHttpServer() {
     if (
       request.method === "GET" &&
       (url.pathname === "/.well-known/oauth-protected-resource" ||
-        url.pathname === "/.well-known/oauth-protected-resource/mcp")
+        url.pathname === "/.well-known/oauth-protected-resource/mcp" ||
+        url.pathname === "/.well-known/oauth-protected-resource/mcp/compact")
     ) {
       json(response, 200, {
         resource: resourceIdentifier(request),
@@ -685,8 +683,10 @@ export function createHttpServer() {
       return;
     }
 
-    if (url.pathname === "/mcp") {
-      await handleMcp(request, response, refreshCatalog, mcpHandler);
+    if (url.pathname === "/mcp" || url.pathname === "/mcp/compact") {
+      const isCompact =
+        url.pathname === "/mcp/compact" || url.searchParams.get("profile") === "compact";
+      await handleMcp(request, response, refreshCatalog, mcpHandler, isCompact);
       return;
     }
 

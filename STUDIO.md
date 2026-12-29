@@ -32,7 +32,7 @@ For a read-only connection use `list_variants`, `get_layout` and `preview_screen
 
 ## Compact catalog
 
-Use `https://mcp.applaunchflow.com/mcp?profile=compact` to opt into grouped actions. The regular endpoint keeps the existing tool names and widget bindings. For example, call `asset_catalog` with `action` set to `list_source_screenshots` and `input` containing the project ID. Set `describe` to true to inspect the original schema without executing. Grouped calls retain original argument validation and permission checks. Use the regular endpoint for interactive widget workflows.
+Use `https://mcp.applaunchflow.com/mcp/compact` to opt into grouped actions. The original `/mcp?profile=compact` URL remains supported. The regular endpoint keeps the existing tool names and widget bindings. For example, call `asset_catalog` with `action` set to `list_source_screenshots` and `input` containing the project ID. Set `describe` to true to inspect the original schema without executing. Grouped calls retain original argument validation and permission checks. Use the regular endpoint for interactive widget workflows.
 
 Legacy hosted screenshot drafts also use the private revision store. Local legacy drafts last up to 30 minutes on their worker. Draft comparisons use server previews when no local preview worker is configured.
 
