@@ -1,6 +1,11 @@
 import { ResourceTemplate, type McpServer } from "@modelcontextprotocol/server";
 import type { AppLaunchFlowClient } from "../client/api.js";
-import { upstreamSignal } from "../request-context.js";
+import {
+  externalWidget,
+  pinnedWidget,
+  rebaseInlineCssAssetUrls,
+} from "./widget-assets.js";
+import { currentHostedDispatch, upstreamSignal } from "../request-context.js";
 
 import { loadPickerBundle, type PickerName } from "./picker-bundle.js";
 import {
@@ -21,7 +26,12 @@ export function clearPickerResourceCache(): void {
   composedHtmlCache.clear();
 }
 
-function setBoundedCache<T>(map: Map<string, T>, key: string, value: T, max: number): void {
+function setBoundedCache<T>(
+  map: Map<string, T>,
+  key: string,
+  value: T,
+  max: number,
+): void {
   if (map.has(key)) map.delete(key);
   while (map.size >= max) {
     const oldest = map.keys().next().value;
@@ -29,16 +39,6 @@ function setBoundedCache<T>(map: Map<string, T>, key: string, value: T, max: num
     map.delete(oldest);
   }
   map.set(key, value);
-}
-
-function rebaseInlineCssAssetUrls(css: string, origin: string): string {
-  return css.replace(
-    /url\(\s*(["']?)(\.\.?\/[^"'()]+)\1\s*\)/g,
-    (_match, quote: string, relativePath: string) => {
-      const absoluteUrl = new URL(relativePath, `${origin}/mcp-assets/`).href;
-      return `url(${quote}${absoluteUrl}${quote})`;
-    },
-  );
 }
 
 async function fetchPublicAsset(
@@ -152,10 +152,33 @@ export function registerPickerResource(
 ) {
   const origin = new URL(client.credentials.baseUrl).origin;
   const readResource = async (uri: URL) => {
+    const external = currentHostedDispatch()?.claude;
+    let paths: { scriptPath: string; stylePath: string | null } | undefined;
     let htmlCacheKey: string;
     let getBundle: () => Promise<{ script: string; style: string }>;
     if (options.bundle) {
       const bundleName = options.bundle;
+      const hosted = await pinnedWidget(
+        origin,
+        options.description,
+        bundleName,
+      );
+      if (hosted) {
+        return {
+          contents: [
+            {
+              uri: uri.href,
+              mimeType: MCP_APP_MIME_TYPE,
+              text: hosted.text,
+              _meta: widgetResourceMetadata(
+                origin,
+                options.description,
+                hosted.assetOrigin,
+              ),
+            },
+          ],
+        };
+      }
       htmlCacheKey = `pinned:${origin}:${bundleName}:${options.description}`;
       getBundle = () => loadPickerBundle(bundleName);
     } else {
@@ -168,7 +191,8 @@ export function registerPickerResource(
         options.assetFilename,
         options.assetPrefix,
       );
-      htmlCacheKey = `remote:${origin}:${scriptPath}:${stylePath ?? ""}:${options.description}`;
+      if (external) paths = { scriptPath, stylePath };
+      htmlCacheKey = `${external ? "external" : "remote"}:${origin}:${scriptPath}:${stylePath ?? ""}:${options.description}`;
       getBundle = async () => {
         const [script, style] = await Promise.all([
           fetchPublicAsset(origin, scriptPath, "javascript"),
@@ -183,7 +207,9 @@ export function registerPickerResource(
     let text = composedHtmlCache.get(htmlCacheKey);
     if (!text) {
       const { script, style } = await getBundle();
-      text = composePickerHtml(origin, options.description, script, style);
+      text = paths
+        ? externalWidget(origin, options.description, script, style, paths)
+        : composePickerHtml(origin, options.description, script, style);
       setBoundedCache(
         composedHtmlCache,
         htmlCacheKey,

@@ -5,6 +5,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import { serveWidgetAsset } from "./ui/widget-assets.js";
 import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -545,6 +546,9 @@ async function handleMcp(
           token,
           notifyCatalogChange,
           reader: !auth.scopes.includes("projects:write"),
+          widgetOrigin: process.env.APPLAUNCHFLOW_MCP_PUBLIC_URL
+            ? new URL(publicBaseUrl()).origin
+            : "https://mcp.applaunchflow.com",
           claude: auth.clientId.startsWith("https://claude.ai/") ||
             /claude|anthropic/i.test(request.headers["user-agent"] ?? ""),
           onError: (error) => {
@@ -635,6 +639,10 @@ export function createHttpServer() {
     } catch {
       json(response, 400, { error: "Bad request" });
       return;
+    }
+
+    if (request.method === "GET" && url.pathname.startsWith("/widget-assets/")) {
+      if (await serveWidgetAsset(url.pathname, new URL(dashboardBaseUrl()).origin, response)) return;
     }
 
     if (request.method === "GET" && url.pathname === "/healthz") {
