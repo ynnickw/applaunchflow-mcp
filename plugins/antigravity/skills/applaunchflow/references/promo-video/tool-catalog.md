@@ -513,6 +513,7 @@ Input schema:
       "format": "uuid"
     },
     "targetLanguages": {
+      "description": "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino.",
       "minItems": 1,
       "maxItems": 51,
       "type": "array",
@@ -571,8 +572,7 @@ Input schema:
           "te",
           "ur"
         ]
-      },
-      "description": "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino."
+      }
     }
   },
   "required": [

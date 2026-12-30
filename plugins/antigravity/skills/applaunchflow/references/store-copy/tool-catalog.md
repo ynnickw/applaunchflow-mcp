@@ -92,7 +92,7 @@ Input schema:
       }
     },
     "competitorStoreProvider": {
-      "description": "Store of competitorAppIds. Defaults to targetStore, then app_store.",
+      "description": "Override the competitor store. Numeric Apple IDs stay on the App Store when targeting Google Play.",
       "type": "string",
       "enum": [
         "app_store",

@@ -998,7 +998,7 @@ test("store listing generation preserves the brief, language and competitor stor
             targetLanguage,
             creativeBrief: "  Emphasize privacy  ",
             targetStore: "google_play",
-            competitorAppIds: ["com.example.trains"],
+            competitorAppIds: ["com.example.trains", "123456789"],
           },
         });
       assert.equal((await generate("invalid language")).isError, true);
@@ -1012,6 +1012,7 @@ test("store listing generation preserves the brief, language and competitor stor
         competitorStoreProvider: "google_play",
         competitorTargets: [
           { appId: "com.example.trains", storeProvider: "google_play" },
+          { appId: "123456789", storeProvider: "app_store" },
         ],
       });
     },

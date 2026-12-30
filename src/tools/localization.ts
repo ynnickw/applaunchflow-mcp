@@ -6,8 +6,16 @@ import { SUPPORTED_LANGUAGE_CODES } from "../contracts/languages.js";
 import { translationTargetsSchema } from "../contracts/index.js";
 
 export { SUPPORTED_LANGUAGE_CODES };
-export const translationTargets = translationTargetsSchema(
+const translationTargets = translationTargetsSchema(
   SUPPORTED_LANGUAGE_CODES,
+);
+
+export const trimmedTranslationTargets = z.preprocess(
+  (values) =>
+    Array.isArray(values)
+      ? values.map((code) => (typeof code === "string" ? code.trim() : code))
+      : values,
+  translationTargets,
 );
 
 export function registerLocalizationTools(

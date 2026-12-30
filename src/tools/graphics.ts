@@ -17,7 +17,7 @@ import {
 } from "./review-snapshot.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { ToolInputError } from "../telemetry.js";
-import { translationTargets } from "./localization.js";
+import { trimmedTranslationTargets } from "./localization.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { listPublicTemplateIds } from "../catalog.js";
@@ -781,7 +781,7 @@ export function registerGraphicsTools(
           .describe(
             "Variant to translate. Defaults to the active graphics variant.",
           ),
-        targetLanguages: translationTargets.describe(
+        targetLanguages: trimmedTranslationTargets.describe(
           "Unique target languages.",
         ),
       }),

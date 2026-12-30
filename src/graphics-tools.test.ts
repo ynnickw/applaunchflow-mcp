@@ -338,9 +338,11 @@ test("visual translation uses the full dashboard language catalog for social gra
             arguments: { ...target, targetLanguages },
           });
         const count = calls.length;
-        for (const invalid of [["de", "de"], ["zz"], []])
+        for (const invalid of [["de", "de"], ["de", " de "], ["zz"], []])
           assert.equal((await translate(invalid)).isError, true);
         assert.equal(calls.length, count);
+        assert.notEqual((await translate([" de ", "pt-BR "])).isError, true);
+        assert.deepEqual(calls.at(-1)?.body.targetLanguages, ["de", "pt-BR"]);
         assert.notEqual(
           (await translate(SUPPORTED_LANGUAGE_CODES)).isError,
           true,

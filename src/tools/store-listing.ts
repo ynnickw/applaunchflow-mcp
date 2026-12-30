@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
 import { ToolInputError } from "../telemetry.js";
 import { fail, ok, startProgressHeartbeat } from "./utils.js";
+import { parseAppStoreId } from "./projects.js";
 import { variantEditorUrl } from "./variants.js";
 
 const LIMITS = {
@@ -208,7 +209,7 @@ export function registerStoreListingTools(
         competitorStoreProvider: z
           .enum(["app_store", "google_play"])
           .optional()
-          .describe("Store of competitorAppIds. Defaults to targetStore, then app_store."),
+          .describe("Override the competitor store. Numeric Apple IDs stay on the App Store when targeting Google Play."),
         replaceVariantId: z
           .string()
           .uuid()
@@ -242,7 +243,10 @@ export function registerStoreListingTools(
             ? {
                 competitorTargets: competitorAppIds.map((appId) => ({
                   appId,
-                  storeProvider: provider,
+                  storeProvider:
+                    !competitorStoreProvider && parseAppStoreId(appId)
+                      ? "app_store"
+                      : provider,
                 })),
               }
             : {}),

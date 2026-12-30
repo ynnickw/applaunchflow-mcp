@@ -3,7 +3,7 @@ import { promoSelectionFields, validatePromoSelection, PROMO_VIDEO_CANDIDATE_COU
 import { McpServer } from "@modelcontextprotocol/server";
 import { randomUUID } from "node:crypto";
 import { ToolInputError } from "../telemetry.js";
-import { translationTargets } from "./localization.js";
+import { trimmedTranslationTargets } from "./localization.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import {
@@ -458,7 +458,7 @@ export function registerPromoVideoTools(
           .uuid()
           .optional()
           .describe("Promo-video variant; defaults to the active one."),
-        targetLanguages: translationTargets
+        targetLanguages: trimmedTranslationTargets
           .describe(
             "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino.",
           ),

@@ -794,6 +794,7 @@ Input schema:
       "format": "uuid"
     },
     "targetLanguages": {
+      "description": "Unique target languages.",
       "minItems": 1,
       "maxItems": 51,
       "type": "array",
@@ -852,8 +853,7 @@ Input schema:
           "te",
           "ur"
         ]
-      },
-      "description": "Unique target languages."
+      }
     },
     "projectId": {
       "description": "Project UUID.",
