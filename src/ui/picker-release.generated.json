@@ -3,16 +3,16 @@
   "contractsSha256": "fe35316e42d889f8bcd32d58599753be7400307c2cee433ca544bdacd44c7aab",
   "pickers": {
     "asset-list": {
-      "digest": "e0777c15ce8aa0d9b8f5dac9ee50605ca1c8b744e9264100ec1965f5727969f0",
-      "filename": "picker-release-e0777c15ce8aa0d9b8f5dac9ee50605ca1c8b744e9264100ec1965f5727969f0.json.gz",
-      "bytes": 956536,
-      "compressedBytes": 205438
+      "digest": "affdd068c95800f72dd975ce24658329fbdcd37585442aaa8038d171c7e2b303",
+      "filename": "picker-release-affdd068c95800f72dd975ce24658329fbdcd37585442aaa8038d171c7e2b303.json.gz",
+      "bytes": 959304,
+      "compressedBytes": 206275
     },
     "project-list": {
-      "digest": "0f6f47488eed8fe85c5c74f09882078061f0795df83bad6002cf97e6c3b8d96d",
-      "filename": "picker-release-0f6f47488eed8fe85c5c74f09882078061f0795df83bad6002cf97e6c3b8d96d.json.gz",
-      "bytes": 913490,
-      "compressedBytes": 193802
+      "digest": "6ac04142f72e4232e829819e60cf52f0d520aadcedbbb9334d26786daf574108",
+      "filename": "picker-release-6ac04142f72e4232e829819e60cf52f0d520aadcedbbb9334d26786daf574108.json.gz",
+      "bytes": 916278,
+      "compressedBytes": 194656
     }
   }
 }

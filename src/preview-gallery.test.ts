@@ -147,3 +147,16 @@ test("private links stay private and nonvisual operations return no gallery", ()
   const edit = { structuredContent: { data: { revision: 3 } } };
   assert.equal(galleryResult("edit_design", edit, {preview:"none"}), edit);
 });
+
+test("a missing project shows account guidance in the gallery and the host fallback", () => {
+  const result = galleryResult("preview_screenshot_set", {
+    isError: true,
+    content: [{type:"text", text:"private server details"}],
+    structuredContent: {success:false,error:{status:404, code:"not_found",message:"Project not found."}},
+  }, {projectId:"private"}) as any;
+  for (const gallery of [result._meta.previewGallery, result.structuredContent.previewManifest]) {
+    assert.match(gallery.rows[0].notice, /connected AppLaunchFlow account/);
+    assert.equal(gallery.saved, undefined);
+    assert.doesNotMatch(JSON.stringify(gallery),/private server details/);
+  }
+});

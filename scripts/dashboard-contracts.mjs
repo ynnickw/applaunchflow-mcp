@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 
 const contracts = {
   "index.ts": "packages/mcp-contracts/src/index.ts",
+  "mcpWidgetError.ts": "src/shared/lib/mcpWidgetError.ts",
   "languages.ts": "src/shared/config/languages.ts",
   "promoMotionIds.ts": "src/features/promovideo/lib/remotion/motion3d/promoMotionIds.ts",
   "screenshotArtworkFlow.ts": "src/shared/lib/screenshotArtworkFlow.ts",

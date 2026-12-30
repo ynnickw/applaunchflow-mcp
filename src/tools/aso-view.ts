@@ -16,7 +16,7 @@ import { readUntilRanked } from "./intelligence-reads.js";
 import { fail, ok } from "./utils.js";
 
 const uri = versionWidgetResourceUri(
-  "ui://applaunchflow/intelligence-view-v1.html",
+  "ui://applaunchflow/intelligence-view-v2.html",
 );
 
 type StoreProvider = "app_store" | "google_play";
