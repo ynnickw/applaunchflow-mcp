@@ -122,7 +122,7 @@ Input schema:
 
 ## prepare_screenshot_styles
 
-Default for new store screenshots, including delegated choices. Personalize all dashboard templates from real captures. Returns cached V1/V2 gallery, no saved variant.
+Default for new store screenshots, including delegated choices. Personalizes all templates and reuses or generates a project illustration pack within plan limits. Returns a V1/V2 gallery without saving a variant.
 
 Input schema:
 

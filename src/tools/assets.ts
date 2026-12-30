@@ -218,7 +218,7 @@ async function expandPathSource(sourcePath: string) {
   return images;
 }
 
-async function resolveUploadPayload(
+export async function resolveUploadPayload(
   source: z.infer<typeof uploadSourceSchema>,
 ) {
   if (source.path) {

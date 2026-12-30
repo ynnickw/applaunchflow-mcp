@@ -305,6 +305,8 @@ platform or reverse proxy.
 
 Screenshot and social-graphics styles are prepared once for the selected app screenshots, then the chosen style is applied from cache. This lets users compare styles without paying for another AI call when they choose one.
 
+Screenshot preparation reuses the project's saved illustrations. If the pack is missing, it can use one illustration generation from the plan to create a matching set of four from the selected screens and app details, even for a cached catalog. If generation is unavailable, the templates keep their built-in artwork. Opening a gallery, previewing, applying a style and reading `get_project_artwork` never start illustration generation.
+
 For App Store screenshots:
 
 1. `list_source_screenshots`

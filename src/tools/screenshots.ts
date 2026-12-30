@@ -9,6 +9,7 @@ import { fail, ok, startProgressHeartbeat } from "./utils.js";
 import { upstreamSignal } from "../request-context.js";
 import { registerScreenshotComposition } from "./screenshot-composition.js";
 import { registerScreenshotExtraTools } from "./screenshot-extras.js";
+import { prepareTemplateArtwork } from "./template-artwork.js";
 import { registerStockPhotoTools } from "./stock-photos.js";
 
 export function registerScreenshotTools(
@@ -23,7 +24,7 @@ export function registerScreenshotTools(
     {
       title: "Prepare Personalized Screenshot Styles",
       description:
-        "Default for new store screenshots, including delegated choices. Personalize all dashboard templates from real captures. Returns cached V1/V2 gallery, no saved variant.",
+        "Default for new store screenshots, including delegated choices. Personalizes all templates and reuses or generates a project illustration pack within plan limits. Returns a V1/V2 gallery without saving a variant.",
       inputSchema: z.object({
         generationId: z.string().uuid().describe("Project/generation UUID."),
         selectedScreenshotPaths: z
@@ -50,7 +51,7 @@ export function registerScreenshotTools(
     ) => {
       const stopHeartbeat = startProgressHeartbeat(
         ctx,
-        "Preparing personalized screenshot styles for every template…",
+        "Preparing personalized screenshot styles and illustrations…",
       );
       try {
         const result = await client.generateLayouts({
@@ -65,6 +66,11 @@ export function registerScreenshotTools(
             "The screenshot catalog response did not include a cache key and templates",
           );
         }
+        const artwork = await prepareTemplateArtwork(
+          client,
+          generationId,
+          selectedScreenshotPaths,
+        );
         const galleryUrl = buildTemplateGalleryUrl(client.credentials.baseUrl, {
           deviceType,
           templateIds,
@@ -79,6 +85,7 @@ export function registerScreenshotTools(
             deviceType,
             templateIds,
             galleryUrl,
+            artwork,
             displayTool: "browse_templates",
             next: "Call browse_templates with this generationId, catalogKey and deviceType for the personalized picker and ordered choices. Without widgets, share galleryUrl. If asked to choose, preview a matching cached style. Do not recreate the design from sample copy.",
             cacheHit: result.cacheHit === true,
