@@ -273,7 +273,9 @@ function savedControls(controls: HTMLElement, saved: Envelope) {
         el(
           "small",
           root.querySelector("section")!,
-          "Unavailable. Showing the previous design.",
+          next?.rows[0]?.notice
+            ? next.rows[0].notice + " Showing the previous design."
+            : "Unavailable. Showing the previous design.",
         );
       }
     });

@@ -1,3 +1,4 @@
+import { widgetErrorMessage } from "../contracts/mcpWidgetError.js";
 import { galleryBundle } from "./gallery-bundle.js";
 import { pinnedWidget } from "./widget-assets.js";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -10,7 +11,7 @@ import {
 } from "./widget-metadata.js";
 
 export const GALLERY_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/preview-gallery-v3.html",
+  "ui://applaunchflow/preview-gallery-v4.html",
 );
 export const galleryToolMeta = pickerToolMeta(GALLERY_URI);
 export const galleryTools = new Set([
@@ -38,14 +39,21 @@ export function galleryResult(
   if (!previewResults.has(name) || !result || typeof result !== "object")
     return result;
   const r = result as RecordValue;
+  const failure = widgetErrorMessage(
+    r,
+    name === "edit_design" ? "write" : "read",
+  );
   const data = r.structuredContent?.data ?? {};
-  const images: string[] = (r.content ?? [])
+  const failed = r.isError || r.structuredContent?.success === false;
+  const images: string[] = (failed ? [] : (r.content ?? []))
     .filter(
       (c: RecordValue) => c.type === "image" && c.mimeType === "image/jpeg",
     )
     .map((c: RecordValue) => c.data);
   const legacy = r._meta?.comparisonRows;
-  const source: RecordValue[] = data.items ?? legacy ?? [data];
+  const source: RecordValue[] = failed
+    ? [{}]
+    : (data.items ?? legacy ?? [data]);
   const sameSession =
     source.length > 1 &&
     source.every(
@@ -70,7 +78,7 @@ export function galleryResult(
     const revision = item.revision ?? args.draft?.revision;
     const state = image
       ? "ready"
-      : r.isError
+      : failed
         ? "failed"
         : typeof item.preview === "string"
           ? "unavailable"
@@ -98,8 +106,9 @@ export function galleryResult(
                   : args.previewId
                     ? "Preview"
                     : "Saved design";
-    const note =
-      typeof item.preview === "string"
+    const note = failure
+      ? undefined
+      : typeof item.preview === "string"
         ? item.preview
         : (item.next ??
           (r.isError
@@ -107,9 +116,11 @@ export function galleryResult(
             : undefined));
     return {
       label,
-      ...(name === "preview_layout" && data.previewUrl
-        ? { notice: "Private preview link ready" }
-        : {}),
+      ...(failure
+        ? { notice: failure }
+        : name === "preview_layout" && data.previewUrl
+          ? { notice: "Private preview link ready" }
+          : {}),
       revision,
       screens,
       state,
@@ -139,7 +150,7 @@ export function galleryResult(
     !args.draft &&
     !args.layout &&
     !args.previewId &&
-    !r.isError
+    !failed
       ? {
           projectId,
           variantId,
@@ -193,6 +204,14 @@ export function registerGallery(server: McpServer, baseUrl: string) {
   for (const [name, uri] of [
     ["preview-gallery", GALLERY_URI],
     ["preview-gallery-previous-uri", previousWidgetResourceUri(GALLERY_URI)!],
+    [
+      "preview-gallery-v3",
+      versionWidgetResourceUri("ui://applaunchflow/preview-gallery-v3.html"),
+    ],
+    [
+      "preview-gallery-v3-previous-uri",
+      "ui://applaunchflow/preview-gallery-v3.html",
+    ],
     [
       "preview-gallery-v2",
       versionWidgetResourceUri("ui://applaunchflow/preview-gallery-v2.html"),

@@ -87,7 +87,7 @@ test("Claude widget pages use integrity-checked public files without changing ot
   const widgets = (await claude.listResources()).resources.filter((r) =>
     r.uri.startsWith("ui://"),
   );
-  assert.equal(widgets.length, 21);
+  assert.equal(widgets.length, 23);
   let total = 0;
   for (const { uri } of widgets) {
     const [page] = (await claude.readResource({ uri })).contents;
