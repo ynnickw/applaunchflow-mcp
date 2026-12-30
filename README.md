@@ -334,7 +334,7 @@ retry. Grant issuance does not transfer files. Stdio can use local paths directl
 For social graphics:
 
 1. `list_source_screenshots`
-2. `prepare_social_graphics_styles` with 3-7 ordered paths
+2. `prepare_social_graphics_styles` with 1–10 ordered paths and the campaign goal and brief when supplied
 3. `browse_social_templates` with the returned generationId/catalogKey and primaryFormat as format displays the cached picker. The user chooses a template and palette there;
    the choice creates a variant with every format and opens the graphics editor.
 
@@ -703,7 +703,7 @@ Prepare/browse/apply styles, then read with `get_graphics_format` and save the
 complete edited layout with `save_graphics_format`, passing the fresh read receipt.
 Text, images, logos, device frames, backgrounds and positions remain editable;
 the save returns the existing result-preview widget. Other formats are preserved.
-Header preparation accepts 1–7 screenshots; other formats require 3–7.
+All formats accept 1–10 unique screenshots. With a campaign brief, review the returned copy options and pass the chosen `copyAngle` when applying a style in chat.
 These tools edit designs inside AppLaunchFlow, not published App Store listings.
 
 ## Support

@@ -63,6 +63,16 @@ Input schema:
       "type": "string",
       "format": "uuid"
     },
+    "creativeBrief": {
+      "description": "Focus for the new store listing.",
+      "type": "string",
+      "maxLength": 500
+    },
+    "targetLanguage": {
+      "description": "Language for the new draft, e.g. de or pt-BR.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$"
+    },
     "targetStore": {
       "description": "Choose Google Play for an 80-character short description on a shared project.",
       "type": "string",
@@ -82,7 +92,7 @@ Input schema:
       }
     },
     "competitorStoreProvider": {
-      "description": "Store of competitorAppIds. Defaults to app_store.",
+      "description": "Store of competitorAppIds. Defaults to targetStore, then app_store.",
       "type": "string",
       "enum": [
         "app_store",

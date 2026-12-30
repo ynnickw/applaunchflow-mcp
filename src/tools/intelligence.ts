@@ -1,3 +1,4 @@
+import { creativeBriefSchema, keywordExclusionsSchema } from "../contracts/index.js";
 import {
   defaultLangForCountry,
   marketLanguage,
@@ -732,10 +733,8 @@ export function registerIntelligenceTools(
           .describe(
             "Required for relevance (max 200), mode 'scores' (max 20) and 'translate' (max 50).",
           ),
-        excludeKeywords: z
-          .array(z.string().min(1).max(100))
-          .max(400)
-          .optional()
+        creativeBrief: creativeBriefSchema.optional().describe("For mode 'suggest': what to focus keyword research on."),
+        excludeKeywords: keywordExclusionsSchema.optional()
           .describe("For mode 'suggest': additional keywords to exclude."),
         focus: z
           .string()
@@ -914,6 +913,7 @@ export function registerIntelligenceTools(
                 storeProvider: args.storeProvider,
                 country: args.country?.toLowerCase(),
                 lang: args.lang,
+                creativeBrief: args.creativeBrief,
                 excludeKeywords: args.excludeKeywords,
               }),
               args,

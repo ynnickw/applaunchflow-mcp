@@ -982,3 +982,64 @@ test("translate_store_listing names failed languages and why a later batch stopp
     },
   );
 });
+
+test("store listing generation preserves the brief, language and competitor store", async () => {
+  await withDashboard(
+    ({ path }) =>
+      path === "/api/v1/aso/copy"
+        ? { body: { variantId: VARIANT } }
+        : undefined,
+    async (client, calls) => {
+      const generate = (targetLanguage: string) =>
+        client.callTool({
+          name: "generate_store_listing",
+          arguments: {
+            projectId: PROJECT,
+            targetLanguage,
+            creativeBrief: "  Emphasize privacy  ",
+            targetStore: "google_play",
+            competitorAppIds: ["com.example.trains"],
+          },
+        });
+      assert.equal((await generate("invalid language")).isError, true);
+      assert.equal(calls.length, 0);
+      assert.equal(data(await generate("pt-BR")).variantId, VARIANT);
+      assert.deepEqual(calls[0].body, {
+        generationId: PROJECT,
+        creativeBrief: "Emphasize privacy",
+        targetLanguage: "pt-BR",
+        targetStore: "google_play",
+        competitorStoreProvider: "google_play",
+        competitorTargets: [
+          { appId: "com.example.trains", storeProvider: "google_play" },
+        ],
+      });
+    },
+  );
+});
+
+test("promo video rejects invalid selections before starting generation", async () => {
+  await withDashboard(
+    () => undefined,
+    async (client, calls) => {
+      for (const input of [
+        { selectedScreenshotIndices: [50] },
+        { selectedScreenshotIndices: [1, 1] },
+        { selectedScreenshotPaths: ["mobile/a.png", "mobile/a.png"] },
+        { selectedScreenshotPaths: ["../a.png"] },
+        {
+          selectedScreenshotPaths: ["mobile/a.png"],
+          selectedScreenshotIndices: [1],
+        },
+        { message: "x".repeat(4001) },
+      ]) {
+        const result = await client.callTool({
+          name: "generate_promo_video",
+          arguments: { projectId: PROJECT, ...input },
+        });
+        assert.equal(result.isError, true);
+      }
+      assert.equal(calls.length, 0);
+    },
+  );
+});

@@ -78,6 +78,7 @@ test("hosted capture, private PUT, dashboard order, selected preview and editabl
       case "/api/v1/screenshots/generate":
         if (
           !body.previewAllTemplates ||
+          body.creativeBrief !== "Show offline maps" ||
           body.generationId !== projectId ||
           JSON.stringify(body.selectedScreenshotPaths) !==
             JSON.stringify([...stored.keys()])
@@ -196,6 +197,7 @@ test("hosted capture, private PUT, dashboard order, selected preview and editabl
         listed.screenshots.some((s: { path: string }) => s.path === path),
       );
     const prepared = await call("prepare_screenshot_styles", {
+      creativeBrief: " Show offline maps ",
       generationId: projectId,
       selectedScreenshotPaths: paths,
     });

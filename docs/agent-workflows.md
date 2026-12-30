@@ -15,20 +15,24 @@ This review covers the public MCP and skill against the dashboard’s project hu
 | --- | --- | --- |
 | Projects and variants | Inspect brief, fonts, linked apps, role, source counts, missing content and active variants. Manage labels and variants across all six types. | Project settings, store linking, collaborators and permissions stay in the hub. |
 | Assets and brand | Discover assets across paginated folders. Inspect fonts, illustrations, stock photos, recordings and locale assignments. Upload, move or replace within scope. | Shared paths may affect multiple designs. A project-wide list of affected references before replacement would improve safety. |
-| Screenshots | Read translations and exact layouts. Use the dashboard composition API, scoped transforms, format overrides and server previews. | No dashboard undo history. For visual review request a temporary snapshot with `review:true` on `preview_layout` and inspect the PNG returned by `view_review_snapshot`. |
-| Social graphics | Inspect saved and derived formats, edit one format or sync selected targets, translate and verify the result. | Request `review:true` on `get_graphics_format` for an exact saved or derived format. Unsaved multi-format comparison remains unavailable. |
-| Promo video and device demos | Resume generation jobs, inspect configs, propose motion, inspect frame strips, save and export. | Still frames cannot verify playback timing and sound. Use editor playback. |
-| Store listing | Inspect and patch fields and existing translations. Generate or translate only when requested. | Store publication and submission status require the hub. |
-| Keywords and competitors | Read linked apps, markets, tracking rows, suggestions, competitors and history. Verify changes by store and country. | Account setup, alerts and advanced analysis remain separate. Beta Intelligence is excluded. |
+| Screenshots | Prepare 3–10 ordered sources with the creative brief. Use the shared artwork workflow and show the gallery before applying a choice. | The dashboard owns undo history. Inspect both sides of shared edges in the preview. |
+| Social graphics | Prepare 1–10 sources for any format. Include the campaign when supplied. For a chat choice, apply the selected copy angle from the prepared catalog. | Picker confirmation saves a variant. Do not apply it again. |
+| Promo video and device demos | Use the dashboard candidate count and motion presets. Review a concept before saving. Device demos accept recordings and screenshots together. | Check playback and sound in the editor. |
+| Store listing | Pass the requested brief, language and store to listing generation. Inspect the saved draft before making edits. | Publishing requires separate authorization and confirmation. |
+| Keywords and competitors | Use Intelligence to research keywords, compare competitors, review listing plans and monitor releases. Pass creativeBrief to research_keywords in suggest mode. | Account linking and performance imports stay in the dashboard. |
 | Websites | Inspect options and assets, generate a variant, edit and translate the reviewed draft, then check the proposed slug and replacement. Read site analytics and project waitlist totals. | Owner consent is required for preview links, publishing, domains and contact records. DNS records are updated at the registrar. |
 | Icons | Inspect and manage icon variants through the same variant API. | Icon Composer owns artwork editing. No public icon document edit contract was found. |
-| Localization | Inspect the relevant feature and language before translating. Verify the target after changes. | No single cross-editor locale coverage report. Re-running translation may overwrite local edits. |
+| Localization | Screenshots, social graphics and promo video use the dashboard language catalog. Website and store listing translations have separate locale rules. | Check translation allowance and existing edits before overwriting. |
 | Exports | Check eligibility. List, inspect or cancel queued screenshot API jobs. Poll video exports. Link to dashboard Export when allowance is insufficient. | Dashboard export history and a unified cross-editor job list are separate. |
-| Other hub actions | Use project-specific handoff links for connections, publishing, product pages, A/B tests, reviews, API keys and billing. | These actions were left in the dashboard. No account, store or production changes were made. |
+| Other hub actions | Use inspect_store, prepare_store_change and apply_store_change for supported store operations. Review the exact proposed change before asking for confirmation. | Connect store accounts in the dashboard. Keep API keys and billing there. |
+
+## Shared inputs
+
+The dashboard owns the generation and translation rules in `packages/mcp-contracts/src/index.ts`. The sync script also copies the dashboard language list, screenshot limits, illustration workflow and motion presets. Update the dashboard source first, then run the MCP sync and review the generated catalogs. Keep store authorization, plan checks, rendering and persistence in the existing handlers.
 
 ## Verification and maintenance
 
-- Compare the registered tool list with `get_capabilities` and the host. Check that the two app-only actions remain private. Both bundled skill catalogs must cover every model-facing tool.
+- Compare the registered tool list with `get_capabilities` and the host. Check that app-only actions stay private. Both bundled skill catalogs must cover every model-facing tool.
 - Run `npm test`, `npm run check:editor-reference`, `npm run check:claude-catalogs` and `npm run sync:dashboard -- ../applaunchflow --check` against the matching dashboard checkout.
 - Check the hub model in `src/server/db/hubContent.ts`, `src/server/db/variantSummaries.ts` and `src/features/hub/lib/storeStatus.ts` in the dashboard. Public entry points are registered in `src/app/api/v1/registry.ts`. The API has separate job operations in `src/server/public-api/operations.ts`.
 - Local tests use fixture data and mocked dashboard responses. They do not prove that live edits, publication, export delivery or widget image handoff work in a particular client.

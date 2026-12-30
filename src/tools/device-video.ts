@@ -1,3 +1,6 @@
+import { PROMO_MOTION_IDS } from "../contracts/promoMotionIds.js";
+import { projectPath } from "./video-inputs.js";
+import { DEVICE_ONLY_MAX_SCREENS as MAX_SCREENS } from "../contracts/index.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -6,20 +9,7 @@ import { assetSummary } from "./asset-summary.js";
 import { PROMO_EXPORT_SIZES } from "./promovideo.js";
 import { fail, ok } from "./utils.js";
 
-const MAX_SCREENS = 10;
 const projectId = z.string().uuid().describe("Project / generation UUID.");
-const projectPath = z
-  .string()
-  .min(1)
-  .max(512)
-  .refine(
-    (path) =>
-      !/[\\\0]/.test(path) &&
-      path
-        .split("/")
-        .every((segment) => segment && segment !== "." && segment !== ".."),
-    "Use a project-relative storage path.",
-  );
 const deviceModels = {
   "iphone-18-pro-max": "phone",
   "iphone-duo": "phone",
@@ -115,24 +105,7 @@ export function registerDeviceVideoTools(
             .describe(
               "Recordings play before screenshots. Up to ten clips and screenshots combined.",
             ),
-          motion: z
-            .enum([
-              "hero-launch",
-              "pivot-showcase",
-              "slow-rotate",
-              "drifting-tilt",
-              "float",
-              "glide-left",
-              "glide-right",
-              "tilt-in",
-              "duo-unfold",
-              "duo-flip",
-              "duo-half-fold",
-              "duo-fold-shut",
-              "lid-open",
-              "lid-turn",
-              "lid-shut",
-            ])
+          motion: z.enum(PROMO_MOTION_IDS)
             .optional()
             .describe(
               "Preset for every scene. Duo folds and MacBook lid motions work on their matching devices.",

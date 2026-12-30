@@ -1,6 +1,9 @@
+import { projectPath } from "./video-inputs.js";
+import { promoSelectionFields, validatePromoSelection, PROMO_VIDEO_CANDIDATE_COUNT } from "../contracts/index.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { randomUUID } from "node:crypto";
 import { ToolInputError } from "../telemetry.js";
+import { translationTargets } from "./localization.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import {
@@ -127,17 +130,16 @@ export function registerPromoVideoTools(
     );
   }
 
+  const selection = promoSelectionFields(projectPath);
   server.registerTool(
     "generate_promo_video",
     {
       title: "Generate Promo Video",
       description:
-        "Starts or reuses background preparation of three transient promo-video scene/config candidates without displaying a widget. Returns a preparation job or ready candidate key. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.",
+        "Prepares three promo concepts in the background. Returns a job or candidate key. Only an explicit selection saves a variant.",
       inputSchema: z.object({
         projectId: z.string().uuid().describe("Project / generation UUID."),
-        message: z
-          .string()
-          .optional()
+        message: selection.message
           .describe(
             "Optional creative direction applied to all three candidates.",
           ),
@@ -148,34 +150,26 @@ export function registerPromoVideoTools(
           .describe(
             "Existing promo-video variant to replace after the user chooses a candidate. Only pass with explicit user approval.",
           ),
-        selectedScreenshotPaths: z
-          .array(z.string().min(1))
-          .min(1)
-          .max(10)
-          .optional()
+        selectedScreenshotPaths: selection.selectedScreenshotPaths
           .describe(
-            "Optional project-relative screenshot paths (1–10) from list_source_screenshots, in story order. They must match deviceType (phone → mobile/…, tablet → tablet/…, desktop → desktop/…).",
+            "Use list_source_screenshots paths in story order for the selected device (mobile/, tablet/ or desktop/). Omit indices.",
           ),
         deviceType: z
           .enum(["phone", "tablet", "desktop"])
           .optional()
           .describe(
-            "Device the video shows: phone (default; iPhone or Pixel by platform), tablet (iPad Pro, iPad App Store formats) or desktop (MacBook, 16:9). Uses that device's uploaded screenshots.",
+            "Match the uploaded screenshots. Defaults to phone.",
           ),
-        selectedScreenshotIndices: z
-          .array(z.number().int().min(0))
-          .min(1)
-          .max(10)
-          .optional()
+        selectedScreenshotIndices: selection.selectedScreenshotIndices
           .describe(
             "Legacy screenshot positions. Prefer selectedScreenshotPaths.",
           ),
-      }),
+      }).superRefine(validatePromoSelection),
     },
     async (args) => {
       try {
         const result = await client.generatePromoVideo(
-          { ...args, candidateCount: 3 },
+          { ...args, candidateCount: PROMO_VIDEO_CANDIDATE_COUNT },
           randomUUID(),
         );
         if (result?.generationJobId) {
@@ -456,7 +450,7 @@ export function registerPromoVideoTools(
     {
       title: "Translate Promo Video",
       description:
-        "Translates saved promo-video scene text into requested languages. Re-translating an existing language replaces its edited translation. Returns per-language results and available languages; subject to translation allowances.",
+        "Translate saved scene text within plan limits. Repeating a language replaces its edited translation. Returns per-language results.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
         variantId: z
@@ -464,9 +458,7 @@ export function registerPromoVideoTools(
           .uuid()
           .optional()
           .describe("Promo-video variant; defaults to the active one."),
-        targetLanguages: z
-          .array(z.string().trim().min(2).max(16))
-          .min(1)
+        targetLanguages: translationTargets
           .describe(
             "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino.",
           ),

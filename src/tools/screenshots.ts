@@ -1,3 +1,4 @@
+import { creativeBriefSchema, screenshotSelectionSchema } from "../contracts/index.js";
 import { MAX_SCREENSHOT_SELECTION, MIN_SCREENSHOT_SELECTION } from "../contracts/screenshotSelection.js";
 import sharp from "sharp";
 import { Buffer } from "node:buffer";
@@ -28,13 +29,8 @@ export function registerScreenshotTools(
         "Default for new store screenshots, including delegated choices. Personalizes all templates and reuses or generates a project illustration pack within plan limits. Returns a V1/V2 gallery without saving a variant.",
       inputSchema: z.object({
         generationId: z.string().uuid().describe("Project/generation UUID."),
-        selectedScreenshotPaths: z
-          .array(z.string().min(1))
-          .min(MIN_SCREENSHOT_SELECTION)
-          .max(MAX_SCREENSHOT_SELECTION)
-          .refine((paths) => new Set(paths).size === paths.length, {
-            message: "Screenshot paths must be unique",
-          })
+        creativeBrief: creativeBriefSchema.optional().describe("Creative direction for the template copy and design."),
+        selectedScreenshotPaths: screenshotSelectionSchema(MIN_SCREENSHOT_SELECTION, MAX_SCREENSHOT_SELECTION)
           .describe(
             "3-10 unique project-relative paths from list_source_screenshots, in the desired story order.",
           ),
@@ -47,7 +43,7 @@ export function registerScreenshotTools(
       }),
     },
     async (
-      { generationId, selectedScreenshotPaths, deviceType = "phone" },
+      { generationId, selectedScreenshotPaths, creativeBrief, deviceType = "phone" },
       ctx,
     ) => {
       const stopHeartbeat = startProgressHeartbeat(
@@ -60,6 +56,7 @@ export function registerScreenshotTools(
           generationId,
           selectedScreenshotPaths,
           deviceType,
+          creativeBrief,
           previewAllTemplates: true,
         });
         const artworkJob = prepareTemplateArtwork(client, generationId, selectedScreenshotPaths, controller.signal);

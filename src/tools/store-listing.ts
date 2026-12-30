@@ -1,3 +1,4 @@
+import { creativeBriefSchema, listingLanguageSchema } from "../contracts/index.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AppLaunchFlowApiError, type AppLaunchFlowClient } from "../client/api.js";
@@ -189,6 +190,8 @@ export function registerStoreListingTools(
         "Generates store-listing text in a new ASO-copy variant using project context and requested options. Optional replaceVariantId retires a prior variant after successful replacement. Does not publish text to Apple or Google.",
       inputSchema: z.object({
         projectId: z.string().uuid(),
+        creativeBrief: creativeBriefSchema.optional().describe("Focus for the new store listing."),
+        targetLanguage: listingLanguageSchema.optional().describe("Language for the new draft, e.g. de or pt-BR."),
         targetStore: z
           .enum(["app_store", "google_play"])
           .optional()
@@ -205,7 +208,7 @@ export function registerStoreListingTools(
         competitorStoreProvider: z
           .enum(["app_store", "google_play"])
           .optional()
-          .describe("Store of competitorAppIds. Defaults to app_store."),
+          .describe("Store of competitorAppIds. Defaults to targetStore, then app_store."),
         replaceVariantId: z
           .string()
           .uuid()
@@ -219,6 +222,8 @@ export function registerStoreListingTools(
       {
         projectId,
         targetStore,
+        creativeBrief,
+        targetLanguage,
         competitorAppIds,
         competitorStoreProvider,
         replaceVariantId,
@@ -227,18 +232,21 @@ export function registerStoreListingTools(
     ) => {
       const stop = startProgressHeartbeat(ctx, "Writing store listing text");
       try {
+        const provider = competitorStoreProvider ?? targetStore ?? "app_store";
         const result = await client.generateAsoCopy({
+          creativeBrief,
+          targetLanguage,
           ...(targetStore ? { targetStore } : {}),
           generationId: projectId,
           ...(competitorAppIds?.length
             ? {
                 competitorTargets: competitorAppIds.map((appId) => ({
                   appId,
-                  storeProvider: competitorStoreProvider ?? "app_store",
+                  storeProvider: provider,
                 })),
               }
             : {}),
-          ...(competitorStoreProvider ? { competitorStoreProvider } : {}),
+          competitorStoreProvider: provider,
           ...(replaceVariantId ? { replaceVariantId } : {}),
         });
         return ok(

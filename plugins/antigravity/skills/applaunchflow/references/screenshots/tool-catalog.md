@@ -135,6 +135,11 @@ Input schema:
       "type": "string",
       "format": "uuid"
     },
+    "creativeBrief": {
+      "description": "Creative direction for the template copy and design.",
+      "type": "string",
+      "maxLength": 500
+    },
     "selectedScreenshotPaths": {
       "minItems": 3,
       "maxItems": 10,
@@ -615,7 +620,7 @@ Input schema:
 
 ## translate_layouts
 
-Translates screenshot-layout text into requested languages while preserving composition and language-specific images. Requires an existing source layout. Re-running a target language re-syncs its design from the source and can replace manual target-language design tweaks. Subject to translation allowances.
+Translate existing layouts within plan limits. Preserves language-specific images. Repeating a language resyncs the design and may overwrite edits.
 
 Input schema:
 
@@ -635,6 +640,7 @@ Input schema:
     },
     "targetLanguages": {
       "minItems": 1,
+      "maxItems": 51,
       "type": "array",
       "items": {
         "type": "string",
@@ -692,10 +698,11 @@ Input schema:
           "ur"
         ]
       },
-      "description": "Array of target language codes (e.g. ['en', 'ja', 'de']). Use el for Greek (el-GR), he for Hebrew (iw-IL), fil for Filipino, or for Odia, pa for Punjabi. The source language is auto-detected and excluded."
+      "description": "Unique language codes. The source is detected and skipped."
     },
     "layouts": {
-      "description": "Which layout sizes to translate. Defaults to ['mobile', 'tablet']. Include 'desktop' only if the project has a desktop layout.",
+      "description": "Defaults to mobile and tablet. Include desktop only if available.",
+      "minItems": 1,
       "type": "array",
       "items": {
         "type": "string",

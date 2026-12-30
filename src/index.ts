@@ -80,7 +80,7 @@ Art direction (only for explicit custom or original concepts; full sequence in a
 5. ${CREATIVE_FLOW}
 
 Social graphics:
-- Template browsing: list_source_screenshots (3–7 in story order) → prepare_social_graphics_styles → immediately call browse_social_templates with generationId, catalogKey, and primaryFormat as format (or share galleryUrl). Use apply_social_graphics_style only for an explicit templateId.
+- Template browsing: list_source_screenshots (1–10 in story order) → prepare_social_graphics_styles (include the campaign if supplied) → immediately call browse_social_templates with generationId, catalogKey, and primaryFormat as format (or share galleryUrl). Use apply_social_graphics_style only for an explicit templateId.
 - Editing: call get_graphics_format (derives unsaved formats; single-screen layout) before save_graphics_format on the primary format unless asked otherwise; include \`&format=<format>\` in editor URLs. Use transform_graphics for multi-format edits (confirm syncFrom before overwriting customized formats) and update_graphics_settings for primary format or iOS/Android switching.
 
 Videos:

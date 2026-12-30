@@ -10,7 +10,7 @@ This describes AppLaunchFlow's renderer contract, not a promise that a platform 
 
 ## Creation and editing
 
-For new static headers, prepare_social_graphics_styles accepts 1–7 existing source screenshots when primaryFormat is app_store_header. Other formats require at least three. The picker creates only after the user chooses; preserve the returned catalog and don't generate again just to revisit it.
+All formats accept 1–10 existing source screenshots. Set primaryFormat to app_store_header for static headers. The picker creates only after the user chooses; preserve the returned catalog and don't generate again just to revisit it.
 
 For an existing graphics variant, get_graphics_format retrieves the chosen format even if it has to derive it from the primary design. Read its derived flag. Edit the single screen at the exact canvas size and save_graphics_format with its matching receipt. Adapt hierarchy, copy placement, screenshot/device size, crop and decorations; do not just stretch an old canvas or overwrite all formats. Targeting a headline is a text-node edit; adding the format itself is not adding a HeaderNode.
 

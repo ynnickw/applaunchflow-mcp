@@ -6,7 +6,7 @@ This is a reference, not a script to execute in order. Read only the tool needed
 
 ## prepare_social_graphics_styles
 
-Generates or reuses personalized layout candidates across supported social, store-creative and ad formats. Returns a catalogKey, templateIds and galleryUrl for cached picker display. Matching app context and screenshot paths reuse cached candidates. Preparation does not create a variant or open a picker.
+Prepares or reuses social, store and ad layouts. Returns catalogKey, galleryUrl and available copy options without saving a variant.
 
 Input schema:
 
@@ -19,15 +19,39 @@ Input schema:
       "type": "string",
       "format": "uuid"
     },
+    "campaign": {
+      "description": "Use the user's campaign goal and brief. Include the actual quote for Customer review.",
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "string",
+          "enum": [
+            "App launch",
+            "Feature announcement",
+            "App update",
+            "Customer review",
+            "Promotion"
+          ]
+        },
+        "brief": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "goal",
+        "brief"
+      ]
+    },
     "selectedScreenshotPaths": {
       "minItems": 1,
-      "maxItems": 7,
+      "maxItems": 10,
       "type": "array",
       "items": {
         "type": "string",
         "minLength": 1
       },
-      "description": "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_source_screenshots, in story order."
+      "description": "1-10 unique project-relative paths from list_source_screenshots, in story order."
     },
     "primaryFormat": {
       "description": "Format to preview first. Defaults to og.",
@@ -70,7 +94,7 @@ Input schema:
 
 ## browse_social_templates
 
-Displays the cached social-style picker and returns its gallery URL and format specifications. A project plus prepared catalogKey enables personalized V1/V2 previews; without a catalog it provides static discovery. This read never generates options, applies a style or creates a variant.
+Show the social picker, gallery URL and format specs. Supply generationId and catalogKey for personalized V1/V2 previews. Otherwise shows samples. Read-only.
 
 Input schema:
 
@@ -142,7 +166,7 @@ Input schema:
 
 ## apply_social_graphics_style
 
-Creates a new social-graphics variant from a prepared catalog and selected style. Includes all supported formats, reuses cached layouts without another generation and returns the graphics editor link.
+Saves a prepared style across all formats as a new variant. Returns the editor link.
 
 Input schema:
 
@@ -189,6 +213,15 @@ Input schema:
         "ad_fullscreen_landscape",
         "ad_tablet_portrait",
         "ad_tablet_landscape"
+      ]
+    },
+    "copyAngle": {
+      "description": "Use a direction from the prepared campaign copyOptions. Omit to keep the template copy.",
+      "type": "string",
+      "enum": [
+        "benefit",
+        "feature",
+        "action"
       ]
     },
     "paletteMode": {
@@ -742,7 +775,7 @@ Input schema:
 
 ## translate_graphics
 
-Creates or refreshes translated social-graphics layouts in the requested languages using text translation. Existing target-language edits can be overwritten. Subject to the account's translation allowances.
+Translate social graphics within plan limits. This can overwrite existing translations.
 
 Input schema:
 
@@ -762,14 +795,65 @@ Input schema:
     },
     "targetLanguages": {
       "minItems": 1,
-      "maxItems": 20,
+      "maxItems": 51,
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 2,
-        "maxLength": 16
+        "enum": [
+          "en",
+          "en-GB",
+          "en-AU",
+          "en-CA",
+          "es",
+          "es-MX",
+          "fr",
+          "fr-CA",
+          "de",
+          "it",
+          "pt",
+          "pt-BR",
+          "ja",
+          "ko",
+          "zh-CN",
+          "zh-TW",
+          "nl",
+          "ru",
+          "ar",
+          "tr",
+          "pl",
+          "sv",
+          "no",
+          "da",
+          "fi",
+          "cs",
+          "hi",
+          "hu",
+          "ro",
+          "uk",
+          "el",
+          "he",
+          "id",
+          "ms",
+          "th",
+          "vi",
+          "fil",
+          "hr",
+          "sk",
+          "ca",
+          "bn",
+          "gu",
+          "kn",
+          "ml",
+          "mr",
+          "or",
+          "pa",
+          "sl",
+          "ta",
+          "te",
+          "ur"
+        ]
       },
-      "description": "Language codes, e.g. ['de','ja','pt-BR']. Unsupported codes are rejected with the list of issues."
+      "description": "Unique target languages."
     },
     "projectId": {
       "description": "Project UUID.",
