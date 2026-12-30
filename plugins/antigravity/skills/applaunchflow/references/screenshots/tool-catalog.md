@@ -137,13 +137,13 @@ Input schema:
     },
     "selectedScreenshotPaths": {
       "minItems": 3,
-      "maxItems": 7,
+      "maxItems": 10,
       "type": "array",
       "items": {
         "type": "string",
         "minLength": 1
       },
-      "description": "3-7 unique project-relative paths from list_source_screenshots, in the desired story order."
+      "description": "3-10 unique project-relative paths from list_source_screenshots, in the desired story order."
     },
     "deviceType": {
       "description": "Initial preview device. All three device layouts are prepared regardless. Defaults to phone.",

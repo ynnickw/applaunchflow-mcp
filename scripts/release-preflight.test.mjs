@@ -45,6 +45,14 @@ test("a version increase requires a lock for this version and reference", () => 
   );
 });
 
+test("changing a shared dashboard workflow invalidates the release lock", () => {
+  assert.throws(() => verifyReleaseLock({
+    previousVersion: "0.33.1", packageVersion: "0.33.2",
+    lock: {version: "0.33.2", referenceSha256: hash, dashboardContractsSha256: "before"},
+    referenceHash: hash, contractsHash: "after",
+  }), /Shared dashboard workflows changed/);
+});
+
 test("unreleased changes do not need a lock", () => {
   assert.match(
     verifyReleaseLock({

@@ -852,6 +852,10 @@ test("saved artwork stays readable without generation, including when packs are 
       if (method === "GET" && path === `/api/v1/projects/${PROJECT}/screenshot-illustrations`)
         return { body: { enabled: false, pack: saved ? {
           urls: ["https://example.com/a.png"], layerPaths: ["illustrations/a.png"],
+          scenery: {
+            panoramas: [{ url: `https://example.com/screenshots/${PROJECT}/illustrations/ai-scenery-a-panorama-1.webp?token=secret` }],
+            highlights: [{ url: `https://example.com/screenshots/${PROJECT}/_asset-previews/image.webp?alf_source=illustrations%2Fai-scenery-b-highlight-1.webp&token=secret` }],
+          },
         } : null } };
     },
     async (client, calls) => {
@@ -860,7 +864,13 @@ test("saved artwork stays readable without generation, including when packs are 
       }));
       assert.equal((await read()).pack, null);
       saved = true;
-      assert.equal((await read()).assets[0].composeArtwork, "illustrations/a.png");
+      const result = await read();
+      assert.deepEqual(result.assets.map((item: any) => [item.kind, item.composeArtwork]), [
+        ["picture", "illustrations/a.png"],
+        ["background", "illustrations/ai-scenery-a-panorama-1.webp"],
+        ["object", "illustrations/ai-scenery-b-highlight-1.webp"],
+      ]);
+      assert.doesNotMatch(JSON.stringify(result), /token=secret/);
       assert.deepEqual(calls.map(call => call.method), ["GET", "GET"]);
     },
   );

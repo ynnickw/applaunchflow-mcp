@@ -1,3 +1,4 @@
+import { syncDashboardContracts, dashboardContractsHash } from "./dashboard-contracts.mjs";
 import { spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -41,6 +42,7 @@ export function verifyReleaseLock({
   packageVersion,
   lock,
   referenceHash,
+  contractsHash,
 }) {
   if (!isVersionIncrease(previousVersion, packageVersion))
     return "No version increase; editor reference lock not required.";
@@ -56,6 +58,8 @@ export function verifyReleaseLock({
     throw new Error(
       `The editor reference changed after the preflight check for ${packageVersion}. ${fix}`,
     );
+  if (lock.dashboardContractsSha256 !== contractsHash)
+    throw new Error(`Shared dashboard workflows changed after the preflight check for ${packageVersion}. ${fix}`);
   return `Editor reference verified against dashboard ${lock.dashboardCommit ?? "(unknown commit)"} for ${packageVersion}.`;
 }
 
@@ -69,6 +73,7 @@ function preflight() {
     throw new Error(
       "No dashboard checkout found. Set APPLAUNCHFLOW_DASHBOARD_PATH to the dashboard commit being released.",
     );
+  syncDashboardContracts(dashboard, { check: true });
   const releaseSchema = "src/shared/store/release-contract.ts";
   if (readFileSync(resolve(dashboard, releaseSchema), "utf8") !==
       readFileSync(resolve(root, "src/tools/release-contract.ts"), "utf8"))
@@ -98,6 +103,7 @@ function preflight() {
   }
   const lock = {
     version: readJson(resolve(root, "package.json")).version,
+    dashboardContractsSha256: dashboardContractsHash(),
     referenceSha256: referenceSha256(
       readFileSync(resolve(root, REFERENCE_PATH)),
     ),
@@ -125,6 +131,7 @@ function verify(base) {
       previousVersion,
       packageVersion: readJson(resolve(root, "package.json")).version,
       lock: existsSync(lockFile) ? readJson(lockFile) : null,
+      contractsHash: dashboardContractsHash(),
       referenceHash: referenceSha256(
         readFileSync(resolve(root, REFERENCE_PATH)),
       ),

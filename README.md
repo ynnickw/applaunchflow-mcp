@@ -305,12 +305,12 @@ platform or reverse proxy.
 
 Screenshot and social-graphics styles are prepared once for the selected app screenshots, then the chosen style is applied from cache. This lets users compare styles without paying for another AI call when they choose one.
 
-Screenshot preparation reuses the project's saved illustrations. If the pack is missing, it can use one illustration generation from the plan to create a matching set of four from the selected screens and app details, even for a cached catalog. If generation is unavailable, the templates keep their built-in artwork. Opening a gallery, previewing, applying a style and reading `get_project_artwork` never start illustration generation.
+Screenshot preparation reuses the project's saved illustrations. If the pack is missing, it can use one illustration generation from the plan to create the same artwork as the dashboard from the selected screens and app details. A complete pack contains four pictures, two panoramic backgrounds and four objects. Each template uses the pieces that fit its layout. A cached catalog can also receive a missing pack. If generation is unavailable, the templates keep their built-in artwork. Opening a gallery, previewing, applying a style and reading `get_project_artwork` never start illustration generation.
 
 For App Store screenshots:
 
 1. `list_source_screenshots`
-2. `prepare_screenshot_styles` with 3-7 ordered paths
+2. `prepare_screenshot_styles` with 3-10 ordered paths
 3. `browse_templates` with the returned generationId/catalogKey and requested deviceType displays the cached picker. Compare V1/V2, then confirm the choice; the picker creates the new variant and opens the editor.
 
 `browse_templates` can reopen a prepared catalog, and `apply_screenshot_style`
@@ -322,7 +322,7 @@ once and edit the returned variant in its original language. A confirmed picker
 already created the variant. Only use custom composition on explicit request.
 
 In Lovable, Replit or an IDE with a browser, the **host** can capture the authorized
-running preview. Use 3–7 distinct states, demo data and the target viewport. For a
+running preview. Use 3–10 distinct states, demo data and the target viewport. For a
 hosted shell call `upload_screenshots` with project, platform, device and
 `directFiles: [{filename: "today.png", sizeBytes: 86134}]` instead of sources.
 The response contains temporary write-only destinations for new objects.
@@ -491,7 +491,7 @@ Other tools in this area:
 
 CI and the npm publish workflow run `release-preflight.mjs --verify`, which
 refuses a version increase without a lock written for exactly that version and
-reference content. The dashboard repo runs the opposite check
+reference content and shared workflow files. The dashboard repo runs the opposite check
 (`npm run check:mcp-editor-reference` there), so a dashboard contract change is
 flagged before the MCP is resynced.
 
@@ -572,6 +572,14 @@ version tracks its packaging release, and the hosted server can receive updates
 independently.
 
 ## Development
+
+Use the dashboard workflow for each MCP action. Keep generation, selection
+limits, defaults, permissions and billing in the dashboard. Call the existing
+API or share its workflow through `scripts/dashboard-contracts.mjs` when the UI
+coordinates multiple requests. Change the dashboard source first and run
+`npm run sync:dashboard -- <dashboard-checkout>`. Keep authentication, file
+transfer and chat presentation in the connector. Test the same inputs through
+both clients, including reuse and failure cases.
 
 ```bash
 npm ci

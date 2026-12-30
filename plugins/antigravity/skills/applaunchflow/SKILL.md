@@ -137,7 +137,7 @@ reference you reshape freely.
 
 ### Compare personalized screenshot templates
 
-Resolve the project, find its sources and choose 3–7 appropriate captures in
+Resolve the project, find its sources and choose 3–10 appropriate captures in
 story order. Read [the screenshot guide](references/screenshots.md), then call
 `prepare_screenshot_styles` with its supported inputs. Immediately call
 `browse_templates` with the returned generationId/catalogKey and requested

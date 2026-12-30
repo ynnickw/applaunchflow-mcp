@@ -617,6 +617,10 @@ export class AppLaunchFlowClient {
       pack: {
         urls: string[];
         layerPaths?: string[];
+        scenery?: {
+          panoramas?: Array<{ url: string }>;
+          highlights?: Array<{ url: string }>;
+        };
         contentBounds?: Array<{ x: number; y: number; width: number; height: number }>;
       } | null;
       previews?: Array<{ mimeType: string; data: string } | null>;

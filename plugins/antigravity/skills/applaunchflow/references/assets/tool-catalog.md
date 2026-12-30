@@ -108,7 +108,7 @@ Input schema:
     "directFiles": {
       "description": "New files only. PUT bytes privately from the capture process, then verify paths.",
       "minItems": 1,
-      "maxItems": 7,
+      "maxItems": 10,
       "type": "array",
       "items": {
         "type": "object",

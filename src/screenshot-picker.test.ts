@@ -208,9 +208,9 @@ test("inline picker resource, private data, authenticated read, validation, and 
       "browse_templates",
     );
     assert.equal((result.structuredContent as any).data.artwork, "stock");
-    assert.deepEqual(requests.slice(-2), [
-      "/api/v1/screenshots/generate",
+    assert.deepEqual(requests.slice(-2).sort(), [
       `/api/v1/projects/${project}/screenshot-illustrations`,
+      "/api/v1/screenshots/generate",
     ]);
     const browsed = await client.callTool({
       name: browseTool.name,

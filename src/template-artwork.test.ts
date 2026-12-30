@@ -6,7 +6,24 @@ import { connectTestClient } from "./test-client.js";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
 const baseUrl = "https://dashboard.example";
-const paths = ["red", "blue", "lime", "yellow", "magenta", "cyan", "black"];
+const paths = [
+  "red",
+  "blue",
+  "lime",
+  "yellow",
+  "magenta",
+  "cyan",
+  "black",
+  "white",
+  "#0000ee",
+  "#eeee00",
+];
+const urls = Array.from(
+  { length: 4 },
+  (_, i) => "https://assets.example/picture-" + i,
+);
+const scenery = { panoramas: [{}, {}], highlights: [{}, {}, {}, {}] };
+const generationJobId = "00000000-0000-4000-8000-000000000012";
 const prepare = {
   name: "prepare_screenshot_styles",
   arguments: { generationId: projectId, selectedScreenshotPaths: paths },
@@ -24,7 +41,7 @@ test("preparation fills a cached catalog's missing pack using only selected capt
     const headers = new Headers(init.headers);
     if (url.hostname === "assets.example") {
       assert.equal(headers.has("authorization"), false);
-      const background = url.pathname.slice(1);
+      const background = decodeURIComponent(url.pathname.slice(1));
       downloads.push(background);
       const bytes = await sharp({
         create: { width: 30, height: 60, channels: 3, background },
@@ -48,7 +65,7 @@ test("preparation fills a cached catalog's missing pack using only selected capt
       case "/api/v1/projects/" + projectId + "/screenshot-illustrations":
         return reply({
           enabled: true,
-          pack: saved ? { urls: ["a", "b", "c", "d"] } : null,
+          pack: saved ? { urls, scenery } : null,
         });
       case "/api/v1/projects/" + projectId:
         return reply({
@@ -60,7 +77,7 @@ test("preparation fills a cached catalog's missing pack using only selected capt
         return reply({
           paths: library,
           screenshotUrls: library.map(
-            (path) => "https://assets.example/" + path + "?private=1",
+            (path) => "https://assets.example/" + encodeURIComponent(path) + "?private=1",
           ),
         });
       case "/api/v1/illustrations/generate": {
@@ -74,8 +91,30 @@ test("preparation fills a cached catalog's missing pack using only selected capt
         assert.match(body.layoutImageBase64, /^data:image\/jpeg;base64,/);
         assert.ok(body.layoutImageBase64.length <= 3_000_000);
         sheet = body.layoutImageBase64.split(",")[1];
+        assert.equal(headers.get("prefer"), "respond-async");
+        assert.ok(headers.get("x-generation-job-id"));
+        return Response.json(
+          { data: { generationJobId }, meta: {} },
+          { status: 202 },
+        );
+      }
+      case "/api/v1/generation-jobs": {
+        assert.equal(url.searchParams.get("id"), generationJobId);
+        assert.equal(url.searchParams.get("projectId"), projectId);
         saved = true;
-        return reply({ projectPack: true });
+        return reply({
+          job: {
+            generation_id: projectId,
+            operation: "/api/illustrations/generate",
+            status: "completed",
+            response_status: 200,
+            response_body: {
+              projectPack: true,
+              urls,
+              generation: { alpha: { hasTransparency: true }, scenery },
+            },
+          },
+        });
       }
       default:
         return new Response(null, { status: 404 });
@@ -86,11 +125,25 @@ test("preparation fills a cached catalog's missing pack using only selected capt
     { hosted: true },
   );
   try {
+    const tooMany = await client.callTool({
+      ...prepare,
+      arguments: {
+        ...prepare.arguments,
+        selectedScreenshotPaths: [...paths, "unused"],
+      },
+    });
+    assert.equal(tooMany.isError, true);
+    assert.equal(writes.length, 0);
     for (const status of ["generated", "reused"]) {
       const result = await client.callTool(prepare);
       assert.ok(!result.isError);
       const data = (result.structuredContent as any).data;
       assert.equal(data.artwork, status);
+      assert.deepEqual(data.artworkCounts, {
+        pictures: 4,
+        backgrounds: 2,
+        objects: 4,
+      });
       assert.equal(data.cacheHit, true);
       assert.equal(data.catalogKey, catalogKey);
       assert.doesNotMatch(JSON.stringify(result), /private=1|base64/);
@@ -107,7 +160,7 @@ test("preparation fills a cached catalog's missing pack using only selected capt
     assert.deepEqual([info.width, info.height], [2400, 2400]);
     const colors = paths.map((_, i) => {
       const start =
-        ((Math.floor(i / 3) * 800 + 400) * 2400 + (i % 3) * 800 + 400) * 3;
+        ((Math.floor(i / 4) * 800 + 400) * 2400 + (i % 4) * 600 + 300) * 3;
       return Array.from(data.subarray(start, start + 3), (v) =>
         Number(v > 127),
       );
@@ -120,6 +173,9 @@ test("preparation fills a cached catalog's missing pack using only selected capt
       [1, 0, 1],
       [0, 1, 1],
       [0, 0, 0],
+      [1, 1, 1],
+      [0, 0, 1],
+      [1, 1, 0],
     ]);
   } finally {
     await close();
@@ -147,7 +203,7 @@ test("invalid catalogs, unreadable packs and missing captures never start an art
         paths: ["unused"],
         screenshotUrls: ["https://example.org/unused.png"],
       });
-    return Response.json({ project: {} });
+    return Response.json({ project: { metadata: {} } });
   });
   const { client, close } = await connectTestClient({
     baseUrl,
@@ -188,7 +244,7 @@ test("quota, provider error and concurrent preparation preserve a usable gallery
     if (url.pathname.endsWith("/screenshot-illustrations"))
       return Response.json({
         enabled: true,
-        pack: pending ? { urls: ["a", "b", "c", "d"] } : null,
+        pack: pending ? { urls, scenery } : null,
       });
     if (url.pathname.endsWith("/screenshots"))
       return Response.json({
@@ -202,7 +258,7 @@ test("quota, provider error and concurrent preparation preserve a usable gallery
         status,
       });
     }
-    return Response.json({ project: {} });
+    return Response.json({ project: { metadata: {} } });
   });
   const { client, close } = await connectTestClient({
     baseUrl,
