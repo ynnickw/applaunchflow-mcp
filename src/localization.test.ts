@@ -2,51 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { AppLaunchFlowClient } from "./client/api.js";
-import { registerLocalizationTools } from "./tools/localization.js";
+import { registerLocalizationTools, SUPPORTED_LANGUAGE_CODES } from "./tools/localization.js";
 
 test("translation tool accepts every editor language and forwards it unchanged", async () => {
-  const languages = [
-    "en",
-    "en-GB",
-    "en-AU",
-    "en-CA",
-    "es",
-    "es-MX",
-    "fr",
-    "fr-CA",
-    "de",
-    "it",
-    "pt",
-    "pt-BR",
-    "ja",
-    "ko",
-    "zh-CN",
-    "zh-TW",
-    "nl",
-    "ru",
-    "ar",
-    "tr",
-    "pl",
-    "sv",
-    "no",
-    "da",
-    "fi",
-    "cs",
-    "hi",
-    "hu",
-    "ro",
-    "uk",
-    "el",
-    "he",
-    "id",
-    "ms",
-    "th",
-    "vi",
-    "fil",
-    "hr",
-    "sk",
-    "ca",
-  ];
+  const languages = [...SUPPORTED_LANGUAGE_CODES];
   let sent: unknown;
   let run: (() => Promise<void>) | undefined;
   const server = {

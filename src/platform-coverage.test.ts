@@ -852,6 +852,10 @@ test("saved artwork stays readable without generation, including when packs are 
       if (method === "GET" && path === `/api/v1/projects/${PROJECT}/screenshot-illustrations`)
         return { body: { enabled: false, pack: saved ? {
           urls: ["https://example.com/a.png"], layerPaths: ["illustrations/a.png"],
+          scenery: {
+            panoramas: [{ url: `https://example.com/screenshots/${PROJECT}/illustrations/ai-scenery-a-panorama-1.webp?token=secret` }],
+            highlights: [{ url: `https://example.com/screenshots/${PROJECT}/_asset-previews/image.webp?alf_source=illustrations%2Fai-scenery-b-highlight-1.webp&token=secret` }],
+          },
         } : null } };
     },
     async (client, calls) => {
@@ -860,7 +864,13 @@ test("saved artwork stays readable without generation, including when packs are 
       }));
       assert.equal((await read()).pack, null);
       saved = true;
-      assert.equal((await read()).assets[0].composeArtwork, "illustrations/a.png");
+      const result = await read();
+      assert.deepEqual(result.assets.map((item: any) => [item.kind, item.composeArtwork]), [
+        ["picture", "illustrations/a.png"],
+        ["background", "illustrations/ai-scenery-a-panorama-1.webp"],
+        ["object", "illustrations/ai-scenery-b-highlight-1.webp"],
+      ]);
+      assert.doesNotMatch(JSON.stringify(result), /token=secret/);
       assert.deepEqual(calls.map(call => call.method), ["GET", "GET"]);
     },
   );
@@ -969,6 +979,68 @@ test("translate_store_listing names failed languages and why a later batch stopp
       const all = await translate(["fr"]);
       assert.equal(all.isError, true);
       assert.match(JSON.stringify(all.content), /Model unavailable/);
+    },
+  );
+});
+
+test("store listing generation preserves the brief, language and competitor store", async () => {
+  await withDashboard(
+    ({ path }) =>
+      path === "/api/v1/aso/copy"
+        ? { body: { variantId: VARIANT } }
+        : undefined,
+    async (client, calls) => {
+      const generate = (targetLanguage: string) =>
+        client.callTool({
+          name: "generate_store_listing",
+          arguments: {
+            projectId: PROJECT,
+            targetLanguage,
+            creativeBrief: "  Emphasize privacy  ",
+            targetStore: "google_play",
+            competitorAppIds: ["com.example.trains", "123456789"],
+          },
+        });
+      assert.equal((await generate("invalid language")).isError, true);
+      assert.equal(calls.length, 0);
+      assert.equal(data(await generate("pt-BR")).variantId, VARIANT);
+      assert.deepEqual(calls[0].body, {
+        generationId: PROJECT,
+        creativeBrief: "Emphasize privacy",
+        targetLanguage: "pt-BR",
+        targetStore: "google_play",
+        competitorStoreProvider: "google_play",
+        competitorTargets: [
+          { appId: "com.example.trains", storeProvider: "google_play" },
+          { appId: "123456789", storeProvider: "app_store" },
+        ],
+      });
+    },
+  );
+});
+
+test("promo video rejects invalid selections before starting generation", async () => {
+  await withDashboard(
+    () => undefined,
+    async (client, calls) => {
+      for (const input of [
+        { selectedScreenshotIndices: [50] },
+        { selectedScreenshotIndices: [1, 1] },
+        { selectedScreenshotPaths: ["mobile/a.png", "mobile/a.png"] },
+        { selectedScreenshotPaths: ["../a.png"] },
+        {
+          selectedScreenshotPaths: ["mobile/a.png"],
+          selectedScreenshotIndices: [1],
+        },
+        { message: "x".repeat(4001) },
+      ]) {
+        const result = await client.callTool({
+          name: "generate_promo_video",
+          arguments: { projectId: PROJECT, ...input },
+        });
+        assert.equal(result.isError, true);
+      }
+      assert.equal(calls.length, 0);
     },
   );
 });

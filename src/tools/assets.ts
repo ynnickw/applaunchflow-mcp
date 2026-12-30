@@ -1,3 +1,4 @@
+import { MAX_SCREENSHOT_SELECTION } from "../contracts/screenshotSelection.js";
 import { promises as fs } from "fs";
 import { promises as dns } from "node:dns";
 import { BlockList, isIP } from "node:net";
@@ -218,7 +219,7 @@ async function expandPathSource(sourcePath: string) {
   return images;
 }
 
-async function resolveUploadPayload(
+export async function resolveUploadPayload(
   source: z.infer<typeof uploadSourceSchema>,
 ) {
   if (source.path) {
@@ -415,7 +416,7 @@ export function registerAssetTools(
             }),
           )
           .min(1)
-          .max(7)
+          .max(MAX_SCREENSHOT_SELECTION)
           .optional()
           .describe(
             "New files only. PUT bytes privately from the capture process, then verify paths.",

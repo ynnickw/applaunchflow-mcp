@@ -1,4 +1,13 @@
 import {
+  MIN_CREATION_SCREENSHOT_SELECTION,
+  MAX_SCREENSHOT_SELECTION,
+} from "../contracts/screenshotSelection.js";
+import {
+  campaignBriefSchema,
+  copyAngleSchema,
+  screenshotSelectionSchema,
+} from "../contracts/index.js";
+import {
   browserPreviewInstructions,
   browserPreviewLink,
   browserPreviewOption,
@@ -8,6 +17,7 @@ import {
 } from "./review-snapshot.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { ToolInputError } from "../telemetry.js";
+import { trimmedTranslationTargets } from "./localization.js";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { listPublicTemplateIds } from "../catalog.js";
@@ -49,9 +59,7 @@ const graphicsLanguageSchema = z
     "Use a language code such as de or pt-BR",
   )
   .optional()
-  .describe(
-    "Translation locale, e.g. pt-BR. Omit for source graphics.",
-  );
+  .describe("Translation locale, e.g. pt-BR. Omit for source graphics.");
 
 type SocialTemplateCatalogPayload = {
   templates: Array<{
@@ -103,38 +111,28 @@ export function registerGraphicsTools(
     {
       title: "Prepare Personalized Social Graphics Styles",
       description:
-        "Generates or reuses personalized layout candidates across supported social, store-creative and ad formats. Returns a catalogKey, templateIds and galleryUrl for cached picker display. Matching app context and screenshot paths reuse cached candidates. Preparation does not create a variant or open a picker.",
-      inputSchema: z
-        .object({
-          generationId: z.string().uuid(),
-          selectedScreenshotPaths: z
-            .array(z.string().min(1))
-            .min(1)
-            .max(7)
-            .refine((paths) => new Set(paths).size === paths.length, {
-              message: "Screenshot paths must be unique",
-            })
-            .describe(
-              "1-7 unique project-relative paths for app_store_header; 3-7 for other formats. Use paths from list_source_screenshots, in story order.",
-            ),
-          primaryFormat: z
-            .enum(SOCIAL_FORMATS)
-            .optional()
-            .describe("Format to preview first. Defaults to og."),
-        })
-        .refine(
-          (args) =>
-            args.selectedScreenshotPaths.length >=
-            (args.primaryFormat === "app_store_header" ? 1 : 3),
-          {
-            message:
-              "Select at least 3 screenshots, or at least 1 for app_store_header.",
-            path: ["selectedScreenshotPaths"],
-          },
+        "Prepares or reuses social, store and ad layouts. Returns catalogKey, galleryUrl and available copy options without saving a variant.",
+      inputSchema: z.object({
+        generationId: z.string().uuid(),
+        campaign: campaignBriefSchema
+          .optional()
+          .describe(
+            "Use the user's campaign goal and brief. Include the actual quote for Customer review.",
+          ),
+        selectedScreenshotPaths: screenshotSelectionSchema(
+          MIN_CREATION_SCREENSHOT_SELECTION,
+          MAX_SCREENSHOT_SELECTION,
+        ).describe(
+          "1-10 unique project-relative paths from list_source_screenshots, in story order.",
         ),
+        primaryFormat: z
+          .enum(SOCIAL_FORMATS)
+          .optional()
+          .describe("Format to preview first. Defaults to og."),
+      }),
     },
     async (
-      { generationId, selectedScreenshotPaths, primaryFormat = "og" },
+      { generationId, selectedScreenshotPaths, campaign, primaryFormat = "og" },
       ctx,
     ) => {
       const stopHeartbeat = startProgressHeartbeat(
@@ -145,6 +143,7 @@ export function registerGraphicsTools(
         const result = await client.generateGraphics({
           generationId,
           selectedScreenshotPaths,
+          campaign,
           primaryFormat,
           previewAllTemplates: true,
         });
@@ -154,6 +153,14 @@ export function registerGraphicsTools(
             "The social graphics catalog response did not include a cache key and templates",
           );
         }
+        const directions = result.copyOptions?.directions;
+        const copyOptions = copyAngleSchema.options.flatMap((copyAngle) => {
+          const copy = directions?.[copyAngle];
+          return typeof copy?.headline === "string" &&
+            typeof copy?.subtitle === "string"
+            ? [{ copyAngle, headline: copy.headline, subtitle: copy.subtitle }]
+            : [];
+        });
         const galleryUrl = buildSocialTemplateGalleryUrl(
           client.credentials.baseUrl,
           {
@@ -171,6 +178,7 @@ export function registerGraphicsTools(
             primaryFormat,
             templateIds,
             galleryUrl,
+            ...(copyOptions.length ? { copyOptions } : {}),
             displayTool: "browse_social_templates",
             cacheHit: result.cacheHit === true,
             formats: [...SOCIAL_FORMATS],
@@ -193,7 +201,7 @@ export function registerGraphicsTools(
     {
       title: "Apply Personalized Social Graphics Style",
       description:
-        "Creates a new social-graphics variant from a prepared catalog and selected style. Includes all supported formats, reuses cached layouts without another generation and returns the graphics editor link.",
+        "Saves a prepared style across all formats as a new variant. Returns the editor link.",
       _meta: {
         ui: { visibility: ["model", "app"] },
         "openai/widgetAccessible": true,
@@ -206,6 +214,11 @@ export function registerGraphicsTools(
           .enum(SOCIAL_FORMATS)
           .optional()
           .describe("Format to show first in the editor. Defaults to og."),
+        copyAngle: copyAngleSchema
+          .optional()
+          .describe(
+            "Use a direction from the prepared campaign copyOptions. Omit to keep the template copy.",
+          ),
         paletteMode: z
           .enum(["v1", "v2"])
           .optional()
@@ -219,6 +232,7 @@ export function registerGraphicsTools(
       catalogKey,
       templateId,
       primaryFormat = "og",
+      copyAngle,
       paletteMode = "v1",
     }) => {
       try {
@@ -227,6 +241,7 @@ export function registerGraphicsTools(
           catalogKey,
           templateId,
           primaryFormat,
+          copyAngle,
           paletteMode,
         });
         const editorUrl = buildGraphicsEditorUrl(client, {
@@ -269,7 +284,7 @@ export function registerGraphicsTools(
     {
       title: "Browse & Select Social Template",
       description:
-        "Displays the cached social-style picker and returns its gallery URL and format specifications. A project plus prepared catalogKey enables personalized V1/V2 previews; without a catalog it provides static discovery. This read never generates options, applies a style or creates a variant.",
+        "Show the social picker, gallery URL and format specs. Supply generationId and catalogKey for personalized V1/V2 previews. Otherwise shows samples. Read-only.",
       inputSchema: z.object({
         format: z
           .enum(SOCIAL_FORMATS)
@@ -427,9 +442,7 @@ export function registerGraphicsTools(
               galleryUrl,
               userFacingUrl: galleryUrl,
               format,
-              templateIds:
-                pickerResult?.templateIds ??
-                filteredTemplateIds,
+              templateIds: pickerResult?.templateIds ?? filteredTemplateIds,
               templates: templateSummaries,
               formats,
               browserOpened: false,
@@ -534,14 +547,17 @@ export function registerGraphicsTools(
         const review = "review" in args && args.review;
         const browserPreview = "browserPreview" in args && args.browserPreview;
         try {
-          const { browserPreview: link, revision, ...result } =
-            await client.getGraphicsFormat(
-              generationId,
-              format,
-              variantId,
-              language,
-              browserPreview,
-            );
+          const {
+            browserPreview: link,
+            revision,
+            ...result
+          } = await client.getGraphicsFormat(
+            generationId,
+            format,
+            variantId,
+            language,
+            browserPreview,
+          );
           const browser = browserPreview
             ? browserPreviewLink(client, link)
             : undefined;
@@ -568,12 +584,7 @@ export function registerGraphicsTools(
           );
           const metadata =
             visual &&
-            graphicsResultMetadata(
-              result,
-              generationId,
-              [format],
-              editorUrl,
-            );
+            graphicsResultMetadata(result, generationId, [format], editorUrl);
 
           if (visual && !metadata)
             throw new Error("No graphic available for this format.");
@@ -760,7 +771,7 @@ export function registerGraphicsTools(
     {
       title: "Translate Social Graphics",
       description:
-        "Creates or refreshes translated social-graphics layouts in the requested languages using text translation. Existing target-language edits can be overwritten. Subject to the account's translation allowances.",
+        "Translate social graphics within plan limits. This can overwrite existing translations.",
       inputSchema: z.object({
         generationId: z.string().uuid(),
         variantId: z
@@ -770,13 +781,9 @@ export function registerGraphicsTools(
           .describe(
             "Variant to translate. Defaults to the active graphics variant.",
           ),
-        targetLanguages: z
-          .array(z.string().trim().min(2).max(16))
-          .min(1)
-          .max(20)
-          .describe(
-            "Language codes, e.g. ['de','ja','pt-BR']. Unsupported codes are rejected with the list of issues.",
-          ),
+        targetLanguages: trimmedTranslationTargets.describe(
+          "Unique target languages.",
+        ),
       }),
     },
     async (args, ctx) => {

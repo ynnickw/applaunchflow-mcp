@@ -104,6 +104,15 @@ async function captureSize(url: string) {
   return imageSize(Buffer.concat(chunks));
 }
 
+function sceneryPath(projectId: string, source: string) {
+  const url = new URL(source);
+  const marker = `/screenshots/${projectId}/`;
+  const position = url.pathname.indexOf(marker);
+  if (position < 0) return undefined;
+  const path = url.searchParams.get("alf_source") ?? decodeURIComponent(url.pathname.slice(position + marker.length));
+  return /^illustrations\/ai-scenery-[a-z0-9-]+\.webp$/i.test(path) ? path : undefined;
+}
+
 function sharedPath(url: string) {
   return ARTWORK_HOSTS.test(url) ? url.replace(ARTWORK_HOSTS, "") : undefined;
 }
@@ -213,7 +222,10 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
       try {
         const state = await client.getScreenshotIllustrations(args.projectId, args.includeImages !== false);
         if (state.pack?.urls?.length) {
-          const urls = state.pack.urls;
+          const { urls: pictures, scenery } = state.pack;
+          const backgrounds = scenery?.panoramas ?? [];
+          const objects = scenery?.highlights ?? [];
+          const urls = [...pictures, ...backgrounds.map(layer => layer.url), ...objects.map(layer => layer.url)];
           const missing: string[] = [];
           const images = args.includeImages === false
             ? []
@@ -229,9 +241,11 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           const data = {
             available: true,
             assets: urls.map((url, i) => {
-              const path = state.pack?.layerPaths?.[i] || sharedPath(url);
+              const kind = i < pictures.length ? "picture" : i < pictures.length + backgrounds.length ? "background" : "object";
+              const path = kind === "picture" ? state.pack?.layerPaths?.[i] || sharedPath(url) : sceneryPath(args.projectId, url);
               return {
                 index: i,
+                kind,
                 path,
                 composeArtwork: path ? (path.startsWith("illustrations/") ? path : { sharedPath: path }) : undefined,
                 contentBounds: state.pack?.contentBounds?.[i],

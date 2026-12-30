@@ -6,7 +6,7 @@ Sign in to AppLaunchFlow through Claude. Choose a project to design screenshots,
 
 For generated store copy, translations and keyword suggestions, AppLaunchFlow sends your request and relevant project content to OpenAI. An OpenAI GPT model writes the answer returned to Claude. Review the text before publishing.
 
-Use existing project illustrations, browse the shared library or upload your own artwork. The connector cannot generate images.
+Preparing screenshot templates can create a matching illustration pack once per project. For individual images, use saved artwork, browse the shared library or upload your own.
 
 ## What Claude can do
 

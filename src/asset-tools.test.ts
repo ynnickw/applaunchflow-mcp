@@ -563,7 +563,7 @@ test("direct transfers reject mixed modes, invalid captures and untrusted grants
       { targetPath: "old.png" },
       { folderId: projectId },
       { sources: [{ base64: "YWJj" }] },
-      { directFiles: Array(8).fill(directFiles[0]) },
+      { directFiles: Array(11).fill(directFiles[0]) },
       { directFiles: [{ filename: "../a.png", sizeBytes: 1 }] },
       { directFiles: [{ filename: "a.png", sizeBytes: 26 * 1024 * 1024 }] },
       { directFiles: [] },

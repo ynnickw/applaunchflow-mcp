@@ -1,3 +1,5 @@
+import { creativeBriefSchema, screenshotSelectionSchema } from "../contracts/index.js";
+import { MAX_SCREENSHOT_SELECTION, MIN_SCREENSHOT_SELECTION } from "../contracts/screenshotSelection.js";
 import sharp from "sharp";
 import { Buffer } from "node:buffer";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -9,6 +11,7 @@ import { fail, ok, startProgressHeartbeat } from "./utils.js";
 import { upstreamSignal } from "../request-context.js";
 import { registerScreenshotComposition } from "./screenshot-composition.js";
 import { registerScreenshotExtraTools } from "./screenshot-extras.js";
+import { prepareTemplateArtwork } from "./template-artwork.js";
 import { registerStockPhotoTools } from "./stock-photos.js";
 
 export function registerScreenshotTools(
@@ -23,18 +26,13 @@ export function registerScreenshotTools(
     {
       title: "Prepare Personalized Screenshot Styles",
       description:
-        "Default for new store screenshots, including delegated choices. Personalize all dashboard templates from real captures. Returns cached V1/V2 gallery, no saved variant.",
+        "Default for new store screenshots, including delegated choices. Personalizes all templates and reuses or generates a project illustration pack within plan limits. Returns a V1/V2 gallery without saving a variant.",
       inputSchema: z.object({
         generationId: z.string().uuid().describe("Project/generation UUID."),
-        selectedScreenshotPaths: z
-          .array(z.string().min(1))
-          .min(3)
-          .max(7)
-          .refine((paths) => new Set(paths).size === paths.length, {
-            message: "Screenshot paths must be unique",
-          })
+        creativeBrief: creativeBriefSchema.optional().describe("Creative direction for the template copy and design."),
+        selectedScreenshotPaths: screenshotSelectionSchema(MIN_SCREENSHOT_SELECTION, MAX_SCREENSHOT_SELECTION)
           .describe(
-            "3-7 unique project-relative paths from list_source_screenshots, in the desired story order.",
+            "3-10 unique project-relative paths from list_source_screenshots, in the desired story order.",
           ),
         deviceType: z
           .enum(["phone", "tablet", "desktop"])
@@ -45,26 +43,31 @@ export function registerScreenshotTools(
       }),
     },
     async (
-      { generationId, selectedScreenshotPaths, deviceType = "phone" },
+      { generationId, selectedScreenshotPaths, creativeBrief, deviceType = "phone" },
       ctx,
     ) => {
       const stopHeartbeat = startProgressHeartbeat(
         ctx,
-        "Preparing personalized screenshot styles for every template…",
+        "Preparing personalized screenshot styles and illustrations…",
       );
+      const controller = new AbortController();
       try {
-        const result = await client.generateLayouts({
+        const catalog = client.generateLayouts({
           generationId,
           selectedScreenshotPaths,
           deviceType,
+          creativeBrief,
           previewAllTemplates: true,
         });
+        const artworkJob = prepareTemplateArtwork(client, generationId, selectedScreenshotPaths, controller.signal);
+        const result = await catalog;
         const templateIds = listPublicTemplateIds(result.templatePayloads);
         if (!result.catalogKey || templateIds.length === 0) {
           throw new Error(
             "The screenshot catalog response did not include a cache key and templates",
           );
         }
+        const { artwork, artworkCounts } = await artworkJob;
         const galleryUrl = buildTemplateGalleryUrl(client.credentials.baseUrl, {
           deviceType,
           templateIds,
@@ -79,6 +82,8 @@ export function registerScreenshotTools(
             deviceType,
             templateIds,
             galleryUrl,
+            artwork,
+            artworkCounts,
             displayTool: "browse_templates",
             next: "Call browse_templates with this generationId, catalogKey and deviceType for the personalized picker and ordered choices. Without widgets, share galleryUrl. If asked to choose, preview a matching cached style. Do not recreate the design from sample copy.",
             cacheHit: result.cacheHit === true,
@@ -92,6 +97,7 @@ export function registerScreenshotTools(
       } catch (error) {
         return fail(error);
       } finally {
+        controller.abort();
         stopHeartbeat();
       }
     },
@@ -226,7 +232,7 @@ export function registerScreenshotTools(
             freshCaptures: "For fresh builder captures use upload_screenshots with directFiles, even when older files exist. Never use widget-only prepare_asset_upload.",
             next:
               screenshots.length >= 3
-                ? "For new sets use prepare_screenshot_styles with 3–7 paths, then browse_templates. Verify intended files and order first."
+                ? "For new sets use prepare_screenshot_styles with 3–10 paths, then browse_templates. Verify intended files and order first."
                 : "For missing captures, use the host's authorized app preview and private PNG transfer via upload_screenshots directFiles if available.",
             screenshots,
           },

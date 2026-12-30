@@ -25,6 +25,94 @@ export const SOCIAL_FORMATS = [
 ] as const;
 export type SocialFormat = (typeof SOCIAL_FORMATS)[number];
 
+export const screenshotSelectionSchema = (minimum: number, maximum: number) =>
+  z
+    .array(z.string().min(1))
+    .min(
+      minimum,
+      `Select at least ${minimum} screenshot${minimum === 1 ? "" : "s"}`,
+    )
+    .max(maximum, `Select no more than ${maximum} screenshots`)
+    .refine((paths) => new Set(paths).size === paths.length, {
+      message: "Duplicate screenshot selections are not allowed",
+    });
+
+export function translationTargetsSchema(codes: [string, ...string[]]) {
+  return z
+    .array(z.enum(codes))
+    .min(1, "At least one target language is required")
+    .max(codes.length, "Too many target languages")
+    .refine((languages) => new Set(languages).size === languages.length, {
+      message: "Duplicate target languages are not allowed",
+    });
+}
+
+export const campaignGoals = [
+  "App launch",
+  "Feature announcement",
+  "App update",
+  "Customer review",
+  "Promotion",
+] as const;
+
+export const creativeBriefSchema = z.string().trim().max(500);
+export const listingLanguageSchema = z
+  .string()
+  .regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/);
+export const campaignBriefSchema = z
+  .object({ goal: z.enum(campaignGoals), brief: z.string().max(500) })
+  .refine(
+    (value) => value.goal === "App launch" || Boolean(value.brief.trim()),
+    { message: "Describe the campaign for this goal.", path: ["brief"] },
+  );
+export const copyAngleSchema = z.enum(["benefit", "feature", "action"]);
+export const MAX_SUGGESTION_EXCLUSIONS = 400;
+export const keywordTextSchema = z.string().trim().min(1).max(100);
+export const keywordExclusionsSchema = z
+  .array(keywordTextSchema)
+  .max(MAX_SUGGESTION_EXCLUSIONS);
+export const PROMO_VIDEO_CANDIDATE_COUNT = 3;
+export const DEVICE_ONLY_MAX_SCREENS = 10;
+
+export function promoSelectionFields(path: z.ZodType<string>) {
+  const uniqueScreenshotPathsSchema = z
+    .array(path)
+    .min(1)
+    .max(10)
+    .refine((paths) => new Set(paths).size === paths.length, {
+      message: "Duplicate screenshot selections are not allowed",
+    });
+
+  const uniqueScreenshotIndicesSchema = z
+    .array(z.number().int().min(0).max(49))
+    .min(1)
+    .max(10)
+    .refine((indices) => new Set(indices).size === indices.length, {
+      message: "Duplicate screenshot selections are not allowed",
+    });
+
+  return {
+    message: z.string().max(4000).optional(),
+    selectedScreenshotPaths: uniqueScreenshotPathsSchema.optional(),
+    selectedScreenshotIndices: uniqueScreenshotIndicesSchema.optional(),
+  };
+}
+export function validatePromoSelection(
+  value: {
+    selectedScreenshotPaths?: string[];
+    selectedScreenshotIndices?: number[];
+  },
+  context: z.RefinementCtx,
+) {
+  if (value.selectedScreenshotPaths && value.selectedScreenshotIndices) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["selectedScreenshotPaths"],
+      message: "Select screenshots by path or index, not both",
+    });
+  }
+}
+
 export const savedRevisionSchema = z
   .string()
   .min(1)

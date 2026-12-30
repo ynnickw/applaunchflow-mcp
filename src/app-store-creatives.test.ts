@@ -17,6 +17,15 @@ test("App Store creatives support scoped full-layout edits and result previews t
         if (String(input).includes("/generate"))
           return Response.json({
             catalogKey: "test-catalog",
+            copyOptions: {
+              directions: {
+                action: {
+                  headline: "Save a trip",
+                  subtitle: "Tap to bookmark",
+                  paths: ["private.png"],
+                },
+              },
+            },
             templatePayloads: { "social-clean": {} },
           });
         return Response.json({ success: true, variantId: variant });
@@ -89,21 +98,57 @@ test("App Store creatives support scoped full-layout edits and result previews t
       assert.notEqual(result.isError, true);
       assert.deepEqual(writes.at(-1), { ...target, layout });
       assert.equal(result._meta?.layoutResult, undefined);
-      const preview = await client.callTool({name:"preview_graphics", arguments:target});
+      const preview = await client.callTool({
+        name: "preview_graphics",
+        arguments: target,
+      });
       assert.ok(JSON.stringify(preview._meta).includes(format));
     }
     assert.equal(writes.length, 2);
     const before = writes.length;
-    const invalid = await client.callTool({
-      name: "prepare_social_graphics_styles",
+    const prepare = (
+      selectedScreenshotPaths: string[],
+      brief = "New bookmarks",
+    ) =>
+      client.callTool({
+        name: "prepare_social_graphics_styles",
+        arguments: {
+          generationId: project,
+          primaryFormat: "app_store_search",
+          selectedScreenshotPaths,
+          campaign: { goal: "Feature announcement", brief },
+        },
+      });
+    const paths = Array.from({ length: 11 }, (_, i) => i + ".png");
+    for (const selection of [[], paths, ["one.png", "one.png"]])
+      assert.equal((await prepare(selection)).isError, true);
+    assert.equal((await prepare(["one.png"], " ")).isError, true);
+    assert.equal(writes.length, before);
+    assert.notEqual((await prepare(paths.slice(0, 10))).isError, true);
+    const prepared = await prepare(["one.png"]);
+    assert.notEqual(prepared.isError, true);
+    assert.deepEqual(writes.at(-1)?.campaign, {
+      goal: "Feature announcement",
+      brief: "New bookmarks",
+    });
+    assert.deepEqual((prepared.structuredContent as any).data.copyOptions, [
+      {
+        copyAngle: "action",
+        headline: "Save a trip",
+        subtitle: "Tap to bookmark",
+      },
+    ]);
+    const applied = await client.callTool({
+      name: "apply_social_graphics_style",
       arguments: {
         generationId: project,
-        primaryFormat: "app_store_search",
-        selectedScreenshotPaths: ["one.png"],
+        catalogKey: "test-catalog",
+        templateId: "social-clean",
+        copyAngle: "action",
       },
     });
-    assert.equal(invalid.isError, true);
-    assert.equal(writes.length, before);
+    assert.notEqual(applied.isError, true);
+    assert.equal(writes.at(-1)?.copyAngle, "action");
     const header = await client.callTool({
       name: "prepare_social_graphics_styles",
       arguments: {

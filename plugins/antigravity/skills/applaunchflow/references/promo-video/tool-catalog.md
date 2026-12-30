@@ -288,7 +288,7 @@ Input schema:
 
 ## generate_promo_video
 
-Starts or reuses background preparation of three transient promo-video scene/config candidates without displaying a widget. Returns a preparation job or ready candidate key. Only an explicitly selected candidate becomes a saved variant. Optional replaceVariantId enables replacement after the new selection saves; selectedScreenshotPaths restricts candidate inputs.
+Prepares three promo concepts in the background. Returns a job or candidate key. Only an explicit selection saves a variant.
 
 Input schema:
 
@@ -303,7 +303,8 @@ Input schema:
     },
     "message": {
       "description": "Optional creative direction applied to all three candidates.",
-      "type": "string"
+      "type": "string",
+      "maxLength": 4000
     },
     "replaceVariantId": {
       "description": "Existing promo-video variant to replace after the user chooses a candidate. Only provide with explicit user approval.",
@@ -311,17 +312,18 @@ Input schema:
       "format": "uuid"
     },
     "selectedScreenshotPaths": {
-      "description": "Optional project-relative screenshot paths (1–10) from list_source_screenshots, in story order. They must match deviceType (phone → mobile/…, tablet → tablet/…, desktop → desktop/…).",
+      "description": "Use list_source_screenshots paths in story order for the selected device (mobile/, tablet/ or desktop/). Omit indices.",
       "minItems": 1,
       "maxItems": 10,
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "maxLength": 512
       }
     },
     "deviceType": {
-      "description": "Device the video shows: phone (default; iPhone or Pixel by platform), tablet (iPad Pro, iPad App Store formats) or desktop (MacBook, 16:9). Uses that device's uploaded screenshots.",
+      "description": "Match the uploaded screenshots. Defaults to phone.",
       "type": "string",
       "enum": [
         "phone",
@@ -336,7 +338,8 @@ Input schema:
       "type": "array",
       "items": {
         "type": "integer",
-        "minimum": 0
+        "minimum": 0,
+        "maximum": 49
       }
     }
   },
@@ -492,7 +495,7 @@ Input schema:
 
 ## translate_promo_video
 
-Translates saved promo-video scene text into requested languages. Re-translating an existing language replaces its edited translation. Returns per-language results and available languages; subject to translation allowances.
+Translate saved scene text within plan limits. Repeating a language replaces its edited translation. Returns per-language results.
 
 Input schema:
 
@@ -510,14 +513,66 @@ Input schema:
       "format": "uuid"
     },
     "targetLanguages": {
+      "description": "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino.",
       "minItems": 1,
+      "maxItems": 51,
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 2,
-        "maxLength": 16
-      },
-      "description": "Language codes, e.g. ['de', 'ja']. Use el for Greek, he for Hebrew, fil for Filipino."
+        "enum": [
+          "en",
+          "en-GB",
+          "en-AU",
+          "en-CA",
+          "es",
+          "es-MX",
+          "fr",
+          "fr-CA",
+          "de",
+          "it",
+          "pt",
+          "pt-BR",
+          "ja",
+          "ko",
+          "zh-CN",
+          "zh-TW",
+          "nl",
+          "ru",
+          "ar",
+          "tr",
+          "pl",
+          "sv",
+          "no",
+          "da",
+          "fi",
+          "cs",
+          "hi",
+          "hu",
+          "ro",
+          "uk",
+          "el",
+          "he",
+          "id",
+          "ms",
+          "th",
+          "vi",
+          "fil",
+          "hr",
+          "sk",
+          "ca",
+          "bn",
+          "gu",
+          "kn",
+          "ml",
+          "mr",
+          "or",
+          "pa",
+          "sl",
+          "ta",
+          "te",
+          "ur"
+        ]
+      }
     }
   },
   "required": [

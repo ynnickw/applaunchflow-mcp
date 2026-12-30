@@ -86,6 +86,10 @@ test("inline picker resource, private data, authenticated read, validation, and 
       });
       return;
     }
+    if (req.url === `/api/v1/projects/${project}/screenshot-illustrations`) {
+      res.end(JSON.stringify({ enabled: false, pack: null }));
+      return;
+    }
     if (req.url?.startsWith("/api/v1/projects/")) {
       res
         .writeHead(denied ? 403 : 200)
@@ -203,7 +207,11 @@ test("inline picker resource, private data, authenticated read, validation, and 
       (result.structuredContent as any).data.displayTool,
       "browse_templates",
     );
-    assert.equal(requests.at(-1), "/api/v1/screenshots/generate");
+    assert.equal((result.structuredContent as any).data.artwork, "stock");
+    assert.deepEqual(requests.slice(-2).sort(), [
+      `/api/v1/projects/${project}/screenshot-illustrations`,
+      "/api/v1/screenshots/generate",
+    ]);
     const browsed = await client.callTool({
       name: browseTool.name,
       arguments: {

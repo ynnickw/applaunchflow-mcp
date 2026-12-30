@@ -537,10 +537,14 @@ test("ASO tools route cleanly to /api/v1/intelligence/*", async () => {
       projectId: PROJECT,
       mode: "suggest",
       country: "de",
+      creativeBrief: "  Train travel ",
       excludeKeywords: ["test"],
     });
     assert.equal(calls.at(-1)!.path, "/api/v1/intelligence/keywords/suggest");
     assert.equal(calls.at(-1)!.method, "POST");
+
+    assert.equal(calls.at(-1)!.body.creativeBrief, "Train travel");
+    assert.deepEqual(calls.at(-1)!.body.excludeKeywords, ["test"]);
 
     const gap = await call("research_keywords", {
       projectId: PROJECT,

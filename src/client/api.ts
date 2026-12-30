@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AssetList } from "../contracts/index.js";
+import type { AssetList, copyAngleSchema } from "../contracts/index.js";
 import { upstreamSignal } from "../request-context.js";
 
 type QueryValue =
@@ -617,6 +617,10 @@ export class AppLaunchFlowClient {
       pack: {
         urls: string[];
         layerPaths?: string[];
+        scenery?: {
+          panoramas?: Array<{ url: string }>;
+          highlights?: Array<{ url: string }>;
+        };
         contentBounds?: Array<{ x: number; y: number; width: number; height: number }>;
       } | null;
       previews?: Array<{ mimeType: string; data: string } | null>;
@@ -792,6 +796,7 @@ export class AppLaunchFlowClient {
   }
 
   applyGraphicsTemplate(body: {
+    copyAngle?: (typeof copyAngleSchema.options)[number];
     generationId: string;
     catalogKey: string;
     templateId: string;
@@ -943,6 +948,7 @@ export class AppLaunchFlowClient {
   }
 
   suggestKeywords(body: {
+    creativeBrief?: string;
     projectId: string;
     storeProvider?: "app_store" | "google_play";
     country?: string;

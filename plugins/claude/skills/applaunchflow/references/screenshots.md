@@ -4,7 +4,7 @@ Check that the workflow's named tools are exposed by this host. If one is absent
 
 Default to dashboard templates. Reuse real project captures. In builders, capture missing PNGs from an authorized preview using demo data. Use `upload_screenshots` directFiles (filename, sizeBytes), PUT raw bytes privately from the shell and verify paths before retrying. Never log grants or publish files.
 
-Call `prepare_screenshot_styles` once with 3–7 paths in story order, then `browse_templates`. Show the picker or galleryUrl. Confirmation creates the variant. Never apply twice.
+Call `prepare_screenshot_styles` once with 3–10 paths in story order, then `browse_templates`. Show the picker or galleryUrl. Confirmation creates the variant. Never apply twice.
 
 For a chat choice use choices.position. When delegated, compare candidates and choose. Preview via `preview_screenshot_set` with style {catalogKey,templateId,paletteMode}. With creation approval call `apply_screenshot_style` on that choice and edit the returned variant. Keep IDs private. Use [custom composition](custom-screenshots.md) only on request.
 

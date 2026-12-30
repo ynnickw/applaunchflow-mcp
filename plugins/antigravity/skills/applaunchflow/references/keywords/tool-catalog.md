@@ -619,6 +619,11 @@ Input schema:
         "maxLength": 100
       }
     },
+    "creativeBrief": {
+      "description": "For mode 'suggest': what to focus keyword research on.",
+      "type": "string",
+      "maxLength": 500
+    },
     "excludeKeywords": {
       "description": "For mode 'suggest': additional keywords to exclude.",
       "maxItems": 400,

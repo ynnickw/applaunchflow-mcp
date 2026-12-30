@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Client } from "@modelcontextprotocol/client";
+import { SUPPORTED_LANGUAGE_CODES } from "./contracts/languages.js";
 import { connectTestClient } from "./test-client.js";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
@@ -317,6 +318,40 @@ test("a graphics save sends the revision it read and reports a conflict", async 
       assert.equal(stale.isError, true);
       assert.match(JSON.stringify(stale.content), /changed since it was read/);
       assert.equal((stale.structuredContent as any).error.code, "SAVE_CONFLICT");
+    },
+  );
+});
+
+test("visual translation uses the full dashboard language catalog for social graphics and promo video", async (t) => {
+  await withServer(
+    t,
+    () => Response.json({ variantId, results: [] }),
+    async (client, calls) => {
+      for (const name of ["translate_graphics", "translate_promo_video"]) {
+        const target =
+          name === "translate_graphics"
+            ? { generationId: projectId }
+            : { projectId };
+        const translate = (targetLanguages: string[]) =>
+          client.callTool({
+            name,
+            arguments: { ...target, targetLanguages },
+          });
+        const count = calls.length;
+        for (const invalid of [["de", "de"], ["de", " de "], ["zz"], []])
+          assert.equal((await translate(invalid)).isError, true);
+        assert.equal(calls.length, count);
+        assert.notEqual((await translate([" de ", "pt-BR "])).isError, true);
+        assert.deepEqual(calls.at(-1)?.body.targetLanguages, ["de", "pt-BR"]);
+        assert.notEqual(
+          (await translate(SUPPORTED_LANGUAGE_CODES)).isError,
+          true,
+        );
+        assert.deepEqual(
+          calls.at(-1)?.body.targetLanguages,
+          SUPPORTED_LANGUAGE_CODES,
+        );
+      }
     },
   );
 });

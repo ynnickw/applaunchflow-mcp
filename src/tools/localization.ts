@@ -2,60 +2,21 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
 import { fail, ok, startProgressHeartbeat } from "./utils.js";
+import { SUPPORTED_LANGUAGE_CODES } from "../contracts/languages.js";
+import { translationTargetsSchema } from "../contracts/index.js";
 
-export const SUPPORTED_LANGUAGE_CODES = [
-  "en",
-  "en-GB",
-  "en-AU",
-  "en-CA",
-  "es",
-  "es-MX",
-  "fr",
-  "fr-CA",
-  "de",
-  "it",
-  "pt",
-  "pt-BR",
-  "ja",
-  "ko",
-  "zh-CN",
-  "zh-TW",
-  "nl",
-  "ru",
-  "ar",
-  "tr",
-  "pl",
-  "sv",
-  "no",
-  "da",
-  "fi",
-  "cs",
-  "hi",
-  "hu",
-  "ro",
-  "uk",
-  "el",
-  "he",
-  "id",
-  "ms",
-  "th",
-  "vi",
-  "fil",
-  "hr",
-  "sk",
-  "ca",
-  "bn",
-  "gu",
-  "kn",
-  "ml",
-  "mr",
-  "or",
-  "pa",
-  "sl",
-  "ta",
-  "te",
-  "ur",
-] as const;
+export { SUPPORTED_LANGUAGE_CODES };
+const translationTargets = translationTargetsSchema(
+  SUPPORTED_LANGUAGE_CODES,
+);
+
+export const trimmedTranslationTargets = z.preprocess(
+  (values) =>
+    Array.isArray(values)
+      ? values.map((code) => (typeof code === "string" ? code.trim() : code))
+      : values,
+  translationTargets,
+);
 
 export function registerLocalizationTools(
   server: McpServer,
@@ -66,7 +27,7 @@ export function registerLocalizationTools(
     {
       title: "Translate Layouts",
       description:
-        "Translates screenshot-layout text into requested languages while preserving composition and language-specific images. Requires an existing source layout. Re-running a target language re-syncs its design from the source and can replace manual target-language design tweaks. Subject to translation allowances.",
+        "Translate existing layouts within plan limits. Preserves language-specific images. Repeating a language resyncs the design and may overwrite edits.",
       inputSchema: z.object({
         generationId: z
           .string()
@@ -79,17 +40,19 @@ export function registerLocalizationTools(
           .describe(
             "Variant to translate. If omitted, uses the active variant.",
           ),
-        targetLanguages: z
-          .array(z.enum(SUPPORTED_LANGUAGE_CODES))
-          .min(1)
-          .describe(
-            "Array of target language codes (e.g. ['en', 'ja', 'de']). Use el for Greek (el-GR), he for Hebrew (iw-IL), fil for Filipino, or for Odia, pa for Punjabi. The source language is auto-detected and excluded.",
-          ),
+        targetLanguages: translationTargets.describe(
+          "Unique language codes. The source is detected and skipped.",
+        ),
         layouts: z
           .array(z.enum(["mobile", "tablet", "desktop"]))
+          .min(1)
+          .refine(
+            (layouts) => new Set(layouts).size === layouts.length,
+            "Duplicate layouts are not allowed",
+          )
           .optional()
           .describe(
-            "Which layout sizes to translate. Defaults to ['mobile', 'tablet']. Include 'desktop' only if the project has a desktop layout.",
+            "Defaults to mobile and tablet. Include desktop only if available.",
           ),
       }),
     },

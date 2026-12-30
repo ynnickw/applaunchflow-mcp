@@ -606,9 +606,8 @@
     {
       "group": "promoVideo",
       "path": "src/features/promovideo/lib/deviceOnlyVideo.ts",
-      "sha256": "10f4a3366b53c61e2c6df26f4a1eafef7b8fc7d0b4bb1625a560e88c0b6da7eb",
+      "sha256": "7a7652839b735774907258dafe37b35b5375e1a9845022dcfa432fb8714a796c",
       "declarations": {
-        "DEVICE_ONLY_MAX_SCREENS": "export const DEVICE_ONLY_MAX_SCREENS = 10;",
         "DEFAULT_DEVICE_ONLY_MOTION": "export const DEFAULT_DEVICE_ONLY_MOTION: PromoMotionId = \"hero-launch\";",
         "DEVICE_ONLY_PHONE_MODELS": "export const DEVICE_ONLY_PHONE_MODELS = [\n  \"iphone-18-pro-max\",\n  \"iphone-duo\",\n  \"google-pixel-10-pro\",\n] as const satisfies readonly DeviceModelId[];",
         "DeviceOnlyRecording": "export interface DeviceOnlyRecording {\n  storagePath: string;\n  durationSeconds: number | null;\n}"
@@ -645,10 +644,24 @@
     {
       "group": "shared",
       "path": "packages/mcp-contracts/src/index.ts",
-      "sha256": "a49e0b807809d85ba3e82eef7b67279acac3d4c7a7aa5191602daa4472d9e5db",
+      "sha256": "e6bab6968efeb710a3b675d0874606e9a170f28c0e24c4b07fbfd23820c02162",
       "declarations": {
         "SOCIAL_FORMATS": "export const SOCIAL_FORMATS = [\n  \"og\",\n  \"x_post\",\n  \"instagram_story\",\n  \"instagram_post\",\n  \"x_header\",\n  \"linkedin_banner\",\n  \"play_store_feature\",\n  \"app_store_event_card\",\n  \"app_store_event_details\",\n  \"app_store_header\",\n  \"app_store_search\",\n  \"ad_banner\",\n  \"ad_mobile_banner\",\n  \"ad_tablet_banner_720\",\n  \"ad_tablet_banner_728\",\n  \"ad_mrec\",\n  \"ad_phone_portrait\",\n  \"ad_phone_landscape\",\n  \"ad_fullscreen_landscape\",\n  \"ad_tablet_portrait\",\n  \"ad_tablet_landscape\",\n] as const;",
         "SocialFormat": "export type SocialFormat = (typeof SOCIAL_FORMATS)[number];",
+        "screenshotSelectionSchema": "export const screenshotSelectionSchema = (minimum: number, maximum: number) =>\n  z\n    .array(z.string().min(1))\n    .min(\n      minimum,\n      `Select at least ${minimum} screenshot${minimum === 1 ? \"\" : \"s\"}`,\n    )\n    .max(maximum, `Select no more than ${maximum} screenshots`)\n    .refine((paths) => new Set(paths).size === paths.length, {\n      message: \"Duplicate screenshot selections are not allowed\",\n    });",
+        "translationTargetsSchema": "export function translationTargetsSchema(codes: [string, ...string[]]) {\n  return z\n    .array(z.enum(codes))\n    .min(1, \"At least one target language is required\")\n    .max(codes.length, \"Too many target languages\")\n    .refine((languages) => new Set(languages).size === languages.length, {\n      message: \"Duplicate target languages are not allowed\",\n    });\n}",
+        "campaignGoals": "export const campaignGoals = [\n  \"App launch\",\n  \"Feature announcement\",\n  \"App update\",\n  \"Customer review\",\n  \"Promotion\",\n] as const;",
+        "creativeBriefSchema": "export const creativeBriefSchema = z.string().trim().max(500);",
+        "listingLanguageSchema": "export const listingLanguageSchema = z\n  .string()\n  .regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/);",
+        "campaignBriefSchema": "export const campaignBriefSchema = z\n  .object({ goal: z.enum(campaignGoals), brief: z.string().max(500) })\n  .refine(\n    (value) => value.goal === \"App launch\" || Boolean(value.brief.trim()),\n    { message: \"Describe the campaign for this goal.\", path: [\"brief\"] },\n  );",
+        "copyAngleSchema": "export const copyAngleSchema = z.enum([\"benefit\", \"feature\", \"action\"]);",
+        "MAX_SUGGESTION_EXCLUSIONS": "export const MAX_SUGGESTION_EXCLUSIONS = 400;",
+        "keywordTextSchema": "export const keywordTextSchema = z.string().trim().min(1).max(100);",
+        "keywordExclusionsSchema": "export const keywordExclusionsSchema = z\n  .array(keywordTextSchema)\n  .max(MAX_SUGGESTION_EXCLUSIONS);",
+        "PROMO_VIDEO_CANDIDATE_COUNT": "export const PROMO_VIDEO_CANDIDATE_COUNT = 3;",
+        "DEVICE_ONLY_MAX_SCREENS": "export const DEVICE_ONLY_MAX_SCREENS = 10;",
+        "promoSelectionFields": "export function promoSelectionFields(path: z.ZodType<string>) {\n  const uniqueScreenshotPathsSchema = z\n    .array(path)\n    .min(1)\n    .max(10)\n    .refine((paths) => new Set(paths).size === paths.length, {\n      message: \"Duplicate screenshot selections are not allowed\",\n    });\n\n  const uniqueScreenshotIndicesSchema = z\n    .array(z.number().int().min(0).max(49))\n    .min(1)\n    .max(10)\n    .refine((indices) => new Set(indices).size === indices.length, {\n      message: \"Duplicate screenshot selections are not allowed\",\n    });\n\n  return {\n    message: z.string().max(4000).optional(),\n    selectedScreenshotPaths: uniqueScreenshotPathsSchema.optional(),\n    selectedScreenshotIndices: uniqueScreenshotIndicesSchema.optional(),\n  };\n}",
+        "validatePromoSelection": "export function validatePromoSelection(\n  value: {\n    selectedScreenshotPaths?: string[];\n    selectedScreenshotIndices?: number[];\n  },\n  context: z.RefinementCtx,\n) {\n  if (value.selectedScreenshotPaths && value.selectedScreenshotIndices) {\n    context.addIssue({\n      code: z.ZodIssueCode.custom,\n      path: [\"selectedScreenshotPaths\"],\n      message: \"Select screenshots by path or index, not both\",\n    });\n  }\n}",
         "savedRevisionSchema": "export const savedRevisionSchema = z\n  .string()\n  .min(1)\n  .max(100)\n  .describe(\n    \"The revision returned by the read this save is based on. The save is rejected with 409 when the saved version has changed since.\",\n  );",
         "displayUrl": "const displayUrl = z\n  .string()\n  .url()\n  .refine((value) => {\n    const url = new URL(value);\n    return (\n      [\"https:\", \"http:\"].includes(url.protocol) &&\n      !url.username &&\n      !url.password\n    );\n  });",
         "projectListItemSchema": "export const projectListItemSchema = z.object({\n  id: z.string().uuid(),\n  name: z.string(),\n  platform: z.string().optional(),\n  category: z.string().optional(),\n  updatedAt: z.string().optional(),\n  iconUrl: displayUrl.optional(),\n  projectUrl: displayUrl,\n});",
@@ -689,11 +702,32 @@
     },
     {
       "group": "shared",
+      "path": "src/shared/config/languages.ts",
+      "sha256": "036dcb435debef987fe69c5628e1a31243152e7ba024e91f5e406b31996cf254",
+      "declarations": {
+        "SUPPORTED_LANGUAGES": "export const SUPPORTED_LANGUAGES: Language[] = [\n  { code: \"en\", name: \"English\", flag: \"🇺🇸\" },\n  { code: \"en-GB\", name: \"English (UK)\", flag: \"🇬🇧\" },\n  { code: \"en-AU\", name: \"English (Australia)\", flag: \"🇦🇺\" },\n  { code: \"en-CA\", name: \"English (Canada)\", flag: \"🇨🇦\" },\n  { code: \"es\", name: \"Spanish\", flag: \"🇪🇸\" },\n  { code: \"es-MX\", name: \"Spanish (Mexico)\", flag: \"🇲🇽\" },\n  { code: \"fr\", name: \"French\", flag: \"🇫🇷\" },\n  { code: \"fr-CA\", name: \"French (Canada)\", flag: \"🇨🇦\" },\n  { code: \"de\", name: \"German\", flag: \"🇩🇪\" },\n  { code: \"it\", name: \"Italian\", flag: \"🇮🇹\" },\n  { code: \"pt\", name: \"Portuguese\", flag: \"🇵🇹\" },\n  { code: \"pt-BR\", name: \"Portuguese (Brazil)\", flag: \"🇧🇷\" },\n  { code: \"ja\", name: \"Japanese\", flag: \"🇯🇵\" },\n  { code: \"ko\", name: \"Korean\", flag: \"🇰🇷\" },\n  { code: \"zh-CN\", name: \"Chinese (Simplified)\", flag: \"🇨🇳\" },\n  { code: \"zh-TW\", name: \"Chinese (Traditional)\", flag: \"🇹🇼\" },\n  { code: \"nl\", name: \"Dutch\", flag: \"🇳🇱\" },\n  { code: \"ru\", name: \"Russian\", flag: \"🇷🇺\" },\n  { code: \"ar\", name: \"Arabic\", flag: \"🇸🇦\" },\n  { code: \"tr\", name: \"Turkish\", flag: \"🇹🇷\" },\n  { code: \"pl\", name: \"Polish\", flag: \"🇵🇱\" },\n  { code: \"sv\", name: \"Swedish\", flag: \"🇸🇪\" },\n  { code: \"no\", name: \"Norwegian\", flag: \"🇳🇴\" },\n  { code: \"da\", name: \"Danish\", flag: \"🇩🇰\" },\n  { code: \"fi\", name: \"Finnish\", flag: \"🇫🇮\" },\n  { code: \"cs\", name: \"Czech\", flag: \"🇨🇿\" },\n  { code: \"hi\", name: \"Hindi\", flag: \"🇮🇳\" },\n  { code: \"hu\", name: \"Hungarian\", flag: \"🇭🇺\" },\n  { code: \"ro\", name: \"Romanian\", flag: \"🇷🇴\" },\n  { code: \"uk\", name: \"Ukrainian\", flag: \"🇺🇦\" },\n  { code: \"el\", name: \"Greek\", flag: \"🇬🇷\" },\n  { code: \"he\", name: \"Hebrew\", flag: \"🇮🇱\" },\n  { code: \"id\", name: \"Indonesian\", flag: \"🇮🇩\" },\n  { code: \"ms\", name: \"Malay\", flag: \"🇲🇾\" },\n  { code: \"th\", name: \"Thai\", flag: \"🇹🇭\" },\n  { code: \"vi\", name: \"Vietnamese\", flag: \"🇻🇳\" },\n  { code: \"fil\", name: \"Filipino\", flag: \"🇵🇭\" },\n  { code: \"hr\", name: \"Croatian\", flag: \"🇭🇷\" },\n  { code: \"sk\", name: \"Slovak\", flag: \"🇸🇰\" },\n  { code: \"ca\", name: \"Catalan\", flag: \"🇦🇩\" },\n  { code: \"bn\", name: \"Bangla\", flag: \"🇧🇩\" },\n  { code: \"gu\", name: \"Gujarati\", flag: \"🇮🇳\" },\n  { code: \"kn\", name: \"Kannada\", flag: \"🇮🇳\" },\n  { code: \"ml\", name: \"Malayalam\", flag: \"🇮🇳\" },\n  { code: \"mr\", name: \"Marathi\", flag: \"🇮🇳\" },\n  { code: \"or\", name: \"Odia\", flag: \"🇮🇳\" },\n  { code: \"pa\", name: \"Punjabi\", flag: \"🇮🇳\" },\n  { code: \"sl\", name: \"Slovenian\", flag: \"🇸🇮\" },\n  { code: \"ta\", name: \"Tamil\", flag: \"🇮🇳\" },\n  { code: \"te\", name: \"Telugu\", flag: \"🇮🇳\" },\n  { code: \"ur\", name: \"Urdu\", flag: \"🇵🇰\" },\n];",
+        "SUPPORTED_LANGUAGE_CODES": "export const SUPPORTED_LANGUAGE_CODES = SUPPORTED_LANGUAGES.map(\n  ({ code }) => code,\n) as [string, ...string[]];"
+      }
+    },
+    {
+      "group": "shared",
+      "path": "src/shared/config/screenshotSelection.ts",
+      "sha256": "988d85258e91ae60fce0c7619a340ad5419af898a2ca5a45c9181941cacc993a",
+      "declarations": {
+        "MIN_SCREENSHOT_SELECTION": "export const MIN_SCREENSHOT_SELECTION = 3;",
+        "MIN_CREATION_SCREENSHOT_SELECTION": "export const MIN_CREATION_SCREENSHOT_SELECTION = 1;",
+        "MAX_SCREENSHOT_SELECTION": "export const MAX_SCREENSHOT_SELECTION = 10;",
+        "MIN_GENERATED_SCREEN_COUNT": "const MIN_GENERATED_SCREEN_COUNT = 5;",
+        "getGeneratedScreenCount": "export function getGeneratedScreenCount(sourceScreenshotCount: number): number {\n  return Math.min(\n    MAX_SCREENSHOT_SELECTION,\n    Math.max(MIN_GENERATED_SCREEN_COUNT, Math.floor(sourceScreenshotCount)),\n  );\n}"
+      }
+    },
+    {
+      "group": "shared",
       "path": "src/shared/validation/schemas.ts",
-      "sha256": "3923a16f7ad57925f6dca80830fadd59aae40e2d57783a572a91e18e47216d1c",
+      "sha256": "0c3c078c0fa8d847cb43129828b2f6ad7850918b56a041caa0f7ff515051fa87",
       "declarations": {
         "appPlatformSchema": "export const appPlatformSchema = z.enum([\"ios\", \"android\", \"both\"]);",
-        "languageCodeSchema": "export const languageCodeSchema = z.enum(\n  SUPPORTED_LANGUAGES.map(({ code }) => code),\n);"
+        "languageCodeSchema": "export const languageCodeSchema = z.enum(SUPPORTED_LANGUAGE_CODES);"
       }
     },
     {

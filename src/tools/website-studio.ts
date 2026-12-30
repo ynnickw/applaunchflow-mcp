@@ -1,3 +1,4 @@
+import { creativeBriefSchema } from "../contracts/index.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AppLaunchFlowClient } from "../client/api.js";
@@ -335,7 +336,7 @@ export function registerWebsiteStudio(
         "Create a new unpublished variant using app metadata, an optional creative brief, ordered phone uploads and optional rendered gallery images. Uses generation resources. Does not replace a variant.",
       inputSchema: z.strictObject({
         ...project,
-        creativeBrief: z.string().trim().max(500).optional(),
+        creativeBrief: creativeBriefSchema.optional(),
         screenshotPaths: z
           .array(z.string().startsWith("mobile/"))
           .min(1)
