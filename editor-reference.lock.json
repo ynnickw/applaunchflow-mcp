@@ -1,6 +1,6 @@
 {
-  "version": "0.33.4",
+  "version": "0.33.5",
   "dashboardContractsSha256": "05df0770b8a2d34fe6151e712e77105c21a51adfe80bdae3e69dc592146b5651",
-  "referenceSha256": "982c34a92d1767cdcc287d093c677072470a3df9d333c4f983f4b4e39c947738",
-  "dashboardCommit": "4964be67d6228b53d676d517bc3c8721c7f125e3"
+  "referenceSha256": "61f64682209d85436408462cc459b10a7d1b8a4cf2733b1e8ba190864d70ceb8",
+  "dashboardCommit": "7e6d343bd8607009c7a05afd7e7fdc24a3796b55"
 }
