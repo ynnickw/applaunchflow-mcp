@@ -325,11 +325,13 @@ Input schema:
         "mobile",
         "tablet",
         "desktop",
+        "ios-6.9",
         "ios-6.5",
         "ios-6.3",
         "ios-6.1",
         "ios-duo-inner",
         "ios-duo-outer",
+        "android-preview",
         "android-play-high",
         "android-tablet-play",
         "android-desktop-play"
@@ -396,11 +398,13 @@ Input schema:
       "propertyNames": {
         "type": "string",
         "enum": [
+          "ios-6.9",
           "ios-6.5",
           "ios-6.3",
           "ios-6.1",
           "ios-duo-inner",
           "ios-duo-outer",
+          "android-preview",
           "android-play-high",
           "android-tablet-play",
           "android-desktop-play"
@@ -469,11 +473,13 @@ Input schema:
       "description": "Edit this phone format instead of mobile/tablet/desktop. Never combine with layouts. Existing independent formats do not follow later mobile edits.",
       "type": "string",
       "enum": [
+        "ios-6.9",
         "ios-6.5",
         "ios-6.3",
         "ios-6.1",
         "ios-duo-inner",
         "ios-duo-outer",
+        "android-preview",
         "android-play-high",
         "android-tablet-play",
         "android-desktop-play"
@@ -1641,11 +1647,13 @@ Input schema:
       "description": "Independent dashboard format. Omit for the main canvas.",
       "type": "string",
       "enum": [
+        "ios-6.9",
         "ios-6.5",
         "ios-6.3",
         "ios-6.1",
         "ios-duo-inner",
         "ios-duo-outer",
+        "android-preview",
         "android-play-high",
         "android-tablet-play",
         "android-desktop-play"

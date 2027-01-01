@@ -82,7 +82,7 @@ export const TRANSFORM_SCHEMA_RESOURCE = {
   validation:
     "Rejected with a specific message, nothing saved: unknown font families (list_fonts), model3D.modelId/finish not in applaunchflow://devices, model3D without numeric rotationX/Y/Z, magnifier.screenshotId not a screenshot on the same screen, asset paths that are not files of this project.",
   notes: [
-    "Phone sizes edited separately live in get_layout data.layout.format_layouts. Use formatId (ios-6.5, ios-6.3, ios-6.1, ios-duo-inner, ios-duo-outer, android-play-high, android-tablet-play, android-desktop-play) instead of layouts to transform one format. Main/mobile edits preserve independent formats.",
+    "Phone sizes edited separately live in get_layout data.layout.format_layouts. Use formatId (ios-6.9, ios-6.5, ios-6.3, ios-6.1, ios-duo-inner, ios-duo-outer, android-preview, android-play-high, android-tablet-play, android-desktop-play) instead of layouts to transform one format. Main/mobile edits preserve independent formats.",
     "To reset one phone format, use formatId with resetFormat:true and no operations after a fresh get_layout. save_layout accepts the full formatLayouts map; omit it to preserve formats, or {} to reset all.",
     "layouts defaults to ['mobile'] (phone only). Only include tablet/desktop if the user explicitly asks.",
     "Use get_layout first whenever the edit changes composition or should closely match the current styling.",
