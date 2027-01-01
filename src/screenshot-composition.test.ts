@@ -35,7 +35,7 @@ const gallery = {
     },
   ],
 };
-function mockDashboard(t: test.TestContext) {
+function mockDashboard(t: test.TestContext, image = "/9j/2Q==") {
   const calls: { path: string; body: any }[] = [];
   t.mock.method(
     globalThis,
@@ -78,7 +78,7 @@ function mockDashboard(t: test.TestContext) {
           device: body.device,
           language: "en",
           size: "canvas",
-          status:"ready",previewId:"a".repeat(64),image:"/9j/2Q==",
+          status:"ready",previewId:"a".repeat(64),image,
           screens: [0],
           formatId: null,
         });
@@ -248,4 +248,54 @@ test("mixed inputs, unsafe assets and mismatched save slots are rejected without
     true,
   );
   assert.equal(calls.length, 0);
+});
+
+test("Android draft revisions, previews and saves keep the authored platform", async (t) => {
+  const { default: sharp } = await import("sharp");
+  const jpeg = await sharp({create:{width:90,height:160,channels:3,background:"white"}}).jpeg().toBuffer();
+  const calls = mockDashboard(t, jpeg.toString("base64"));
+  const { data, call } = await connect(t, false);
+  const layout = {
+    template: "studio", platform: "android", canvasWidth: 2160, canvasHeight: 3840,
+    backgroundColor: "#ffffff", screens: [{ id: "phone" }],
+  };
+  const shared = { ...layout, platform: "both" };
+  assert.equal((await call("screenshot_draft", {projectId, layout: shared})).isError, true);
+  assert.equal((await call("screenshot_draft", {projectId, layout, platform: "ios"})).isError, true);
+  assert.equal(calls.some(c => c.path.endsWith("/compose")), false);
+  const first = await data("screenshot_draft", { projectId, layout }) as { draft: unknown };
+  assert.equal(calls.find(c => c.path.endsWith("/compose"))?.body.platform, "android");
+  const next = await data("screenshot_draft", { projectId, draft: first.draft, fork: true }) as { draft: unknown };
+  const draft = next.draft;
+  assert.equal(calls.at(-1)?.body.platform, "android");
+  const conflict = await call("preview_screenshot_set", { projectId, draft, platform: "ios" });
+  assert.equal(conflict.isError, true);
+  assert.equal(calls.some(c => c.path.endsWith("/preview")), false);
+  await data("preview_screenshot_set", { projectId, draft });
+  assert.equal(calls.at(-1)?.body.layout.platform, "android");
+  const comparison = await call("compare_screenshot_designs", {projectId, drafts:[draft]});
+  assert.ok(!comparison.isError, JSON.stringify(comparison.content).slice(0,200));
+  assert.equal(calls.at(-1)?.body.platform, "android");
+  await data("save_layout", { generationId: projectId, variantId, language: "en", mobileLayout: { draft }, tabletLayout: layout });
+  assert.equal(calls.at(-1)?.body.mobileLayout.platform, "android");
+});
+
+test("compact Play layouts inherit Android from scoped capture paths", async (t) => {
+  const calls = mockDashboard(t);
+  const { data, call } = await connect(t);
+  await data(name, { ...gallery, device: "tablet" });
+  assert.equal(calls.at(-1)?.body.platform, "android");
+  await data(name, { templateId: "default", sources: ["mobile/android/a.png"] });
+  assert.equal(calls.at(-1)?.body.platform, "android");
+  const before = calls.length;
+  const ambiguous = await call("save_layout", {
+    generationId: projectId, variantId, language: "en",
+    mobileLayout: { composition: { ...gallery, panels: [{ panel: 2, sources: ["mobile/a.png"] }] } },
+    tabletLayout: {},
+  });
+  assert.equal(ambiguous.isError, true);
+  assert.match(JSON.stringify(ambiguous.content), /composition.platform/);
+  const result = await call(name, {templateId: "default", sources: ["mobile/android/a.png", "mobile/ios/b.png"]});
+  assert.equal(result.isError, true);
+  assert.equal(calls.length, before);
 });

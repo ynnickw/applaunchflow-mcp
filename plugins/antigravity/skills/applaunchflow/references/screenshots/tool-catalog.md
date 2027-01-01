@@ -1621,7 +1621,7 @@ Input schema:
       "maxLength": 120
     },
     "platform": {
-      "description": "Defaults to ios, or follows formatId.",
+      "description": "Follows the format, layout or platform-specific captures. Defaults to ios for unscoped inputs.",
       "type": "string",
       "enum": [
         "ios",
@@ -2492,7 +2492,7 @@ Input schema:
 
 ## screenshot_draft
 
-Private iOS phone draft. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Provide draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.
+Private iOS or Android phone draft. Set the platform on the layout or composition. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Provide draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.
 
 Input schema:
 
@@ -2521,6 +2521,14 @@ Input schema:
         "revision"
       ],
       "additionalProperties": false
+    },
+    "platform": {
+      "description": "Required when editing a shared layout with platform both.",
+      "type": "string",
+      "enum": [
+        "ios",
+        "android"
+      ]
     },
     "layout": {
       "anyOf": [

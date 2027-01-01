@@ -13,7 +13,7 @@ const targetFields = {
   platform: z
     .enum(["ios", "android"])
     .optional()
-    .describe("Defaults to ios, or follows formatId."),
+    .describe("Follows the format, layout or platform-specific captures. Defaults to ios for unscoped inputs."),
   device: z
     .enum(["phone", "tablet", "desktop"])
     .optional()
@@ -32,6 +32,16 @@ const edits = z
   );
 const targetSchema = z.strictObject(targetFields);
 type Target = z.infer<typeof targetSchema>;
+
+function capturePlatform(paths: string[]) {
+  const platforms = new Set(paths.flatMap(path => {
+    const parts = path.split("/");
+    return parts.length === 3 ? [parts[1]] : [];
+  }));
+  if (platforms.size > 1) invalid("Use captures from one platform per composition.");
+  if (platforms.has("android")) return "android";
+  if (platforms.has("ios")) return "ios";
+}
 
 function resolveTarget(input: Target, expected: Target = {}) {
   const formatId = input.formatId ?? expected.formatId;
@@ -110,9 +120,12 @@ async function dashboardDraft(
     source,
     operations,
   });
+  const layout = draftSchema.parse(result.layout);
+  if (layout.platform !== target.platform && layout.platform !== "both")
+    invalid("The composed layout does not match the requested platform.");
   return {
     ...target,
-    layout: draftSchema.parse(result.layout),
+    layout: { ...layout, platform: target.platform },
     warnings: result.warnings,
   };
 }
@@ -124,7 +137,13 @@ export async function expandComposition(
   saving = false,
 ) {
   const input = compactLayout.parse(value).composition;
-  const target = resolveTarget(input, expected);
+  const inferred = capturePlatform(input.panels.flatMap(panel => panel.sources ?? []));
+  if (saving && !input.platform && !expected.platform && !input.formatId && !expected.formatId && !inferred)
+    invalid("Set composition.platform to ios or android before saving unscoped captures.");
+  const target = resolveTarget(
+    { ...input, platform: input.platform ?? inferred },
+    { ...expected, platform: expected.platform ?? inferred },
+  );
   if (saving && target.formatId !== expected.formatId)
     invalid("Save independent formats in formatLayouts under their formatId.");
   const { platform, device, formatId, operations, ...source } = input;
@@ -150,7 +169,7 @@ export function registerScreenshotComposition(
           ...args,
           platform:
             args.platform ??
-            (layout?.platform === "both" ? undefined : layout?.platform),
+            (layout?.platform === "both" ? undefined : layout?.platform) ?? capturePlatform(sources ?? []),
         });
         if (layout || templateId || sources) {
           if (

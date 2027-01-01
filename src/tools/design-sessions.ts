@@ -166,6 +166,7 @@ function outline(
   }
   const screens = selection ?? doc.screens.map((_: unknown, i: number) => i);
   return {
+    platform: doc.platform,
     canvas: [doc.canvasWidth, doc.canvasHeight],
     screens: screens.map((index: number) => {
       const screen = doc.screens[index];
@@ -346,6 +347,8 @@ export function registerDesignSessions(
                   source,
                   {
                     device: t.device,
+                    platform: !t.format && (doc?.platform === "android" || doc?.platform === "ios")
+                      ? doc.platform : undefined,
                     formatId: t.format
                       ? z.enum(phoneFormatIds).parse(t.format)
                       : undefined,
