@@ -73,8 +73,16 @@ export async function loadDraft(
   client: AppLaunchFlowClient,
   projectId: string,
   draft: Ref,
+  requestedPlatform?: "ios" | "android",
 ) {
-  if (!hostedMcpEnabled()) return readDraft(client, projectId, draft);
+  const layout = hostedMcpEnabled()
+    ? await loadHostedDraft(client, projectId, draft)
+    : readDraft(client, projectId, draft);
+  if (requestedPlatform && layout.platform !== "both" && requestedPlatform !== layout.platform)
+    invalid("Draft platform mismatch. Omit platform to preview the authored layout.");
+  return layout;
+}
+async function loadHostedDraft(client: AppLaunchFlowClient, projectId: string, draft: Ref) {
   const result = await readRevision(client, {
     projectId,
     sessionId: draft.draftId,
@@ -312,10 +320,11 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
     {
       title: "Screenshot Draft",
       description:
-        "Private iOS phone draft. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
+        "Private iOS or Android phone draft. Set the platform on the layout or composition. Hosted revisions last 24 hours, local revisions up to 30 minutes. Start with layout or composition. Pass draft + operations for next revision, fork:true to branch, or draft alone to retrieve the full layout. No project writes.",
       inputSchema: z.strictObject({
         projectId: id,
         draft: ref.optional(),
+        platform: z.enum(["ios", "android"]).optional().describe("Required when editing a shared layout with platform both."),
         layout: draftSchema.or(compactLayout).optional(),
         operations: z
           .array(transformOperationSchema)
@@ -331,27 +340,34 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         if (!!a.draft === !!a.layout) invalid("Choose draft or layout.");
         if (!hostedMcpEnabled()) await client.getProject(a.projectId);
         const source = a.draft
-          ? await loadDraft(client, a.projectId, a.draft)
+          ? await loadDraft(client, a.projectId, a.draft, a.platform)
           : a.layout!;
         const layout =
           "composition" in source
             ? (
                 await expandComposition(client, source, {
                   device: "phone",
-                  platform: "ios",
+                  platform: a.platform,
                 })
               ).layout
             : draftSchema.parse(source);
         const read = a.draft && !a.operations && !a.fork;
+        const platform = layout.platform === "both" ? a.platform : layout.platform;
+        if (a.platform && a.platform !== platform)
+          invalid("Use the platform of the supplied layout.");
+        if (!read && !platform)
+          invalid("Choose ios or android for a shared draft before editing.");
         const result = read
           ? { layout, warnings: [] }
           : await client.composeScreenshotLayout({
               device: "phone",
-              platform: "ios",
+              platform,
               source: { layout },
               operations: a.operations,
             });
         const parsed = draftSchema.parse(result.layout);
+        if (!read && parsed.platform !== platform)
+          invalid("Composition changed the draft platform. No revision was stored.");
         const draft = read
           ? a.draft
           : await storeDraft(
@@ -363,6 +379,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
         return ok(
           {
             draft,
+            platform: parsed.platform,
             screens: parsed.screens.length,
             warnings: result.warnings,
             ...(read || a.includeLayout ? { layout: parsed } : {}),
@@ -414,7 +431,7 @@ export function registerStudio(server: McpServer, client: AppLaunchFlowClient) {
           const { renderDraft } = await import("./session-preview.js");
           const results = await Promise.all(inputs.map(async ({d, layout, screens}) => {
             const rendered = await renderDraft(client, {
-              projectId: a.projectId, layout, screens, device: "phone", platform: "ios",
+              projectId: a.projectId, layout, screens, device: "phone", platform: layout.platform === "both" ? undefined : layout.platform,
             }, JSON.stringify([d.draftId, d.revision]));
             if (!rendered.image) invalid("Preview unavailable. Retry comparison when rendering completes.");
             return {sessionId:d.draftId, revision:d.revision, image:rendered.image, screens:rendered.screens};

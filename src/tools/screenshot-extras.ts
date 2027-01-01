@@ -116,7 +116,7 @@ export function registerScreenshotExtraTools(
             "INVALID_TOOL_INPUT",
             "Choose one style, layout, draft or variant and distinct screens. Resume with only projectId and previewId.",
           );
-        if (draft) layout = await loadDraft(client, args.projectId, draft);
+        if (draft) layout = await loadDraft(client, args.projectId, draft, args.platform);
         if (layout && "composition" in layout) {
           const expanded = await expandComposition(client, layout, {
             device: args.device,
@@ -259,7 +259,7 @@ export function registerScreenshotExtraTools(
               "INVALID_TOOL_INPUT",
               "Choose only one draft, layout or variant.",
             );
-          args.layout = await loadDraft(client, args.projectId, args.draft);
+          args.layout = await loadDraft(client, args.projectId, args.draft, args.platform);
           delete args.draft;
         }
         if (review)

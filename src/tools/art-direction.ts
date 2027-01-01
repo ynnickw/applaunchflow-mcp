@@ -287,7 +287,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
       try {
         if(args.draft){
           if(args.layout||args.variantId)throw new ToolInputError("INVALID_TOOL_INPUT","Choose only one draft, layout or variant.")
-          args.layout=await loadDraft(client,args.projectId,args.draft)
+          args.layout=await loadDraft(client,args.projectId,args.draft,args.platform)
           delete args.draft
         }
         if (args.layout && args.variantId)
