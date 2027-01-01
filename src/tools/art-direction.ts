@@ -403,7 +403,7 @@ export function registerArtDirectionTools(server: McpServer, client: AppLaunchFl
           ...(draftRejected ? { previewBlocked: "The dashboard rejected this draft for preview, so it was reviewed from its JSON only. Fix the missing-asset finding before previewing." } : {}),
           next: images.length
             ? "Inspect the strip. Request individual panels for close inspection. Check seams, whitespace, overlap and UI legibility. Fix and render again. Zero warnings cannot establish visual quality."
-            : pendingId ? "Resume preview_screenshot_set with only projectId and previewId."
+            : pendingId ? "Use get_screenshot_preview with only projectId and previewId."
             : advice ?? "No images inspected. Fix blocked assets or enable visual review before presenting a design.",
         };
         const result=ok(data, `Layout checks: ${errors} errors, ${warnings} warnings. Visual inspection required.`);

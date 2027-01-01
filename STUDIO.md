@@ -26,7 +26,7 @@ Select an earlier or later revision with history set to `undo` or `redo`. Set `f
 
 Use `headlineNodeIds` in the outline to identify a stacked title. Omit `nodeId` on `set_headline` to edit the group. Give one line per node with explicit newlines to control breaks, or pass a single phrase for an estimated split. Specify `nodeId` to edit one line. Inspect the JPEG before saving.
 
-Check `complete` and each comparison item's `imageIndex` before comparing images. A pending or failed item has no image. Resume pending work with `preview_screenshot_set` and only `projectId` and `previewId`. For `asset_unavailable`, inspect the reported zero-based screen and element. Keep the draft revision and retry only the preview after correcting the asset.
+Check `complete` and each comparison item's `imageIndex` before comparing images. A pending or failed item has no image. Resume with `get_screenshot_preview` using only `projectId` and `previewId`. For `asset_unavailable`, inspect the reported zero-based screen and element. Keep the draft revision and retry only the preview after correcting the asset.
 
 For a read-only connection use `list_variants`, `get_layout` and `preview_screenshot_set`. Reconnect with authoring permissions for drafts and saves. If an authoring connection lacks `open_design`, refresh the host tool list and use the available legacy draft workflow until the updated catalog is available.
 

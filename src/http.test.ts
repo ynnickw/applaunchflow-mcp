@@ -271,7 +271,7 @@ test("Claude discovery preserves tool contracts and fits the directory budget", 
     const list = (agent: string) => discoverTools(baseUrl, "directory-token", agent);
     const original = await list("OpenAI-Review-Test/1.0");
     const tools = await list("Claude/1.0");
-    assert.equal(tools.length, 141);
+    assert.equal(tools.length, 142);
     assert.deepEqual(await list("Anthropic/1.0"), tools);
     assert.deepEqual(await list("ChatGPT/1.0"), original);
     assert.deepEqual(await list("unknown"), original);
@@ -351,7 +351,7 @@ test("authenticated Streamable HTTP clients can initialize and discover tools", 
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, 141);
+        assert.equal(tools.length, 142);
         assert.ok(Buffer.byteLength(JSON.stringify(tools)) < 225_000, "Leave room for directory listing text within 250 KB");
         assert.ok(tools.some(t => t.name === "browse_projects"));
         assert.ok(tools.some(t => t.name === "list_assets"));
@@ -406,7 +406,7 @@ test("authenticated clients can pin the 2026-07-28 protocol", async () => {
     await client.connect(transport);
     try {
       const catalog = await client.listTools();
-      assert.equal(catalog.tools.length, 141);
+      assert.equal(catalog.tools.length, 142);
       assert.equal(catalog.ttlMs, 0);
       assert.equal(catalog.cacheScope, "private");
       assert.ok(observedProtocolVersions.includes("2026-07-28"));
@@ -449,6 +449,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         const listed=(await reader.listTools()).tools;
         assert.deepEqual(await discoverTools(baseUrl, "reader", "Claude/1.0"), listed);
         assert.ok(listed.some(t=>t.name==="preview_screenshot_set"));
+        assert.ok(listed.some(t=>t.name==="get_screenshot_preview"));
         assert.ok(listed.some(t=>t.name==="get_layout"));
         assert.ok(listed.some(t=>t.name==="get_website"));
         assert.ok(!listed.some(t=>["list_website_signups","publish_website","update_website"].includes(t.name)));
@@ -480,7 +481,7 @@ test("a client with a cached catalog rediscovers the current tools and old previ
         assert.ok(!events.includes("preview_screenshots"));
         const caps = await client.callTool({ name: "get_capabilities", arguments: {} });
         assert.ok(!caps.isError);
-        assert.equal(events.length, 141);
+        assert.equal(events.length, 142);
         assert.equal((await client.callTool({ name: "preview_screenshots",
           arguments: { projectId, variantId, save: true } })).isError, true);
         assert.equal(requests.length, 1);

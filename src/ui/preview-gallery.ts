@@ -11,7 +11,7 @@ import {
 } from "./widget-metadata.js";
 
 export const GALLERY_URI = versionWidgetResourceUri(
-  "ui://applaunchflow/preview-gallery-v4.html",
+  "ui://applaunchflow/preview-gallery-v5.html",
 );
 export const galleryToolMeta = pickerToolMeta(GALLERY_URI);
 export const galleryTools = new Set([
@@ -22,6 +22,7 @@ export const galleryTools = new Set([
 ]);
 const previewResults = new Set([
   ...galleryTools,
+  "get_screenshot_preview",
   "edit_design",
   "review_screenshot_design",
 ]);
@@ -127,7 +128,7 @@ export function galleryResult(
       image,
       ...(state === "pending"
         ? {
-            projectId: args.projectId,
+            projectId: item.projectId ?? data.projectId ?? args.projectId,
             previewId: preview.previewId ?? item.previewId,
           }
         : {}),
@@ -204,6 +205,8 @@ export function registerGallery(server: McpServer, baseUrl: string) {
   for (const [name, uri] of [
     ["preview-gallery", GALLERY_URI],
     ["preview-gallery-previous-uri", previousWidgetResourceUri(GALLERY_URI)!],
+    ["preview-gallery-v4", versionWidgetResourceUri("ui://applaunchflow/preview-gallery-v4.html")],
+    ["preview-gallery-v4-previous-uri", "ui://applaunchflow/preview-gallery-v4.html"],
     [
       "preview-gallery-v3",
       versionWidgetResourceUri("ui://applaunchflow/preview-gallery-v3.html"),

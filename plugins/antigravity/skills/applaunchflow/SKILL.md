@@ -100,7 +100,7 @@ Unsplash, panoramic backgrounds and visual comparisons.
 
 For edits, use `open_design` on the exact target. Batch `edit_design` operations, inspect the JPEG and retry only the preview on failure. Compare with `preview_design`. Commit with `save_design` when authorized. Reopen after saving. Revisions expire in 24 hours.
 
-For other drafts and saved sets use `preview_screenshot_set`. Check adjacent screens. Resume with only `projectId` and `previewId`.
+For other drafts and saved sets use `preview_screenshot_set`. Check adjacent screens. Resume with `get_screenshot_preview` using only `projectId` and `previewId`.
 
 For screenshots inspect the server JPEG directly or use `preview_layout` with `browserPreview: true` for a private link.
 

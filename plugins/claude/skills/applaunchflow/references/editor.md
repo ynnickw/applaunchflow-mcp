@@ -11,7 +11,7 @@ For stacked titles use `set_headline` with one line per `headlineNodeIds` entry.
 
 ## Compare unsaved screenshot drafts
 
-Use `preview_screenshot_set` with `projectId` and a saved `variantId`, `draft` or `layout`. Resume with only `projectId` and `previewId`.
+Use `preview_screenshot_set` with `projectId` and a saved `variantId`, `draft` or `layout`. Resume with `get_screenshot_preview` using only `projectId` and `previewId`.
 
 For legacy drafts, copy the device layout from `get_layout` or use a complete Layout.
 

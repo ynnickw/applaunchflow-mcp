@@ -58,7 +58,7 @@ Authorization & errors:
 
 Visual verification & exports:
 - Customers count screens from 1 (screen 6 = index 5); verify the headline against that screen before editing.
-- Screenshot reads/saves return data only. Inspect with preview_screenshot_set (resume pending renders with projectId + previewId only) or preview_layout (browserPreview:true only for an explicit private link). Check headline breathing room, non-overlapping phones, aligned linked crops, and readable UI before finishing; never save without authorization.
+- Screenshot reads/saves return data only. Inspect with preview_screenshot_set (retrieve pending renders via get_screenshot_preview with projectId + previewId only) or preview_layout (browserPreview:true only for an explicit private link). Check headline breathing room, non-overlapping phones, aligned linked crops, and readable UI before finishing; never save without authorization.
 - Social graphics: show the final format with preview_graphics. Use render_graphics mode "preview" when no client preview is available or verifying a display size.
 - Promo videos: use review_promo_video then immediately call view_review_snapshot with the returned review object (auto-waits for browser PNG); describe only frames you receive. Use preview_promo_video only for explicit server stills.
 - Exports: check get_plan_usage first. If apiExports.eligible is false or allowance is insufficient, direct the user to Export in the dashboard (never substitute previews). Otherwise use render_screenshots, render_graphics (mode "export"), or export_promo_video + get_promo_video_export (<30s; reuse idempotencyKey on retries). Recover screenshot jobs with list_release_renders / get_release_render; download URLs expire.
@@ -118,7 +118,7 @@ export function createAppLaunchFlowServer(
       version: packageJson.version,
     },
     {
-      instructions: options.reader?"Read-only connection. Inspect saved projects with list_projects, list_variants and get_layout. Render saved screenshots with preview_screenshot_set. Reconnect with the authoring bundle for private editing or saves.": hosted ? HOSTED_SERVER_INSTRUCTIONS : SERVER_INSTRUCTIONS,
+      instructions: options.reader?"Read-only connection. Inspect saved projects with list_projects, list_variants and get_layout. Render saved screenshots with preview_screenshot_set. Retrieve pending previews via get_screenshot_preview. Reconnect with the authoring bundle for private editing or saves.": hosted ? HOSTED_SERVER_INSTRUCTIONS : SERVER_INSTRUCTIONS,
     },
   );
 

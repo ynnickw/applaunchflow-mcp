@@ -17,7 +17,7 @@ test("all registered tools expose submission safety metadata and output schemas"
   );
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 141);
+    assert.equal(tools.length, 142);
     for (const name of [
       "list_projects", "get_project", "list_assets", "list_variants",
       "get_layout", "save_layout", "transform_layout", "list_translations",
@@ -70,7 +70,7 @@ test("all registered tools expose submission safety metadata and output schemas"
       assert.deepEqual(tool.annotations, TOOL_ANNOTATIONS[tool.name]);
       if (
         [
-          "edit_design","preview_design","preview_layout","preview_screenshot_set",
+          "edit_design","preview_design","preview_layout","preview_screenshot_set","get_screenshot_preview",
           "view_review_snapshot",
   "compare_screenshot_designs",
   "review_screenshot_design",

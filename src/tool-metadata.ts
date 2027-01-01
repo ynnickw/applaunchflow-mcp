@@ -92,6 +92,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
   view_screenshot: readOnly,
   preview_layout: readOnly,
   preview_screenshot_set: readOnly,
+  get_screenshot_preview: readOnly,
   list_fonts: readOnly,
   apply_locale_screenshots: overwriteOrDelete,
   sync_layout: overwriteOrDelete,
@@ -232,6 +233,7 @@ const IMAGE_RESULT_TOOLS = new Set([
   "edit_design","preview_design",
   "preview_layout",
   "preview_screenshot_set",
+  "get_screenshot_preview",
   "view_review_snapshot",
   "compare_screenshot_designs",
   "review_screenshot_design",
@@ -251,7 +253,7 @@ const OAUTH_SECURITY_SCHEME = {
 };
 
 
-const readerTools = new Set(["get_capabilities","list_projects","get_project","get_website","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
+const readerTools = new Set(["get_capabilities","list_projects","get_project","get_website","get_layout","list_variants","list_translations","get_editing_reference","preview_screenshot_set","get_screenshot_preview","list_source_screenshots","list_assets","list_asset_folders","list_fonts","list_illustrations","get_graphics","get_promo_video","browse_editor_catalog","get_editor_options"]);
 function securitySchemeFor(name: string) {
   if (!["inspect_store", "prepare_store_change", "apply_store_change"].includes(name))
     return OAUTH_SECURITY_SCHEME;
@@ -487,7 +489,7 @@ export function installToolMetadataPolicy(
         _meta: {
           ...existingMeta,
           ...(galleryTools.has(name) ? galleryToolMeta : {}),
-          ...(name === "preview_screenshot_set" || name === "list_translations" ? { "openai/widgetAccessible": true } : {}),
+          ...(name === "preview_screenshot_set" || name === "get_screenshot_preview" || name === "list_translations" ? { "openai/widgetAccessible": true } : {}),
           ...(options.hosted
             ? { securitySchemes: [options.reader?{type:"oauth2",scopes:["projects:read"]}:securitySchemeFor(name)] }
             : {}),

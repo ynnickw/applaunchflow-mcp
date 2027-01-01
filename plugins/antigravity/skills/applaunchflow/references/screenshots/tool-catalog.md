@@ -869,9 +869,36 @@ Input schema:
 }
 ```
 
+## get_screenshot_preview
+
+Wait for an existing screenshot preview and retrieve its JPEG without opening another gallery. Only use the returned projectId and previewId. If still pending, stop automatic retries.
+
+Input schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "previewId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "projectId",
+    "previewId"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## preview_screenshot_set
 
-Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Personalized style, saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.
+Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Personalized style, saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. Pending results include retrieval instructions.
 
 Input schema:
 

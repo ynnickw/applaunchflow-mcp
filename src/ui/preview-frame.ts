@@ -1,5 +1,8 @@
 type Row = {
   label: string;
+  projectId?: string;
+  previewId?: string;
+  paused?: boolean;
   revision?: number;
   image?: string;
   screens?: number[];
@@ -132,17 +135,26 @@ function render() {
     const fig = el("figure", main);
     if (rows.length > 1) el("figcaption", fig, label(row));
     if (!valid(row.image)) {
-      el(
-        "p",
-        fig,
-        row.state === "pending"
-          ? "Preview is still rendering. Ask in chat to check again."
-          : (row.notice ??
-              row.note ??
-              (row.state === "no-preview"
-                ? "No preview requested."
-                : "Preview unavailable. Request the preview again.")),
-      );
+      if (row.state === "pending" && resumable(row)) {
+        const status = el("div", fig);
+        status.className = "render-status";
+        status.setAttribute("role", "status");
+        if (row.paused) {
+          el("span", status, "Preview hasn’t loaded yet.");
+          el("button", status, "Check again").onclick = () => {
+            row.paused = false;
+            render();
+            refresh(gallery!, row, 0);
+          };
+        } else {
+          el("span", status, "Rendering preview…");
+        }
+      } else {
+        el("p", fig, row.notice ??
+          (row.state === "pending" ? "Preview unavailable. Request a fresh preview." :
+            row.note ?? (row.state === "no-preview" ? "No preview requested." :
+              "Preview unavailable. Request the preview again.")));
+      }
       continue;
     }
     const stage = el("div", fig);
@@ -225,6 +237,38 @@ function parse(value: Envelope): Gallery | undefined {
     };
   }
 }
+function resumable(row: Row) {
+  return typeof row.projectId === "string" && !!row.projectId &&
+    typeof row.previewId === "string" && /^[a-f0-9]{64}$/.test(row.previewId);
+}
+
+function refresh(owner: Gallery, row: Row, attempt: number) {
+  if (gallery !== owner || row.state !== "pending") return;
+  call("get_screenshot_preview", {
+    projectId: row.projectId,
+    previewId: row.previewId,
+  }, (result) => {
+    if (gallery !== owner) return;
+    const next = parse(result)?.rows[0];
+    if (next?.state === "ready" && valid(next.image)) {
+      row.state = "ready";
+      row.image = next.image;
+      row.screens = next.screens ?? row.screens;
+    } else if (next?.state === "failed" || result.isError) {
+      row.state = "failed";
+      row.notice = next?.notice ?? "Preview failed. Request a fresh preview.";
+    } else if (next?.state === "pending" && attempt < 2) {
+      setTimeout(() => refresh(owner, row, attempt + 1), 2000 * (attempt + 1));
+      return;
+    } else {
+      row.paused = true;
+    }
+    render();
+  });
+}
+
+// EXTERNAL(mcp-hosts): Hosts may replay the original tool result on every theme or size change.
+let lastPending = "";
 function receive(value: Envelope) {
   const result = parse(value);
   if (
@@ -234,7 +278,17 @@ function receive(value: Envelope) {
     result.rows.length > 3
   )
     return;
-  gallery = result;
+  const key = result.rows.some(r => r.state === "pending" && resumable(r))
+    ? JSON.stringify(result.rows.map(r => [r.projectId, r.previewId, r.revision, r.state]))
+    : "";
+  if (key && key === lastPending) return;
+  lastPending = key;
+  const owner = { ...result, rows: result.rows.map(row => ({ ...row })) };
+  gallery = owner;
+  for (const row of owner.rows) {
+    if (row.state === "pending" && resumable(row))
+      setTimeout(() => refresh(owner, row, 0), 1000);
+  }
   selected = -1;
   render();
 }
