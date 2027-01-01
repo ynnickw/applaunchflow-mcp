@@ -22,6 +22,8 @@ const styles = `
 html,body,#root{background:transparent;color-scheme:light dark}
 section{width:100%}
 figure{margin:0}
+.render-status{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;flex-wrap:wrap}
+.render-status button{text-decoration:underline;color:inherit}
 .comparison{max-width:560px;margin:auto}
 .comparison figcaption{text-align:center}
 details{margin:0 8px 6px}

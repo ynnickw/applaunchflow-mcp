@@ -186,7 +186,9 @@ export function registerScreenshotExtraTools(
           if (Date.now() + delay >= deadline)
             return ok(
               { status: "pending", projectId: args.projectId, previewId: id, ...(galleryUrl ? {galleryUrl} : {}) },
-              "Call preview_screenshot_set again with projectId and previewId only. Wait for the JPEG before approving." + (galleryUrl ? " Keep this galleryUrl for the chosen style." : ""),
+              (previewId
+                ? "The preview is still pending. Stop automatic tool retries. Do not repeat the edit or approve without the JPEG. Keep the IDs for a later check."
+                : "Compatible galleries refresh automatically. For visual inspection, use get_screenshot_preview once with only projectId and previewId if available. Do not start another preview or approve without the JPEG.") + (galleryUrl ? " Keep this galleryUrl for the chosen style." : ""),
             );
           await new Promise((resolve) => setTimeout(resolve, delay));
           delay = Math.min(3000, delay * 2);
@@ -198,11 +200,23 @@ export function registerScreenshotExtraTools(
       }
   }
   server.registerTool(
+    "get_screenshot_preview",
+    {
+      title: "Check screenshot preview",
+      description: "Wait for an existing screenshot preview and retrieve its JPEG without opening another gallery. Only use the returned projectId and previewId. If still pending, stop automatic retries.",
+      inputSchema: z.strictObject({
+        projectId: previewSchema.shape.projectId,
+        previewId: z.string().regex(/^[a-f0-9]{64}$/),
+      }),
+    },
+    inspect,
+  );
+  server.registerTool(
     "preview_screenshot_set",
     {
       title: "Inspect screenshot set",
       description:
-        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Personalized style, saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. If pending, call again with only projectId and previewId.",
+        "Render a stitched low-resolution JPEG directly in chat for visual revisions, including panoramas and overflowing devices. Personalized style, saved variant, draft or layout. Up to ten screens in design order. Includes a preview gallery in compatible clients. No save or export credit required. Subject to preview limits. Pending results include retrieval instructions.",
       inputSchema: previewSchema
         .omit({ review: true, browserPreview: true })
         .extend({

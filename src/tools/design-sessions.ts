@@ -294,7 +294,7 @@ async function present(
         : {}),
       ...(preview.status === "pending"
         ? {
-            next: "Resume preview_screenshot_set with only projectId and previewId. Do not repeat the edit.",
+            next: "Use get_screenshot_preview with only projectId and previewId. Do not repeat the edit.",
           }
         : {}),
     });

@@ -117,7 +117,7 @@ Supply these entries in `panels` in story order.
 
 ## Inspect, revise and save
 
-1. Call `preview_screenshot_set` with `projectId` and the complete `layout` or `{"composition": inputs}` as `layout`. Resume with `projectId` and `previewId`. Inspect the JPEG. For fallback use the [editor workflow](editor.md). Check the first three as a strip, line wraps, contrast, clipping, device
+1. Call `preview_screenshot_set` with `projectId` and the complete `layout` or `{"composition": inputs}` as `layout`. Resume with `get_screenshot_preview` using only `projectId` and `previewId`. Inspect the JPEG. For fallback use the [editor workflow](editor.md). Check the first three as a strip, line wraps, contrast, clipping, device
    edges, adjacent seams and whether each claim matches the screen.
 2. Fix issues in memory, re-preview changed zero-based `screens` and any
    neighbors, then check the full set. For comparison or preview requests,

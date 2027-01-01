@@ -48,6 +48,10 @@ Apply Per-Language Screenshots (projectId, variantId)
 
 Sync Layout to Translations
 
+## get_screenshot_preview
+
+Check screenshot preview (projectId, previewId)
+
 ## preview_screenshot_set
 
 Inspect screenshot set (projectId)

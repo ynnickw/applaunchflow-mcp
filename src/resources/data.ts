@@ -192,7 +192,7 @@ export const WORKFLOW_GUIDE_RESOURCE = {
     {
       name: "Preview unsaved screenshots",
       preferredSteps: ["get_editing_reference", "preview_screenshot_set", "preview_layout"],
-      notes: "Pass a single complete draft Layout, projectId and optionally screens. Inspect the returned JPEG for up to ten screens. Resume pending jobs with projectId and previewId. The fallback widget supports six. For a saved design supply the variantId instead of a layout. Drafts do not modify the saved design or issue an edit receipt.",
+      notes: "Pass a single complete draft Layout, projectId and optionally screens. Inspect the returned JPEG for up to ten screens. Resume pending jobs via get_screenshot_preview with projectId and previewId. The fallback widget supports six. For a saved design supply the variantId instead of a layout. Drafts do not modify the saved design or issue an edit receipt.",
     },
     {
       name: "Edit screenshots",

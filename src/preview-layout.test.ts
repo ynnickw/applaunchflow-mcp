@@ -115,7 +115,7 @@ test("one widget tool handles saved variants and rejects obsolete render options
     assert.equal(tool.annotations?.readOnlyHint, true);
     assert.match(
       (tool._meta?.ui as { resourceUri: string }).resourceUri,
-      /preview-gallery-v4/,
+      /preview-gallery-v5/,
     );
     assert.ok(
       !tools.some((t) =>
@@ -330,6 +330,7 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
   t.mock.method(Date, "now", () => clock);
   const replies = [
     { previewId, status: "pending" },
+    { previewId, status: "pending" },
     { previewId, status: "expired" },
     { previewId, status: "failed" },
     { previewId, status: "ready", screens: [0], image: "invalid" },
@@ -360,9 +361,15 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
       previewId,
       status: "pending",
     });
+    assert.match(JSON.stringify(result.content), /get_screenshot_preview/);
+    const stillPending = await client.callTool({
+      name: "get_screenshot_preview",
+      arguments: { projectId, previewId },
+    });
+    assert.match(JSON.stringify(stillPending.content), /Stop automatic tool retries/);
     for (let i = 0; i < 4; i++) {
       const error = await client.callTool({
-        name,
+        name: "get_screenshot_preview",
         arguments: { projectId, previewId },
       });
       assert.equal(error.isError, true);
@@ -370,6 +377,34 @@ test("slow previews return a resumable ID and reject invalid results", async (t)
       assert.ok(error.content.every((block) => block.type !== "image"));
     }
     assert.equal(replies.length, 0);
+  } finally {
+    await close();
+  }
+});
+
+test("preview retrieval cannot start a render or open another gallery", async t => {
+  const previewId = "d".repeat(64);
+  const name = "get_screenshot_preview";
+  const calls: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    calls.push(JSON.parse(String(init.body)));
+    return Response.json({ previewId, status: "ready", screens: [1], image: "/9j/2Q==" });
+  });
+  const { client, close } = await connectTestClient({
+    baseUrl: "https://dashboard.test", token: "fixture",
+  }, { hosted: true });
+  try {
+    const tool = (await client.listTools()).tools.find(t => t.name === name)!;
+    assert.equal(tool._meta?.["openai/outputTemplate"], undefined);
+    assert.equal(tool._meta?.ui, undefined);
+    assert.equal(tool._meta?.["openai/widgetAccessible"], true);
+    assert.equal(tool.annotations?.readOnlyHint, true);
+    for (const args of [{ projectId }, { projectId, previewId, layout }]) {
+      assert.equal((await client.callTool({ name, arguments: args })).isError, true);
+    }
+    const result = await client.callTool({ name, arguments: { projectId, previewId } });
+    assert.equal(result.content[0].type, "image");
+    assert.deepEqual(calls, [{ projectId, previewId, clientPreview: true, serverPreview: true }]);
   } finally {
     await close();
   }

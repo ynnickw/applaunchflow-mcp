@@ -406,8 +406,8 @@ See the [agent workflow audit](docs/agent-workflows.md) for coverage and limitat
 Call `preview_screenshot_set` to inspect one continuous low-resolution JPEG
 directly in chat. The server renders up to ten screens in design order. Use
 `screens` for a zero-based selection. Include both sides of a shared edge.
-Keep the full layout in the request. When a job is pending, call the same tool
-again with just `projectId` and `previewId`. Inspect the image before assessing
+Keep the full layout in the request. When a job is pending, use `get_screenshot_preview`
+with just `projectId` and `previewId`. Inspect the image before assessing
 the result. Each new render uses the preview allowance. Identical results
 can be reused privately for up to 24 hours. No design is saved or export credit
 used. Use the export workflow for final files.
