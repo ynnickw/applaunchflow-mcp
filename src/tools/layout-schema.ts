@@ -1,11 +1,13 @@
 import { z } from "zod";
 
 export const phoneFormatIds = [
+  "ios-6.9",
   "ios-6.5",
   "ios-6.3",
   "ios-6.1",
   "ios-duo-inner",
   "ios-duo-outer",
+  "android-preview",
   "android-play-high",
   "android-tablet-play",
   "android-desktop-play",
